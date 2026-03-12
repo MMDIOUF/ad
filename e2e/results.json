@@ -1,0 +1,181 @@
+{
+  "timestamp": "2025-10-20T12:32:47.851Z",
+  "results": [
+    {
+      "id": "AMN",
+      "role": "Super Admin",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "DTE",
+      "role": "Super Admin",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "GDF",
+      "role": "Super Admin",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "NCE",
+      "role": "Super Admin",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "DNE",
+      "role": "Chef de projet",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "FDE",
+      "role": "Chef de projet",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "OKE",
+      "role": "Chef de projet",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "ABI",
+      "role": "Chef de projet",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "LDE",
+      "role": "Chef de projet",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "GDA",
+      "role": "Chef de projet",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "HDF",
+      "role": "Chef de projet",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "ado",
+      "role": "Chef de projet",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "FSA",
+      "role": "Chef de projet",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "aba",
+      "role": "Chef de projet",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "SNE",
+      "role": "Chef de projet",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "DDE",
+      "role": "Chef de projet",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "SUP001",
+      "role": "Superviseur",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "SUP002",
+      "role": "Superviseur",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "QC003",
+      "role": "Quality Control",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "QC004",
+      "role": "Quality Control",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "QC006",
+      "role": "Quality Control",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    },
+    {
+      "id": "QC005",
+      "role": "Quality Control",
+      "status": "fail",
+      "error": "Waiting for selector `#identifier` failed",
+      "url": "http://localhost:3000/login",
+      "path": "/login"
+    }
+  ]
+}

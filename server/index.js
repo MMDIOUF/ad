@@ -1,0 +1,91 @@
+import express from "express";
+import http from "http";
+import cors from "cors";
+import compression from "compression";
+import morgan from "morgan";
+import { Server as SocketIOServer } from "socket.io";
+import session from "express-session";
+import pgSession from "connect-pg-simple";
+import { pool } from "./lib/db/pool.js";
+import { loadEnv } from "./lib/config/env.js";
+import { registerHealthRoutes } from "./routes/health.js";
+import { registerAgentRoutes } from "./routes/agents.js";
+import { registerAuthBioRoutes } from "./routes/authBio.js";
+import { registerAuthQrRoutes } from "./routes/authQr.js";
+import { registerAuthPasswordRoutes } from "./routes/authPassword.js";
+import { registerProjectsRoutes } from "./routes/projects.js";
+import { registerJournalRoutes } from "./routes/journal.js";
+import { startAgentsOrchestrator } from "./agents/index.js";
+
+const env = loadEnv();
+
+const app = express();
+const server = http.createServer(app);
+
+const PgSession = pgSession(session);
+
+// Basic middlewares
+app.use(compression());
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true }));
+app.use(
+  cors({
+    origin: process.env.CORS_ORIGIN || 'https://adminta.onrender.com',
+    credentials: true,
+  })
+);
+app.use(morgan("dev"));
+
+// Sessions backed by PostgreSQL (optional but ready)
+app.use(
+  session({
+    store: new PgSession({
+      pool,
+      tableName: "session",
+      createTableIfMissing: true,
+    }),
+    secret: env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+      sameSite: "lax",
+      httpOnly: true,
+      secure: env.NODE_ENV === "production",
+    },
+  })
+);
+
+// Routes
+registerHealthRoutes(app);
+registerAgentRoutes(app);
+registerAuthBioRoutes(app);
+registerAuthQrRoutes(app);
+registerAuthPasswordRoutes(app);
+registerProjectsRoutes(app);
+registerJournalRoutes(app);
+
+// Socket.io for real-time events (notifications, agents telemetry, etc.)
+const io = new SocketIOServer(server, {
+  cors: {
+    origin: "*",
+    methods: ["GET", "POST"],
+    credentials: true,
+  },
+});
+
+io.on("connection", (socket) => {
+  // Placeholder: we can later authenticate the socket with JWT or session
+  // and join per-user or per-role rooms.
+  socket.on("disconnect", () => {
+    // No-op for now
+  });
+});
+
+// Start HTTP server and agents orchestrator
+server.listen(env.PORT || 10000, '0.0.0.0', () => {
+  // eslint-disable-next-line no-console
+  console.log(`[server] Listening on port ${env.PORT || 10000}`);
+  startAgentsOrchestrator({ pool, io });
+});
+
