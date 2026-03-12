@@ -128,5 +128,10 @@
     "workerDirectory": [
       "public"
     ]
+  },
+  "overrides": {
+    "@vitejs/plugin-basic-ssl": {
+      "vite": "^5.4.19"
+    }
   }
 }
