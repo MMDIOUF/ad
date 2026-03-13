@@ -135,7 +135,10 @@ export function registerAuthQrRoutes(app) {
       console.error('[authQr] Enroll Error:', error);
       res.status(500).json({
         message: "Erreur lors de l'enregistrement du QR en base",
-        error: error?.message
+        error: error?.message,
+        detail: error?.detail,
+        stack: error?.stack,
+        context: { identifier, tokenLength: token?.length }
       });
     }
   });
