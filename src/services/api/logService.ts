@@ -1,49 +1,52 @@
-import { ConnectionLog, createConnectionLog, LogAction } from '@/types/logs';
-
-const STORAGE_KEY = 'ipsos_connection_logs';
-
-function read(): ConnectionLog[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    // revive Date
-    return (parsed as any[]).map((l) => ({ ...l, timestamp: new Date(l.timestamp) }));
-  } catch {
-    return [];
-  }
-}
-
-function write(logs: ConnectionLog[]) {
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify(
-      logs.map((l) => ({ ...l, timestamp: l.timestamp instanceof Date ? l.timestamp.toISOString() : l.timestamp }))
-    )
-  );
-}
+import { ConnectionLog, LogAction } from '@/types/logs';
+import { API_URL } from '@/config/constants';
 
 export const logService = {
-  list(): ConnectionLog[] {
-    return read().sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+  async list(): Promise<ConnectionLog[]> {
+    try {
+      const response = await fetch(`${API_URL}/journal`);
+      if (!response.ok) throw new Error('Failed to fetch logs');
+      const data = await response.json();
+      return (data.journal || []).map((l: any) => ({
+        ...l,
+        timestamp: new Date(l.timestamp)
+      }));
+    } catch (error) {
+      console.error('Error fetching logs:', error);
+      return [];
+    }
   },
-  add(log: ConnectionLog) {
-    const logs = read();
-    logs.push(log);
-    write(logs);
+
+  async addAction(userId: string, userName: string, userRole: string, action: LogAction, deviceInfo?: string, ipAddress?: string) {
+    try {
+      await fetch(`${API_URL}/journal`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId,
+          userName,
+          userRole,
+          action,
+          device: deviceInfo || navigator.userAgent,
+          ipAddress
+        })
+      });
+    } catch (error) {
+      console.error('Error adding log action:', error);
+    }
   },
-  addAction(userId: string, userName: string, userRole: string, action: LogAction, deviceInfo?: string, ipAddress?: string) {
-    const log = createConnectionLog(userId, userName, userRole, action, deviceInfo, ipAddress);
-    this.add(log);
+
+  async addLogin(userId: string, userName: string, userRole: string) {
+    return this.addAction(userId, userName, userRole, 'login');
   },
-  addLogin(userId: string, userName: string, userRole: string) {
-    this.addAction(userId, userName, userRole, 'login', navigator.userAgent);
+
+  async addLogout(userId: string, userName: string, userRole: string) {
+    return this.addAction(userId, userName, userRole, 'logout');
   },
-  addLogout(userId: string, userName: string, userRole: string) {
-    this.addAction(userId, userName, userRole, 'logout', navigator.userAgent);
-  },
+
   clear() {
-    write([]);
+    // No-op for DB-backed logs or implement if needed
+    console.warn('Clear journal not implemented for DB version');
   }
 };
 

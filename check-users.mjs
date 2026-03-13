@@ -1,1 +1,0 @@
-import('./server/lib/db/pool.js').then(m => m.pool.query("SELECT id, email, role FROM users WHERE role LIKE '%Admin%' OR role LIKE '%Super%' LIMIT 10").then(r => console.log(JSON.stringify(r.rows, null, 2))).catch(e => console.error(e)))

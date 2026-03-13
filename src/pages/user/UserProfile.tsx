@@ -66,19 +66,25 @@ const UserProfile = () => {
     return () => { mounted = false; };
   }, [user?.id]);
 
-  // Récupérer les derniers logs (connexion/déconnexion) depuis le stockage local et
-  // afficher avec l'heure locale du PC
+  // Récupérer les derniers logs (DB)
   useEffect(() => {
-    if (!user) return;
-    try {
-      const logs = logService.list().filter(l => l.userId === user.id);
-      const lastLogin = logs.find(l => l.action === 'login');
-      const lastLogout = logs.find(l => l.action === 'logout');
-      setLastLoginLocal(lastLogin ? formatDateTime(lastLogin.timestamp) : "");
-      setLastLogoutLocal(lastLogout ? formatDateTime(lastLogout.timestamp) : "");
-    } catch (e) {
-      // noop
-    }
+    let mounted = true;
+    const load = async () => {
+      if (!user) return;
+      try {
+        const logs = await logService.list();
+        if (!mounted) return;
+        const myLogs = logs.filter(l => l.userId === user.id);
+        const lastLogin = myLogs.find(l => l.action === 'login');
+        const lastLogout = myLogs.find(l => l.action === 'logout');
+        setLastLoginLocal(lastLogin ? formatDateTime(lastLogin.timestamp) : "");
+        setLastLogoutLocal(lastLogout ? formatDateTime(lastLogout.timestamp) : "");
+      } catch (e) {
+        // noop
+      }
+    };
+    load();
+    return () => { mounted = false; };
   }, [user]);
 
   if (!user) {

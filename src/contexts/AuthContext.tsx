@@ -216,9 +216,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       
       setUser(userWithDefaults);
       console.log('Utilisateur défini dans le contexte:', userWithDefaults);
-      // Journaliser la connexion
+      // Journaliser la connexion en DB (Async)
       try {
-        logService.addLogin(userWithDefaults.id, userWithDefaults.fullName, userWithDefaults.role);
+        await logService.addLogin(userWithDefaults.id, userWithDefaults.fullName, userWithDefaults.role);
       } catch (e) {
         console.warn('Impossible d\'écrire le journal de connexion:', e);
       }
@@ -239,10 +239,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const logout = useCallback(() => {
     try {
       if (user) {
-        logService.addLogout(user.id, user.fullName, user.role);
+        // Déconnexion asynchrone (non-bloquante pour l'UX immédiate mais lancée)
+        logService.addLogout(user.id, user.fullName, user.role).catch(e => 
+          console.warn('Impossible d\'écrire le journal de déconnexion:', e)
+        );
       }
     } catch (e) {
-      console.warn('Impossible d\'écrire le journal de déconnexion:', e);
+      console.warn('Erreur lors de la déconnexion:', e);
     }
     authService.logout();
     setUser(null);

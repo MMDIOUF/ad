@@ -9,7 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 // Types alignés avec activityLogService
-type ConnectionLog = ReturnType<typeof activityLogService.getAll>[number];
+type ConnectionLog = any; // Will be defined by actual data
 
 export default function Calendar() {
   const { user } = useAuth();
@@ -22,13 +22,20 @@ export default function Calendar() {
   const [filteredLogs, setFilteredLogs] = useState<ConnectionLog[]>([]);
   const [selectedUser, setSelectedUser] = useState<string>('all'); // 'all' ou ID de l'utilisateur
   
-  // Charger les logs existants depuis le stockage local ou générer des démos
+  // Charger les logs existants depuis le stockage local (DB)
   useEffect(() => {
-    let initialLogs = activityLogService.getAll();
-    setLogs(initialLogs as any);
-    const defaultUser = isAdmin ? 'all' : (user?.id || 'all');
-    setSelectedUser(defaultUser);
-    filterLogs(new Date(), defaultUser, initialLogs as any);
+    let mounted = true;
+    const load = async () => {
+      const initialLogs = await activityLogService.getAll();
+      if (mounted) {
+        setLogs(initialLogs as any);
+        const defaultUser = isAdmin ? 'all' : (user?.id || 'all');
+        setSelectedUser(defaultUser);
+        filterLogs(new Date(), defaultUser, initialLogs as any);
+      }
+    };
+    load();
+    return () => { mounted = false; };
   }, [isAdmin, user?.id]);
   
   // Fonction combinée pour filtrer les logs par date et utilisateur
@@ -60,15 +67,15 @@ export default function Calendar() {
   
   // Exposer les fonctions d'enregistrement au système d'authentification réel (compatibilité)
   useEffect(() => {
-    window.recordLoginActivity = (userId: string, userName: string, userRole: string) => {
-      activityLogService.logLogin({ id: userId, fullName: userName, role: userRole });
-      const updated = activityLogService.getAll();
+    window.recordLoginActivity = async (userId: string, userName: string, userRole: string) => {
+      await activityLogService.logLogin({ id: userId, fullName: userName, role: userRole });
+      const updated = await activityLogService.getAll();
       setLogs(updated as any);
       filterLogs(selectedDate, selectedUser, updated as any);
     };
-    window.recordLogoutActivity = (userId: string, userName: string, userRole: string) => {
-      activityLogService.logLogout({ id: userId, fullName: userName, role: userRole });
-      const updated = activityLogService.getAll();
+    window.recordLogoutActivity = async (userId: string, userName: string, userRole: string) => {
+      await activityLogService.logLogout({ id: userId, fullName: userName, role: userRole });
+      const updated = await activityLogService.getAll();
       setLogs(updated as any);
       filterLogs(selectedDate, selectedUser, updated as any);
     };

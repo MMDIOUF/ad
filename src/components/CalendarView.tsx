@@ -21,7 +21,7 @@ import { fr } from "date-fns/locale";
 import activityLogService from "@/services/activityLogService";
 import { useAuth } from "@/contexts/AuthContext";
 
-type ActivityLog = ReturnType<typeof activityLogService.getAll>[number];
+type ActivityLog = any;
 
 export function CalendarView() {
   const { user } = useAuth();
@@ -32,11 +32,18 @@ export function CalendarView() {
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [filteredLogs, setFilteredLogs] = useState<ActivityLog[]>([]);
   
-  // Charger les logs réels
+  // Charger les logs réels (DB)
   useEffect(() => {
-    const l = activityLogService.getAll();
-    setLogs(l as any);
-    filterLogsByDate(new Date(), l as any);
+    let mounted = true;
+    const load = async () => {
+      const l = await activityLogService.getAll();
+      if (mounted) {
+        setLogs(l as any);
+        filterLogsByDate(new Date(), l as any);
+      }
+    };
+    load();
+    return () => { mounted = false; };
   }, []);
   
   // Filtrer les logs par date sélectionnée

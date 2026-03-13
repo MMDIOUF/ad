@@ -1,3 +1,5 @@
+import logService from './api/logService';
+
 export type ActivityAction = 'login' | 'logout';
 
 export interface ActivityLog {
@@ -7,68 +9,68 @@ export interface ActivityLog {
   userRole: string;
   action: ActivityAction;
   timestamp: string; // ISO
+  deviceInfo?: string;
 }
 
-const KEY = 'activity_logs';
-
-function load(): ActivityLog[] {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return [];
-    const arr = JSON.parse(raw);
-    if (!Array.isArray(arr)) return [];
-    return arr;
-  } catch {
-    return [];
-  }
-}
-
-function save(list: ActivityLog[]) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(list));
-  } catch {}
-}
-
+/**
+ * Ce service servait initialement de stockage local.
+ * Il est maintenant un "pont" vers logService (API Backend)
+ * pour assurer la synchronisation entre tous les appareils.
+ */
 export const activityLogService = {
-  getAll(): ActivityLog[] {
-    return load();
+  // Récupérer tous les logs depuis l'API
+  async getAll(): Promise<ActivityLog[]> {
+    const logs = await logService.list();
+    return logs.map(l => ({
+      id: l.id || `log-${l.timestamp.getTime()}`,
+      userId: l.userId,
+      userName: l.userName,
+      userRole: l.userRole,
+      action: l.action as ActivityAction,
+      timestamp: l.timestamp.toISOString(),
+      deviceInfo: l.deviceInfo
+    }));
   },
-  clear() {
-    save([]);
+
+  // Loguer une action en DB
+  async add(action: ActivityAction, user: { id: string; fullName?: string; email?: string; role: string }) {
+    return logService.addAction(
+      user.id,
+      user.fullName || user.email || user.id,
+      user.role,
+      action
+    );
   },
-  add(action: ActivityAction, user: { id: string; fullName?: string; email?: string; role: string }) {
-    const log: ActivityLog = {
-      id: `${action}-${user.id}-${Date.now()}`,
-      userId: user.id,
-      userName: user.fullName || user.email || user.id,
-      userRole: user.role,
-      action,
-      timestamp: new Date().toISOString(),
-    };
-    const list = load();
-    list.unshift(log);
-    save(list);
-    return log;
-  },
-  logLogin(user: { id: string; fullName?: string; email?: string; role: string }) {
+
+  async logLogin(user: { id: string; fullName?: string; email?: string; role: string }) {
     return this.add('login', user);
   },
-  logLogout(user: { id: string; fullName?: string; email?: string; role: string }) {
+
+  async logLogout(user: { id: string; fullName?: string; email?: string; role: string }) {
     return this.add('logout', user);
   },
-  getByDate(date: Date) {
+
+  // Utilitaires de filtrage (pourront être optimisés côté serveur plus tard)
+  async getByDate(date: Date): Promise<ActivityLog[]> {
+    const all = await this.getAll();
     const day = date.toISOString().slice(0, 10);
-    return load().filter((l) => l.timestamp.slice(0, 10) === day);
+    return all.filter((l) => l.timestamp.slice(0, 10) === day);
   },
-  getUsersFromLogs(): { id: string; name: string; role: string }[] {
+
+  async getUsersFromLogs(): Promise<{ id: string; name: string; role: string }[]> {
+    const all = await this.getAll();
     const map = new Map<string, { id: string; name: string; role: string }>();
-    for (const l of load()) {
+    for (const l of all) {
       if (!map.has(l.userId)) {
         map.set(l.userId, { id: l.userId, name: l.userName, role: l.userRole });
       }
     }
     return Array.from(map.values());
   },
+
+  clear() {
+    logService.clear();
+  }
 };
 
 export default activityLogService;

@@ -66,22 +66,33 @@ export default function MonEquipePage() {
     const load = async () => {
       try {
         setIsLoading(true);
-        const teleops = await mockUserService.getUsersByRole('Téléopérateur');
+        const [teleops, logs] = await Promise.all([
+          mockUserService.getUsersByRole('Téléopérateur'),
+          activityLogService.getAll()
+        ]);
+
         if (!mounted) return;
         setAllTeleops(teleops as any);
 
         const supId = user?.id || 'SUP';
         const teamIds = loadTeamIds(supId);
+        
         const mapped: TeamMember[] = (teleops as any[])
           .filter(u => teamIds.includes(u.id))
-          .map(u => ({
-            id: u.id,
-            fullName: u.fullName || u.email || u.id,
-            email: u.email,
-            role: u.role,
-            status: (u.status === 'inactive' ? 'inactive' : 'active') as any,
-            lastLogin: getLastLoginFromLogs(u.id) || u.lastLogin || undefined
-          }));
+          .map(u => {
+            const userLogs = logs
+              .filter(l => l.userId === u.id && l.action === 'login')
+              .sort((a,b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+            
+            return {
+              id: u.id,
+              fullName: u.fullName || u.email || u.id,
+              email: u.email,
+              role: u.role,
+              status: (u.status === 'inactive' ? 'inactive' : 'active') as any,
+              lastLogin: userLogs[0]?.timestamp || u.lastLogin || undefined
+            };
+          });
         setTeamMembers(mapped);
       } finally {
         if (mounted) setIsLoading(false);

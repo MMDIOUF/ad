@@ -79,7 +79,7 @@ const AdminDashboard = () => {
         console.warn('Impossible de charger les demandes de tâches:', e);
       }
       try {
-        const l = activityLogService.getAll();
+        const l = await activityLogService.getAll();
         if (mounted) setLogs(l as any);
       } catch (e) {
         console.warn('Impossible de charger les journaux:', e);

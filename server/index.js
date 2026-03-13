@@ -29,13 +29,33 @@ const PgSession = pgSession(session);
   try {
     console.log('[db] Synchronisation du schéma...');
     
-    // Table users
+    // Table users - Création et Colonnes
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS users (
+        id SERIAL PRIMARY KEY,
+        email TEXT UNIQUE,
+        full_name TEXT,
+        role TEXT,
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      )
+    `).catch(() => {});
+    
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS qr_token TEXT').catch(() => {});
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS external_id TEXT').catch(() => {});
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS teleop_code TEXT').catch(() => {});
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS facial_descriptor TEXT').catch(() => {});
     await pool.query('ALTER TABLE users ADD CONSTRAINT unique_qr_token UNIQUE (qr_token)').catch(() => {});
     
-    // Table connection_logs
+    // Table connection_logs - Création et Colonnes
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS connection_logs (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER,
+        login_at TIMESTAMPTZ DEFAULT NOW()
+      )
+    `).catch(() => {});
+    
     await pool.query('ALTER TABLE connection_logs ADD COLUMN IF NOT EXISTS action VARCHAR(50) DEFAULT \'login\'').catch(() => {});
     await pool.query('ALTER TABLE connection_logs ADD COLUMN IF NOT EXISTS method VARCHAR(20)').catch(() => {});
     await pool.query('ALTER TABLE connection_logs ADD COLUMN IF NOT EXISTS ip_address VARCHAR(100)').catch(() => {});
