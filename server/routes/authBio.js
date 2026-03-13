@@ -92,10 +92,11 @@ export function registerAuthBioRoutes(app) {
         await pool.query(
           `INSERT INTO connection_logs 
            (user_id, user_name, user_role, ip_address, device, method, action, login_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+           ON CONFLICT DO NOTHING`,
           [
             existingUser.id,
-            existingUser.full_name || existingUser.fullName || '',
+            existingUser.full_name || '',
             existingUser.role || '',
             req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '',
             req.headers['user-agent'] || '',
@@ -164,10 +165,11 @@ export function registerAuthBioRoutes(app) {
       await pool.query(
         `INSERT INTO connection_logs 
          (user_id, user_name, user_role, ip_address, device, method, action, login_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+         ON CONFLICT DO NOTHING`,
         [
           user.id,
-          user.full_name || user.fullName || '',
+          user.full_name || '',
           user.role || '',
           req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '',
           req.headers['user-agent'] || '',
