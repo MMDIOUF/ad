@@ -117,6 +117,16 @@ io.on("connection", (socket) => {
   });
 });
 
+// Global error handler
+app.use((err, req, res, next) => {
+  console.error('[server] Global Error:', err);
+  res.status(err.status || 500).json({
+    message: err.message || "Internal Server Error",
+    error: process.env.NODE_ENV === "development" ? err : {},
+    stack: process.env.NODE_ENV === "development" ? err.stack : undefined
+  });
+});
+
 // Start HTTP server and agents orchestrator
 server.listen(env.PORT || 10000, '0.0.0.0', () => {
   // eslint-disable-next-line no-console
