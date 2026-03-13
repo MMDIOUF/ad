@@ -71,7 +71,7 @@ const Login = () => {
         <div className="p-8 md:p-12 lg:p-16 flex flex-col justify-between border-r border-slate-100 bg-white/40">
           <div>
             <div className="mb-12">
-              <img src="/image.png" alt="Ipsos" className="h-10 w-auto" />
+              <img src="/image.png" alt="Ipsos" className="h-12 md:h-14 w-auto object-contain" />
             </div>
             
             <div className="space-y-2 mb-10">

@@ -230,7 +230,7 @@ const AppLayout = () => {
       <header className="fixed top-0 left-0 right-0 min-h-14 px-2 sm:px-4 py-1 flex items-center justify-between gap-3 z-40 bg-primary text-primary-foreground shadow-sm bg-gradient-to-b from-primary to-primary/90 backdrop-blur supports-[backdrop-filter]:bg-primary/85 min-w-0 overflow-hidden">
         <nav className="flex flex-1 min-w-0 items-center gap-1 sm:gap-1.5 md:gap-2 lg:gap-3 flex-wrap pr-2 overflow-hidden">
           <Link to="/" aria-label="Accueil" className="flex items-center gap-2 pr-3 border-r border-white/20 hidden sm:flex">
-            <img src="/image.png" alt="Ipsos" className="h-10 w-auto" />
+            <img src="/image.png" alt="Ipsos" className="h-10 md:h-12 w-auto object-contain" />
           </Link>
           <span className="hidden pl-3 pr-2 text-sm xl:text-base font-semibold tracking-wide text-white/90 select-none">{appName}</span>
           <TooltipProvider delayDuration={200}>
