@@ -90,10 +90,12 @@ export function registerAuthQrRoutes(app) {
   // Enrôlement explicite d'un QR (Profil -> Sauvegarde en BD)
   // Plus robuste : accepte ID, Email, Teleop Code ou External ID
   router.post("/qr/enroll", async (req, res) => {
+    let identifier = "";
+    let token = "";
     try {
       const rawToken = (req.body && req.body.token) || "";
-      const identifier = String((req.body && req.body.identifier) || "").trim();
-      const token = String(rawToken).trim();
+      identifier = String((req.body && req.body.identifier) || "").trim();
+      token = String(rawToken).trim();
 
       if (!identifier) {
         return res.status(400).json({ message: "L'identifiant est requis pour l'enrôlement" });
