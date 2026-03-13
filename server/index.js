@@ -30,8 +30,29 @@ app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN || 'https://adminta.onrender.com',
+    origin: (origin, callback) => {
+      // Autoriser les requêtes sans origin (Postman, curl, mobile)
+      if (!origin) return callback(null, true);
+      
+      const allowed = (process.env.CORS_ORIGIN || '')
+        .split(',')
+        .map(o => o.trim())
+        .filter(Boolean);
+
+      // Toujours autoriser les URLs Vercel du projet
+      const isVercel = origin.includes('adminta') && origin.includes('vercel.app');
+      const isAllowed = allowed.includes(origin) || isVercel;
+
+      if (isAllowed) {
+        callback(null, true);
+      } else {
+        console.warn(`[CORS] Blocked origin: ${origin}`);
+        callback(new Error(`CORS: origin ${origin} not allowed`));
+      }
+    },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
   })
 );
 app.use(morgan("dev"));
@@ -85,7 +106,7 @@ io.on("connection", (socket) => {
 // Start HTTP server and agents orchestrator
 server.listen(env.PORT || 10000, '0.0.0.0', () => {
   // eslint-disable-next-line no-console
-  console.log(`[server] Listening on port ${env.PORT || 10000}`);
+  console.log(`[server] Listening on port ${env.PORT || 10000} (env=${env.NODE_ENV})`);
   startAgentsOrchestrator({ pool, io });
 });
 
