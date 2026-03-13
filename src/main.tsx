@@ -9,6 +9,7 @@ import { AuthProvider } from '@/contexts/AuthContext'
 import { initMocks } from './mocks';
 import App from "./App.tsx";
 import "./index.css";
+import { Analytics } from "@vercel/analytics/react";
 
 // Initialiser les mocks uniquement si activés via VITE_USE_MOCK
 if (import.meta.env.DEV && import.meta.env.VITE_USE_MOCK === 'true') {
@@ -33,6 +34,7 @@ createRoot(document.getElementById("root")!).render(
             <Toaster />
             <Sonner />
             <App />
+            <Analytics />
           </AuthProvider>
         </TooltipProvider>
       </QueryClientProvider>
