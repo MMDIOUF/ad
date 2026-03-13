@@ -5,13 +5,6 @@ import { pool } from "../lib/db/pool.js";
 export function registerAuthQrRoutes(app) {
   const router = express.Router();
 
-  // Initialisation : s'assurer que qr_token est unique pour éviter les collisions
-  (async () => {
-    try {
-      await pool.query('ALTER TABLE users ADD CONSTRAINT unique_qr_token UNIQUE (qr_token)').catch(() => {});
-    } catch (e) {}
-  })();
-
   // Connexion par QR (EXACT MATCH ONLY)
   router.post("/qr/login-or-onboard", async (req, res) => {
     try {

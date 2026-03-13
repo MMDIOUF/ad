@@ -24,6 +24,28 @@ const server = http.createServer(app);
 
 const PgSession = pgSession(session);
 
+// Synchronisation automatique de la base de données au démarrage
+(async () => {
+  try {
+    console.log('[db] Synchronisation du schéma...');
+    // Table users
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS qr_token TEXT').catch(() => {});
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS external_id TEXT').catch(() => {});
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS teleop_code TEXT').catch(() => {});
+    
+    // Table connection_logs
+    await pool.query('ALTER TABLE connection_logs ADD COLUMN IF NOT EXISTS user_name TEXT').catch(() => {});
+    await pool.query('ALTER TABLE connection_logs ADD COLUMN IF NOT EXISTS user_role TEXT').catch(() => {});
+    
+    // Contraintes
+    await pool.query('ALTER TABLE users ADD CONSTRAINT unique_qr_token UNIQUE (qr_token)').catch(() => {});
+    
+    console.log('[db] Schéma synchronisé avec succès.');
+  } catch (error) {
+    console.error('[db] Erreur lors de la synchronisation du schéma:', error);
+  }
+})();
+
 // Basic middlewares
 app.use(compression());
 app.use(express.json({ limit: "10mb" }));
