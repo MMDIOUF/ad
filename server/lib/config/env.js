@@ -8,38 +8,21 @@ export function loadEnv() {
 
   dotenv.config();
 
-  const {
-    NODE_ENV = "development",
-    PORT,
-    BACKEND_PORT,
-    DATABASE_URL,
-    SESSION_SECRET,
-    CORS_ORIGIN,
-  } = process.env;
-
-  const port =
-    Number(BACKEND_PORT || PORT || 3007) || 3007;
-
-  if (!DATABASE_URL) {
-    // eslint-disable-next-line no-console
-    console.warn(
-      "[env] DATABASE_URL is not defined. The backend will start but DB operations will fail until it is set."
-    );
-  }
-
-  if (!SESSION_SECRET) {
-    // eslint-disable-next-line no-console
-    console.warn(
-      "[env] SESSION_SECRET is not defined. Falling back to a weak default for development only."
-    );
-  }
-
   cachedEnv = {
-    NODE_ENV,
-    PORT: port,
-    DATABASE_URL: DATABASE_URL || "",
-    SESSION_SECRET: SESSION_SECRET || "dev-secret-change-me",
-    CORS_ORIGIN: CORS_ORIGIN || "http://localhost:3000",
+    PORT: process.env.PORT || 10000,
+    NODE_ENV: process.env.NODE_ENV || 'development',
+    DATABASE_URL: process.env.DATABASE_URL,
+    JWT_SECRET: process.env.JWT_SECRET || 'dev-secret-change-me',
+    ACCESS_TOKEN_TTL: process.env.ACCESS_TOKEN_TTL || '8h',
+    CORS_ORIGIN: process.env.CORS_ORIGIN || 'https://adminta.vercel.app',
+    AUTO_ONBOARDING: process.env.AUTO_ONBOARDING === 'true',
+    SMTP_HOST: process.env.SMTP_HOST,
+    SMTP_PORT: parseInt(process.env.SMTP_PORT || '587'),
+    SMTP_SECURE: process.env.SMTP_SECURE === 'true',
+    SMTP_USER: process.env.SMTP_USER,
+    SMTP_PASS: process.env.SMTP_PASS,
+    SMTP_FROM: process.env.SMTP_FROM,
+    SESSION_SECRET: process.env.SESSION_SECRET || 'dev-session-secret-change-me',
   };
 
   loaded = true;
