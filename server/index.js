@@ -60,6 +60,12 @@ app.use(
       'x-session-id',
       'x-client-version',
       'x-user-id',
+      'x-user-role',
+      'x-allowed-project-type',
+      'X-User-Id',
+      'X-User-Role',
+      'X-Allowed-Project-Type',
+      'X-User-Active',
     ],
   })
 );
