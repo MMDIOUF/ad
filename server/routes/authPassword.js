@@ -50,7 +50,7 @@ export function registerAuthPasswordRoutes(app) {
       // Rechercher l'utilisateur par identifiant "métier"
       const { rows } = await pool.query(
         `
-          SELECT id, email, full_name, role, teleop_code, external_id
+          SELECT id, email, full_name, role, teleop_code, external_id, qr_token
           FROM users
           WHERE LOWER(CAST(id AS TEXT)) = LOWER($1)
              OR LOWER(COALESCE(external_id, '')) = LOWER($1)
@@ -113,12 +113,14 @@ export function registerAuthPasswordRoutes(app) {
         }
       );
 
-      // Logger chaque connexion en DB
+      // Logger chaque connexion en DB avec détails unifiés
       await pool.query(
-        `INSERT INTO connection_logs (user_id, ip_address, device, login_at, method)
-         VALUES ($1, $2, $3, NOW(), $4)`,
+        `INSERT INTO connection_logs (user_id, user_name, user_role, ip_address, device, login_at, method, action)
+         VALUES ($1, $2, $3, $4, $5, NOW(), $6, 'login')`,
         [
           user.id,
+          user.full_name || user.email || user.id,
+          user.role || 'User',
           req.headers['x-forwarded-for'] || req.socket.remoteAddress,
           req.headers['user-agent'],
           'password'

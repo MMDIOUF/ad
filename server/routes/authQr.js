@@ -41,12 +41,14 @@ export function registerAuthQrRoutes(app) {
           { expiresIn: process.env.ACCESS_TOKEN_TTL || "8h" }
         );
 
-        // Logger chaque connexion en DB
+        // Logger chaque connexion en DB avec détails unifiés
         await pool.query(
-          `INSERT INTO connection_logs (user_id, ip_address, device, login_at, method)
-           VALUES ($1, $2, $3, NOW(), $4)`,
+          `INSERT INTO connection_logs (user_id, user_name, user_role, ip_address, device, login_at, method, action)
+           VALUES ($1, $2, $3, $4, $5, NOW(), $6, 'login')`,
           [
             user.id,
+            user.full_name || user.id,
+            user.role || 'User',
             req.headers['x-forwarded-for'] || req.socket.remoteAddress,
             req.headers['user-agent'],
             'qr'
@@ -105,7 +107,8 @@ export function registerAuthQrRoutes(app) {
         `
           UPDATE users
           SET qr_token = $1
-          WHERE LOWER(CAST(id AS TEXT)) = LOWER($2)
+          WHERE id = $2
+             OR LOWER(CAST(id AS TEXT)) = LOWER($2)
              OR LOWER(COALESCE(email, '')) = LOWER($2)
              OR LOWER(COALESCE(teleop_code, '')) = LOWER($2)
              OR LOWER(COALESCE(external_id, '')) = LOWER($2)
