@@ -254,7 +254,10 @@ export function AppSidebarNew({ onCloseMobile }: AppSidebarNewProps = {}) {
         <div className="relative flex items-center justify-between p-4 border-b h-16">
           {!isCollapsed ? (
             <div className="flex justify-between items-center w-full">
-               <h1 className="text-lg font-bold">Admin TA</h1>
+               <div className="flex items-center gap-2">
+                 <img src="/image.png" alt="Ipsos" className="h-8 w-auto" />
+                 <h1 className="text-lg font-bold">Admin TA</h1>
+               </div>
                {/* Bouton fermer — mobile uniquement */}
                <button
                  onClick={onCloseMobile}
