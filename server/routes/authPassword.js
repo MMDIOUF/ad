@@ -115,15 +115,17 @@ export function registerAuthPasswordRoutes(app) {
 
       // Logger chaque connexion en DB avec détails unifiés
       await pool.query(
-        `INSERT INTO connection_logs (user_id, user_name, user_role, ip_address, device, login_at, method, action)
-         VALUES ($1, $2, $3, $4, $5, NOW(), $6, 'login')`,
+        `INSERT INTO connection_logs 
+         (user_id, user_name, user_role, ip_address, device, method, action, login_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())`,
         [
           user.id,
-          user.full_name || user.email || user.id,
-          user.role || 'User',
-          req.headers['x-forwarded-for'] || req.socket.remoteAddress,
-          req.headers['user-agent'],
-          'password'
+          user.full_name || user.fullName || '',
+          user.role || '',
+          req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '',
+          req.headers['user-agent'] || '',
+          'password',
+          'login'
         ]
       );
 

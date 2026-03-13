@@ -88,15 +88,19 @@ export function registerAuthBioRoutes(app) {
           }
         );
 
-        // Logger chaque connexion en DB
+        // Logger chaque connexion en DB avec détails unifiés
         await pool.query(
-          `INSERT INTO connection_logs (user_id, ip_address, device, login_at, method)
-           VALUES ($1, $2, $3, NOW(), $4)`,
+          `INSERT INTO connection_logs 
+           (user_id, user_name, user_role, ip_address, device, method, action, login_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())`,
           [
             existingUser.id,
-            req.headers['x-forwarded-for'] || req.socket.remoteAddress,
-            req.headers['user-agent'],
-            'face'
+            existingUser.full_name || existingUser.fullName || '',
+            existingUser.role || '',
+            req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '',
+            req.headers['user-agent'] || '',
+            'face',
+            'login'
           ]
         );
 
@@ -156,15 +160,19 @@ export function registerAuthBioRoutes(app) {
         }
       );
 
-      // Logger chaque connexion en DB
+      // Logger chaque connexion en DB avec détails unifiés
       await pool.query(
-        `INSERT INTO connection_logs (user_id, ip_address, device, login_at, method)
-         VALUES ($1, $2, $3, NOW(), $4)`,
+        `INSERT INTO connection_logs 
+         (user_id, user_name, user_role, ip_address, device, method, action, login_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())`,
         [
           user.id,
-          req.headers['x-forwarded-for'] || req.socket.remoteAddress,
-          req.headers['user-agent'],
-          'face'
+          user.full_name || user.fullName || '',
+          user.role || '',
+          req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '',
+          req.headers['user-agent'] || '',
+          'face',
+          'login'
         ]
       );
 
