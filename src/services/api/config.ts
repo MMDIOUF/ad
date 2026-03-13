@@ -12,9 +12,7 @@ interface RequestOptions {
 // Fonction pour obtenir l'URL API correcte à chaque appel
 // NOTE: Le réseau doit utiliser le backend directement car le proxy Vite ne fonctionne que pour localhost
 const getApiBaseUrl = () => {
-  // Toujours utiliser le proxy Vite (/api) pour garantir la compatibilité HTTPS 
-  // et éviter les erreurs de "Mixed Content" en réseau local.
-  return '/api';
+  return API_BASE_URL;
 };
 
 export const apiClient = async <T>(
