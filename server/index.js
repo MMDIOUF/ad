@@ -59,6 +59,7 @@ app.use(
       'x-user-active',
       'x-session-id',
       'x-client-version',
+      'x-user-id',
     ],
   })
 );
