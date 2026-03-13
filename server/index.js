@@ -28,17 +28,20 @@ const PgSession = pgSession(session);
 (async () => {
   try {
     console.log('[db] Synchronisation du schéma...');
+    
     // Table users
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS qr_token TEXT').catch(() => {});
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS external_id TEXT').catch(() => {});
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS teleop_code TEXT').catch(() => {});
+    await pool.query('ALTER TABLE users ADD CONSTRAINT unique_qr_token UNIQUE (qr_token)').catch(() => {});
     
     // Table connection_logs
+    await pool.query('ALTER TABLE connection_logs ADD COLUMN IF NOT EXISTS action VARCHAR(50) DEFAULT \'login\'').catch(() => {});
+    await pool.query('ALTER TABLE connection_logs ADD COLUMN IF NOT EXISTS method VARCHAR(20)').catch(() => {});
+    await pool.query('ALTER TABLE connection_logs ADD COLUMN IF NOT EXISTS ip_address VARCHAR(100)').catch(() => {});
+    await pool.query('ALTER TABLE connection_logs ADD COLUMN IF NOT EXISTS device TEXT').catch(() => {});
     await pool.query('ALTER TABLE connection_logs ADD COLUMN IF NOT EXISTS user_name TEXT').catch(() => {});
     await pool.query('ALTER TABLE connection_logs ADD COLUMN IF NOT EXISTS user_role TEXT').catch(() => {});
-    
-    // Contraintes
-    await pool.query('ALTER TABLE users ADD CONSTRAINT unique_qr_token UNIQUE (qr_token)').catch(() => {});
     
     console.log('[db] Schéma synchronisé avec succès.');
   } catch (error) {
