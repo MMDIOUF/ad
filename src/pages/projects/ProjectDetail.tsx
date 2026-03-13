@@ -12,7 +12,8 @@ import type { Project, ProjectQuotaRow, ProjectSummary } from '@/types/project';
 import { toast } from '@/components/ui/use-toast';
 import { createNotificationsForUsers } from '@/services/db/localDb';
 import { ArrowLeft } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { Badge } from "@/components/ui/badge";
+import { formatDateTime } from "@/lib/utils";
 import userService from '@/services/api/userService';
 
 const ProjectDetail = () => {
@@ -157,8 +158,8 @@ const ProjectDetail = () => {
           <div><span className="text-muted-foreground">Variable quotas:</span> {data.quotaVariable || '—'}</div>
           <div><span className="text-muted-foreground">Manager:</span> {data.managerId || '—'}</div>
           <div><span className="text-muted-foreground">Membres:</span> {(data.members || []).join(', ') || '—'}</div>
-          <div><span className="text-muted-foreground">Créé le:</span> {new Date(data.createdAt).toLocaleString()}</div>
-          <div><span className="text-muted-foreground">Modifié le:</span> {new Date(data.updatedAt).toLocaleString()}</div>
+          <div><span className="text-muted-foreground">Créé le:</span> {formatDateTime(data.createdAt)}</div>
+          <div><span className="text-muted-foreground">Modifié le:</span> {formatDateTime(data.updatedAt)}</div>
           <div className="text-xs text-muted-foreground pt-2">
             Astuce: « Agences » est utilisée par les filtres. « Variable quotas » est la variable qui alimente le suivi ci‑dessous.
           </div>

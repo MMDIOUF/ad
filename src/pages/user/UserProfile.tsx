@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { cn, formatDateTime } from "@/lib/utils";
 import EmptyStateCard from "@/components/user/EmptyStateCard";
 import { useNavigate } from "react-router-dom";
 import logService from "@/services/api/logService";
@@ -73,8 +74,8 @@ const UserProfile = () => {
       const logs = logService.list().filter(l => l.userId === user.id);
       const lastLogin = logs.find(l => l.action === 'login');
       const lastLogout = logs.find(l => l.action === 'logout');
-      setLastLoginLocal(lastLogin ? new Date(lastLogin.timestamp).toLocaleString() : "");
-      setLastLogoutLocal(lastLogout ? new Date(lastLogout.timestamp).toLocaleString() : "");
+      setLastLoginLocal(lastLogin ? formatDateTime(lastLogin.timestamp) : "");
+      setLastLogoutLocal(lastLogout ? formatDateTime(lastLogout.timestamp) : "");
     } catch (e) {
       // noop
     }
@@ -256,7 +257,7 @@ const UserProfile = () => {
                               {!message.read && <Badge className="bg-blue-100 text-blue-800">Nouveau</Badge>}
                             </div>
                             <p className="text-sm text-muted-foreground">{message.content}</p>
-                            <p className="text-xs text-muted-foreground">Date: {new Date(message.timestamp).toLocaleString()}</p>
+                            <p className="text-xs text-muted-foreground">Date: {formatDateTime(message.timestamp)}</p>
                           </div>
                         </div>
                       ))}

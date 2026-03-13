@@ -3,6 +3,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppleCard, ActivityCard } from "@/components/ui/AppleCard";
 import DynamicBadge from "@/components/common/DynamicBadge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { formatDateTime } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
@@ -750,7 +752,7 @@ const AdminDashboard = () => {
                 <TableBody>
                   {logs.slice(0, 10).map((l) => (
                     <TableRow key={l.id}>
-                      <TableCell>{new Date(l.timestamp).toLocaleString()}</TableCell>
+                      <TableCell>{formatDateTime(l.timestamp)}</TableCell>
                       <TableCell>{l.userName} ({l.userId})</TableCell>
                       <TableCell>{l.userRole}</TableCell>
                       <TableCell>{l.action === 'login' ? 'Connexion' : 'Déconnexion'}</TableCell>

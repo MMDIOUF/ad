@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
+import { formatDateTime } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useMemo, useState } from "react";
 import taskService, { Task } from "@/services/api/taskService";
@@ -205,7 +206,7 @@ const UserDashboard = () => {
                       <div className="flex-1">
                         <div className="flex justify-between">
                           <p className="text-sm font-medium">Message</p>
-                          <p className="text-xs text-muted-foreground">{new Date(message.timestamp).toLocaleString()}</p>
+                          <p className="text-xs text-muted-foreground">{formatDateTime(message.timestamp)}</p>
                         </div>
                         <p className="text-sm mt-1">{message.content}</p>
                       </div>

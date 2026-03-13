@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -395,6 +395,10 @@ export function AppSidebarNew({ onCloseMobile }: AppSidebarNewProps = {}) {
                 <p className="text-xs text-muted-foreground truncate">
                   {user.role}
                 </p>
+               <div className="mt-2 text-xs text-muted-foreground flex items-center">
+                <Clock className="h-3 w-3 mr-1" />
+                Dernière connexion: {formatDateTime(user.lastLogin)}
+              </div>
               </div>
             )}
           </div>

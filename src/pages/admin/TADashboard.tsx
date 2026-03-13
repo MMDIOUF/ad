@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { formatDateTime } from "@/lib/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search, Filter, Download, Clock, User, Activity, AlertCircle, Mail } from "lucide-react";
 
@@ -232,10 +233,10 @@ export default function TADashboard() {
                     </TableCell>
                     <TableCell>
                       <div className="text-sm">
-                        <div>Dernière connexion: {new Date(ta.lastLogin).toLocaleString()}</div>
+                        <div>Dernière connexion: {formatDateTime(ta.lastLogin)}</div>
                         {ta.lastLogout && (
-                          <div className="text-xs text-muted-foreground">
-                            Déconnexion: {new Date(ta.lastLogout).toLocaleString()}
+                          <div className="text-xs text-muted-foreground mt-0.5">
+                            Déconnexion: {formatDateTime(ta.lastLogout)}
                           </div>
                         )}
                       </div>

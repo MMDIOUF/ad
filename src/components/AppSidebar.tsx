@@ -32,7 +32,7 @@ import {
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/use-toast";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -385,7 +385,7 @@ export function AppSidebar() {
             {!isCollapsed && user.lastLogin && (
               <div className="mt-2 text-xs text-muted-foreground flex items-center">
                 <Clock className="h-3 w-3 mr-1" />
-                Dernière connexion: {new Date(user.lastLogin).toLocaleString()}
+                Dernière connexion: {formatDateTime(user.lastLogin)}
               </div>
             )}
           </div>
