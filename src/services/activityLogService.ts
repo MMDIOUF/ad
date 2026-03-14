@@ -57,15 +57,21 @@ export const activityLogService = {
     return all.filter((l) => l.timestamp.slice(0, 10) === day);
   },
 
-  async getUsersFromLogs(): Promise<{ id: string; name: string; role: string }[]> {
-    const all = await this.getAll();
+  // Version synchrone pour l'UI (évite les crashs .filter sur Promise)
+  getUsersFromLogsSync(allLogs: any[]): { id: string; name: string; role: string }[] {
+    if (!Array.isArray(allLogs)) return [];
     const map = new Map<string, { id: string; name: string; role: string }>();
-    for (const l of all) {
-      if (!map.has(l.userId)) {
+    for (const l of allLogs) {
+      if (l && l.userId && !map.has(l.userId)) {
         map.set(l.userId, { id: l.userId, name: l.userName, role: l.userRole });
       }
     }
     return Array.from(map.values());
+  },
+
+  async getUsersFromLogs(): Promise<{ id: string; name: string; role: string }[]> {
+    const all = await this.getAll();
+    return this.getUsersFromLogsSync(all);
   },
 
   clear() {

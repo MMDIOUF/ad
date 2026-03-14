@@ -235,7 +235,7 @@ export default function Calendar() {
                 </SelectTrigger>
                 <SelectContent>
                   {isAdmin && (<SelectItem value="all">Tous les utilisateurs</SelectItem>)}
-                  {activityLogService.getUsersFromLogs()
+                  {(activityLogService.getUsersFromLogsSync(logs) || [])
                     .filter(u => isAdmin ? true : u.id === (user?.id || ''))
                     .map(u => (
                     <SelectItem key={u.id} value={u.id}>
