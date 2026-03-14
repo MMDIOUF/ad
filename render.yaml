@@ -13,11 +13,13 @@ services:
       - key: PORT
         value: 10000
       - key: DATABASE_URL
-        value: postgresql://adminta_user:rwjB6PkBSUK8sKm3beRwJ2AxgDx7Rr9M@dpg-d6pun2cr85hc73d1mtl0-a.oregon-postgres.render.com/adminta
+        value: postgresql://postgres.lllokxuoqbiynvzupwpz:AdminTA2026!@aws-1-eu-west-1.pooler.supabase.com:5432/postgres
       - key: JWT_SECRET
-        generateValue: true
+        value: xK9mP2qL7nR4vT8wY3zA6bC1dE5fG0h
       - key: ACCESS_TOKEN_TTL
         value: 8h
+      - key: SESSION_SECRET
+        value: adminta-session-ipsos-2026-secure
       - key: CORS_ORIGIN
         value: https://adminta.vercel.app
       - key: AUTO_ONBOARDING
@@ -33,4 +35,4 @@ services:
       - key: SMTP_FROM
         value: Admin TA <dioufmakhtar77@gmail.com>
       - key: SMTP_PASS
-        sync: false
+        value: fwdladikrhuplzua
