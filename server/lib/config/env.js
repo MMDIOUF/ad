@@ -1,4 +1,5 @@
 import dotenv from "dotenv";
+import path from "path";
 
 let loaded = false;
 let cachedEnv = null;
@@ -6,7 +7,9 @@ let cachedEnv = null;
 export function loadEnv() {
   if (loaded && cachedEnv) return cachedEnv;
 
-  dotenv.config();
+  // Charger .env depuis la racine OU depuis /etc/secrets/ (Render Secret Files)
+  dotenv.config({ path: path.resolve(process.cwd(), '.env') });
+  dotenv.config({ path: '/etc/secrets/.env' });
 
   cachedEnv = {
     PORT: process.env.PORT || 10000,
