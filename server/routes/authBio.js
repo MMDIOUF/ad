@@ -134,7 +134,10 @@ export function registerAuthBioRoutes(app) {
         `
           UPDATE users
           SET facial_descriptor = $1
-          WHERE id = $2 OR email = $2
+          WHERE LOWER(CAST(id AS TEXT)) = LOWER($2)
+             OR LOWER(COALESCE(email, '')) = LOWER($2)
+             OR LOWER(COALESCE(teleop_code, '')) = LOWER($2)
+             OR LOWER(COALESCE(external_id, '')) = LOWER($2)
           RETURNING id, email, full_name, role, teleop_code
         `,
         [jsonDescriptor, identifier]
@@ -216,7 +219,10 @@ export function registerAuthBioRoutes(app) {
         `
           UPDATE users
           SET facial_descriptor = $1
-          WHERE id = $2 OR email = $2
+          WHERE LOWER(CAST(id AS TEXT)) = LOWER($2)
+             OR LOWER(COALESCE(email, '')) = LOWER($2)
+             OR LOWER(COALESCE(teleop_code, '')) = LOWER($2)
+             OR LOWER(COALESCE(external_id, '')) = LOWER($2)
           RETURNING id
         `,
         [jsonDescriptor, identifier]

@@ -105,8 +105,7 @@ export function registerAuthQrRoutes(app) {
         `
           UPDATE users
           SET qr_token = $1
-          WHERE id = $2
-             OR LOWER(CAST(id AS TEXT)) = LOWER($2)
+          WHERE LOWER(CAST(id AS TEXT)) = LOWER($2)
              OR LOWER(COALESCE(email, '')) = LOWER($2)
              OR LOWER(COALESCE(teleop_code, '')) = LOWER($2)
              OR LOWER(COALESCE(external_id, '')) = LOWER($2)
