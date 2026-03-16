@@ -163,10 +163,10 @@ const TADashboard = () => {
     }
   };
 
-  const completedTasks = useMemo(() => tasks.filter(task => task.status === 'completed').length, [tasks]);
-  const inProgressTasks = useMemo(() => tasks.filter(task => task.status === 'in_progress').length, [tasks]);
-  const pendingTasks = useMemo(() => tasks.filter(task => task.status === 'pending').length, [tasks]);
-  const completionRate = useMemo(() => Math.round((completedTasks / (tasks.length || 1)) * 100) || 0, [completedTasks, tasks.length]);
+  const completedTasks = useMemo(() => (tasks || []).filter(task => task.status === 'completed').length, [tasks]);
+  const inProgressTasks = useMemo(() => (tasks || []).filter(task => task.status === 'in_progress').length, [tasks]);
+  const pendingTasks = useMemo(() => (tasks || []).filter(task => task.status === 'pending').length, [tasks]);
+  const completionRate = useMemo(() => Math.round((completedTasks / ((tasks || []).length || 1)) * 100) || 0, [completedTasks, tasks?.length]);
   // unreadMessages est calculé depuis le stockage local ci-dessus
 
   return (
@@ -278,11 +278,11 @@ const TADashboard = () => {
           </div>
         </CardHeader>
         <CardContent>
-          {objectives.length === 0 ? (
+          {(objectives || []).length === 0 ? (
             <div className="text-sm text-muted-foreground">Aucun objectif défini ce mois.</div>
           ) : (
             <div className="space-y-3">
-              {Array.from(new Set(objectives.map((o: any) => o.projectId))).map((pid) => {
+              {Array.from(new Set((objectives || []).map((o: any) => o.projectId))).map((pid) => {
                 const agg = perf[pid] || { hours:0, units:0, target:{ targetHours:0, targetUnits:0, targetTasks:0 }, attainment:{ hoursRate:0, unitsRate:0, tasksRate:0 } };
                 const name = (projects || []).find((p: any) => p.id === pid)?.name || pid;
                 return (
@@ -323,9 +323,9 @@ const TADashboard = () => {
                 <div className="text-sm text-muted-foreground">Chargement…</div>
               ) : error ? (
                 <div className="text-sm text-red-600">{error}</div>
-              ) : tasks.length === 0 ? (
+              ) : (tasks || []).length === 0 ? (
                 <div className="text-sm text-muted-foreground">Aucune tâche assignée.</div>
-              ) : tasks.map((task) => (
+              ) : (tasks || []).map((task) => (
                 <div key={task.id} className="border rounded-lg p-4 hover:bg-muted/50 transition-colors">
                   <div className="flex items-start justify-between">
                     <div>
@@ -378,7 +378,7 @@ const TADashboard = () => {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {notifs.slice(0,3).map((n) => (
+                {(notifs || []).slice(0,3).map((n) => (
                   <div key={n.id} className={`p-3 rounded-lg ${!n.read ? 'bg-blue-50' : ''}`}>
                     <div className="flex items-start">
                       <div className={`h-2 w-2 rounded-full mt-2 mr-3 ${!n.read ? 'bg-blue-500' : 'bg-transparent'}`} />

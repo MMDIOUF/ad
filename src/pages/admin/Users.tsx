@@ -53,8 +53,8 @@ export default function Users() {
     }
   ];
 
-  const filteredUsers = users.filter(user => 
-    user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+  const filteredUsers = (users || []).filter(user => 
+    user.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
     user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
     user.role.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -129,8 +129,7 @@ export default function Users() {
               </TableRow>
           </TableHeader>
           <TableBody>
-              {filteredUsers.length > 0 ? (
-                filteredUsers.map((user) => (
+              {(filteredUsers || []).map((user) => (
                   <TableRow key={user.id}>
                     <TableCell className="px-4 py-3 font-mono">{user.id}</TableCell>
                     <TableCell className="px-4 py-3 font-medium">{user.name}</TableCell>

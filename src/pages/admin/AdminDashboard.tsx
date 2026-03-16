@@ -103,16 +103,16 @@ const AdminDashboard = () => {
           role: user?.role,
         },
         overview: {
-          usersCount: users.length,
-          pendingUserRequests: userRequests.filter(r => r.status === 'pending').length,
-          taskRequestsCount: taskRequests.length,
-          logsCount: logs.length,
+          usersCount: (users || []).length,
+          pendingUserRequests: (userRequests || []).filter(r => r.status === 'pending').length,
+          taskRequestsCount: (taskRequests || []).length,
+          logsCount: (logs || []).length,
         },
-        users,
-        userRequests,
-        taskRequests,
-        logs,
-        systemMessages,
+        users: users || [],
+        userRequests: userRequests || [],
+        taskRequests: taskRequests || [],
+        logs: logs || [],
+        systemMessages: systemMessages || [],
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -131,7 +131,7 @@ const AdminDashboard = () => {
 
   // Gérer la suppression d'un utilisateur
   const handleDeleteUser = (userId) => {
-    setUsers(users.filter(u => u.id !== userId));
+    setUsers((users || []).filter(u => u.id !== userId));
     toast({
       title: "Utilisateur supprimé",
       description: "L'utilisateur a été supprimé avec succès."
@@ -235,7 +235,7 @@ const AdminDashboard = () => {
 
   // Gérer la suppression d'un message
   const handleDeleteMessage = (messageId) => {
-    setSystemMessages(systemMessages.filter(m => m.id !== messageId));
+    setSystemMessages((systemMessages || []).filter(m => m.id !== messageId));
     toast({
       title: "Message supprimé",
       description: "Le message a été supprimé avec succès."
@@ -360,8 +360,8 @@ const AdminDashboard = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-extrabold tracking-tight text-blue-700">{users.length}</div>
-                <p className="text-xs text-muted-foreground">{users.filter(u => u.status === "active").length} utilisateurs actifs</p>
+                <div className="text-3xl font-extrabold tracking-tight text-blue-700">{(users || []).length}</div>
+                <p className="text-xs text-muted-foreground">{(users || []).filter(u => u.status === "active").length} utilisateurs actifs</p>
               </CardContent>
             </Card>
 
@@ -373,7 +373,7 @@ const AdminDashboard = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-extrabold tracking-tight text-emerald-700">{users.filter(u => (u.role === "TA" || u.role === "Téléopérateur") && u.status === "active").length}</div>
+                <div className="text-3xl font-extrabold tracking-tight text-emerald-700">{(users || []).filter(u => (u.role === "TA" || u.role === "T?l?op?rateur") && u.status === "active").length}</div>
                 <p className="text-xs text-muted-foreground">TA en activité</p>
               </CardContent>
             </Card>
@@ -386,7 +386,7 @@ const AdminDashboard = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-extrabold tracking-tight text-amber-700">{userRequests.filter(r => r.status === "pending").length}</div>
+                <div className="text-3xl font-extrabold tracking-tight text-amber-700">{(userRequests || []).filter(r => r.status === "pending").length}</div>
                 <p className="text-xs text-muted-foreground">Demandes en attente</p>
               </CardContent>
             </Card>
@@ -399,7 +399,7 @@ const AdminDashboard = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-extrabold tracking-tight text-violet-700">{systemMessages.length}</div>
+                <div className="text-3xl font-extrabold tracking-tight text-violet-700">{(systemMessages || []).length}</div>
                 <p className="text-xs text-muted-foreground">Messages envoyés</p>
               </CardContent>
             </Card>
@@ -415,9 +415,9 @@ const AdminDashboard = () => {
                 <CardTitle>Demandes récentes</CardTitle>
               </CardHeader>
               <CardContent>
-                {userRequests.length > 0 ? (
+                {(userRequests || []).length > 0 ? (
                   <div className="space-y-4">
-                    {userRequests.filter(req => req.status === "pending").slice(0, 3).map((request) => (
+                    {(userRequests || []).filter(req => req.status === "pending").slice(0, 3).map((request) => (
                       <div key={request.id} className="flex items-center justify-between border-b pb-3">
                         <div>
                           <div className="flex items-center gap-2">
@@ -437,7 +437,7 @@ const AdminDashboard = () => {
                         </div>
                       </div>
                     ))}
-                    {userRequests.filter(req => req.status === "pending").length > 3 && (
+                    {(userRequests || []).filter(req => req.status === "pending").length > 3 && (
                       <Button variant="outline" className="w-full" onClick={() => setActiveTab("users")}>
                         Voir toutes les demandes
                       </Button>
@@ -458,7 +458,7 @@ const AdminDashboard = () => {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {systemMessages.slice(0, 3).map((message) => (
+                  {(systemMessages || []).slice(0, 3).map((message) => (
                     <div key={message.id} className="flex items-center justify-between border-b pb-2">
                       <div>
                         <p className="font-medium">{message.title}</p>
@@ -496,7 +496,7 @@ const AdminDashboard = () => {
           {/* Liste des utilisateurs */}
           <Card>
             <CardHeader>
-              <CardTitle>Utilisateurs ({users.length})</CardTitle>
+              <CardTitle>Utilisateurs ({(users || []).length})</CardTitle>
             </CardHeader>
             <CardContent>
               <Table>
@@ -512,7 +512,7 @@ const AdminDashboard = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {users.map((u) => (
+                  {(users || []).map((u) => (
                     <TableRow key={u.id}>
                       <TableCell className="font-mono">{u.id}</TableCell>
                       <TableCell className="font-medium">{u.name}</TableCell>
@@ -550,7 +550,7 @@ const AdminDashboard = () => {
               <CardTitle>Demandes de création d'utilisateurs</CardTitle>
             </CardHeader>
             <CardContent>
-              {userRequests.length > 0 ? (
+              {(userRequests || []).length > 0 ? (
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -563,7 +563,7 @@ const AdminDashboard = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {userRequests.map((req) => (
+                    {(userRequests || []).map((req) => (
                       <TableRow key={req.id}>
                         <TableCell className="font-medium">{`${req.firstName} ${req.lastName}`}</TableCell>
                         <TableCell>{req.role}</TableCell>
@@ -618,7 +618,7 @@ const AdminDashboard = () => {
                 <CardTitle>Demandes de création de tâches</CardTitle>
               </CardHeader>
               <CardContent>
-                {taskRequests.length === 0 ? (
+                {(taskRequests || []).length === 0 ? (
                   <p className="text-center text-muted-foreground py-6">Aucune demande</p>
                 ) : (
                   <Table>
@@ -634,7 +634,7 @@ const AdminDashboard = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {taskRequests.map((r) => (
+                      {(taskRequests || []).map((r) => (
                         <TableRow key={r.id}>
                           <TableCell className="font-medium">{r.title}</TableCell>
                           <TableCell>{r.priority}</TableCell>
@@ -699,7 +699,7 @@ const AdminDashboard = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {systemMessages.map((msg) => (
+                  {(systemMessages || []).map((msg) => (
                     <TableRow key={msg.id}>
                       <TableCell className="font-medium">{msg.title}</TableCell>
                       <TableCell className="max-w-[200px] truncate">{msg.content}</TableCell>
@@ -736,7 +736,7 @@ const AdminDashboard = () => {
             <CardDescription>Connexions et déconnexions récentes</CardDescription>
           </CardHeader>
           <CardContent>
-            {logs.length === 0 ? (
+            {(logs || []).length === 0 ? (
               <p className="text-muted-foreground">Aucun journal pour le moment.</p>
             ) : (
               <Table>
@@ -750,7 +750,7 @@ const AdminDashboard = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {logs.slice(0, 10).map((l) => (
+                  {(logs || []).slice(0, 10).map((l) => (
                     <TableRow key={l.id}>
                       <TableCell>{formatDateTime(l.timestamp)}</TableCell>
                       <TableCell>{l.userName} ({l.userId})</TableCell>

@@ -47,7 +47,7 @@ export default function Roles() {
     return () => { mounted = false; };
   }, []);
 
-  const filteredRoles = roles.filter(role => 
+  const filteredRoles = (roles || []).filter(role => 
     role.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     role.description.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -70,9 +70,9 @@ export default function Roles() {
           'TA': ['Téléopérateur'],
           'Consultant': ['Quality Control'],
         };
-        const next = baseRoles.map(r => {
+        const next = (baseRoles || []).map(r => {
           const roleNames = map[r.name] || [r.name];
-          const count = users.filter(u => roleNames.includes(u.role as any)).length;
+          const count = (users || []).filter(u => (roleNames || []).includes(u.role as any)).length;
           return { ...r, usersCount: count } as Role;
         });
         setRoles(next);
@@ -99,9 +99,9 @@ export default function Roles() {
         'TA': ['Téléopérateur'],
         'Consultant': ['Quality Control'],
       };
-      const next = baseRoles.map(r => {
+      const next = (baseRoles || []).map(r => {
         const roleNames = map[r.name] || [r.name];
-        const count = users.filter(u => roleNames.includes(u.role as any)).length;
+        const count = (users || []).filter(u => (roleNames || []).includes(u.role as any)).length;
         return { ...r, usersCount: count } as Role;
       });
       setRoles(next);
@@ -121,7 +121,7 @@ export default function Roles() {
       "tasks:edit": "Modifier Tâches"
     };
 
-    return permissions.map(permission => (
+    return (permissions || []).map(permission => (
       <Badge key={permission} variant="outline" className="mr-1 mb-1">
         {permissionLabels[permission] || permission}
       </Badge>
@@ -157,7 +157,7 @@ export default function Roles() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {filteredRoles.map((role) => (
+        {(filteredRoles || []).map((role) => (
           <div key={role.id} className="rounded-lg border bg-card text-card-foreground shadow-sm">
             <div className="p-6">
               <div className="flex items-center justify-between">
