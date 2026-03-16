@@ -129,7 +129,8 @@ export default function Users() {
               </TableRow>
           </TableHeader>
           <TableBody>
-              {(filteredUsers || []).map((user) => (
+              {(filteredUsers || []).length > 0 ? (
+                (filteredUsers || []).map((user) => (
                   <TableRow key={user.id}>
                     <TableCell className="px-4 py-3 font-mono">{user.id}</TableCell>
                     <TableCell className="px-4 py-3 font-medium">{user.name}</TableCell>
@@ -160,14 +161,14 @@ export default function Users() {
                     </DropdownMenu>
                   </TableCell>
                 </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={6} className="h-24 text-center">
-                  Aucun utilisateur trouvé.
-                </TableCell>
-              </TableRow>
-            )}
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={7} className="h-24 text-center">
+                    Aucun utilisateur trouvé.
+                  </TableCell>
+                </TableRow>
+              )}
           </TableBody>
         </Table>
         </div>
