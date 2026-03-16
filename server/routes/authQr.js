@@ -130,6 +130,15 @@ export function registerAuthQrRoutes(app) {
       });
     } catch (error) {
       console.error('[authQr] Enroll Error:', error);
+      
+      // Gérer l'erreur de contrainte d'unicité (badge déjà utilisé)
+      if (error.code === '23505') {
+        return res.status(409).json({
+          message: "Ce badge QR est déjà associé à un autre utilisateur.",
+          error: "unique_violation"
+        });
+      }
+
       res.status(500).json({
         message: "Erreur lors de l'enregistrement du QR en base",
         error: error?.message

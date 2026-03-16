@@ -15,6 +15,7 @@ import { registerAuthQrRoutes } from "./routes/authQr.js";
 import { registerAuthPasswordRoutes } from "./routes/authPassword.js";
 import { registerProjectsRoutes } from "./routes/projects.js";
 import { registerJournalRoutes } from "./routes/journal.js";
+import { registerTasksRoutes } from "./routes/tasks.js";
 import { startAgentsOrchestrator } from "./agents/index.js";
 
 const env = loadEnv();
@@ -63,6 +64,60 @@ const PgSession = pgSession(session);
     await pool.query('ALTER TABLE connection_logs ADD COLUMN IF NOT EXISTS user_name TEXT').catch(() => {});
     await pool.query('ALTER TABLE connection_logs ADD COLUMN IF NOT EXISTS user_role TEXT').catch(() => {});
     
+    // Table tasks et agents framework
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS tasks (
+        id SERIAL PRIMARY KEY,
+        title TEXT NOT NULL,
+        payload JSONB DEFAULT '{}',
+        status TEXT NOT NULL DEFAULT 'pending',
+        assigned_to TEXT,
+        agent_locked_by TEXT,
+        locked_at TIMESTAMPTZ,
+        completed_at TIMESTAMPTZ,
+        error_message TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `).catch(() => {});
+    
+    await pool.query('ALTER TABLE tasks ADD COLUMN IF NOT EXISTS assigned_to TEXT').catch(() => {});
+    
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS agent_state (
+        id SERIAL PRIMARY KEY,
+        agent_name TEXT NOT NULL UNIQUE,
+        last_heartbeat TIMESTAMPTZ,
+        last_restart_at TIMESTAMPTZ,
+        restart_status TEXT,
+        metadata JSONB DEFAULT '{}'
+      )
+    `).catch(() => {});
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS agent_logs (
+        id SERIAL PRIMARY KEY,
+        agent_name TEXT NOT NULL,
+        task_id INTEGER,
+        level TEXT NOT NULL DEFAULT 'info',
+        message TEXT NOT NULL,
+        context JSONB DEFAULT '{}',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `).catch(() => {});
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS agent_events (
+        id SERIAL PRIMARY KEY,
+        agent_name TEXT NOT NULL,
+        type TEXT NOT NULL,
+        target_agent TEXT,
+        task_id INTEGER,
+        payload JSONB DEFAULT '{}',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `).catch(() => {});
+
     console.log('[db] Schéma synchronisé avec succès.');
   } catch (error) {
     console.error('[db] Erreur lors de la synchronisation du schéma:', error);
@@ -144,6 +199,7 @@ registerAuthQrRoutes(app);
 registerAuthPasswordRoutes(app);
 registerProjectsRoutes(app);
 registerJournalRoutes(app);
+registerTasksRoutes(app);
 
 // Socket.io for real-time events (notifications, agents telemetry, etc.)
 const io = new SocketIOServer(server, {
