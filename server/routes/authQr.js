@@ -86,52 +86,60 @@ export function registerAuthQrRoutes(app) {
   // Enrôlement explicite d'un QR (Profil -> Sauvegarde en BD)
   // Plus robuste : accepte ID, Email, Teleop Code ou External ID
   router.post("/qr/enroll", async (req, res) => {
-    let identifier = "";
-    let token = "";
     try {
-      const rawToken = (req.body && req.body.token) || "";
-      identifier = String((req.body && req.body.identifier) || "").trim();
-      token = String(rawToken).trim();
-
+      const { identifier } = req.body;
       if (!identifier) {
         return res.status(400).json({ message: "L'identifiant est requis pour l'enrôlement" });
       }
-      if (!token) {
-        return res.status(400).json({ message: "Le jeton est requis pour l'enrôlement" });
-      }
 
-      // Recherche flexible comme dans authPassword.js
-      const { rows } = await pool.query(
+      // 1. Trouver l'utilisateur pour récupérer ses infos réelles
+      const { rows: userRows } = await pool.query(
         `
-          UPDATE users
-          SET qr_token = $1
-          WHERE LOWER(CAST(id AS TEXT)) = LOWER($2)
-             OR LOWER(COALESCE(email, '')) = LOWER($2)
-             OR LOWER(COALESCE(teleop_code, '')) = LOWER($2)
-             OR LOWER(COALESCE(external_id, '')) = LOWER($2)
-          RETURNING id, qr_token
+          SELECT id, full_name, role 
+          FROM users 
+          WHERE LOWER(CAST(id AS TEXT)) = LOWER($1)
+             OR LOWER(COALESCE(email, '')) = LOWER($1)
+             OR LOWER(COALESCE(teleop_code, '')) = LOWER($1)
+             OR LOWER(COALESCE(external_id, '')) = LOWER($1)
+          LIMIT 1
         `,
-        [token, identifier]
+        [identifier]
       );
 
-      if (!rows.length) {
-        console.warn(`[authQr] Enroll failed: no user found for identifier "${identifier}"`);
+      if (!userRows.length) {
         return res.status(404).json({
           message: `Utilisateur "${identifier}" non trouvé pour l'enrôlement QR`,
         });
       }
 
-      console.log(`[authQr] Successfully enrolled QR for user ${rows[0].id}`);
+      const user = userRows[0];
+      
+      // 2. Générer un jeton QR TOUJOURS unique basé sur l'ID de l'utilisateur
+      const qrToken = `${user.id}|${user.full_name || 'User'}|${user.role || 'TA'}|QR`;
+
+      // 3. Mettre à jour l'utilisateur avec ce jeton unique
+      const { rows: updatedRows } = await pool.query(
+        `
+          UPDATE users
+          SET qr_token = $1
+          WHERE id = $2
+          RETURNING id, qr_token
+        `,
+        [qrToken, user.id]
+      );
+
+      console.log(`[authQr] Successfully enrolled QR for user ${user.id} with unique token`);
 
       return res.status(200).json({
         success: true,
-        userId: rows[0].id,
+        userId: updatedRows[0].id,
+        qrToken: updatedRows[0].qr_token,
         status: "enrolled",
       });
     } catch (error) {
       console.error('[authQr] Enroll Error:', error);
       
-      // Gérer l'erreur de contrainte d'unicité (badge déjà utilisé)
+      // Gérer l'erreur de contrainte d'unicité (badge déjà utilisé par un autre ID improbable avec cette logique mais sécurité conservée)
       if (error.code === '23505') {
         return res.status(409).json({
           message: "Ce badge QR est déjà associé à un autre utilisateur.",
