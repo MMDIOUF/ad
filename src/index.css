@@ -100,6 +100,7 @@
   html {
     /* Responsive base font size to scale the whole UI (Tailwind uses rems) */
     font-size: clamp(14px, 0.9vw + 10px, 16px);
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
@@ -107,6 +108,7 @@
     overflow-x: hidden;
     /* Réserve l'espace du scroll pour éviter qu'il chevauche le contenu */
     scrollbar-gutter: stable both-edges;
+    min-width: 320px;
   }
 
   * { @apply border-border; }
@@ -115,6 +117,11 @@
     @apply bg-background text-foreground;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
     font-feature-settings: "rlig" 1, "calt" 1;
+  }
+
+  #root {
+    width: 100%;
+    isolation: isolate;
   }
 }
 
@@ -126,6 +133,7 @@
   h4 { font-size: clamp(0.95rem, 0.78rem + 0.6vw, 1.25rem); line-height: 1.35; }
 
   img, video { max-width: 100%; height: auto; }
+  button, input, select, textarea { max-width: 100%; }
 }
 
 @layer components {
@@ -158,14 +166,28 @@
     transition: var(--transition-smooth);
   }
 
+  .scrollbar-hidden {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hidden::-webkit-scrollbar {
+    display: none;
+  }
+
   /* Enhanced tables */
   .table-enhanced {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
   }
+  .table-enhanced th,
+  .table-enhanced td {
+    vertical-align: top;
+  }
   .table-enhanced thead th {
     background-color: hsl(var(--muted) / 0.5);
+    white-space: nowrap;
   }
   .table-enhanced tbody tr:nth-child(even) td {
     background-color: hsl(var(--muted) / 0.25);

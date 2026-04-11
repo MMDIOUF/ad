@@ -16,6 +16,11 @@ import { Badge } from "@/components/ui/badge";
 import { useEffect, useMemo, useState } from "react";
 import taskService, { Task } from "@/services/api/taskService";
 import ProjectKPIs from "@/components/projects/ProjectKPIs";
+import { MobileDashboard } from "@/components/MobileDashboard";
+import { MobileKPI, MobileStatsGrid } from "@/components/MobileKPI";
+import { MobileCard } from "@/components/MobileCard";
+import { MobileGrid } from "@/components/MobileGrid";
+import { ResponsiveLayout } from "@/components/ResponsiveLayout";
 
 const UserDashboard = () => {
   const { user } = useAuth();
@@ -83,46 +88,96 @@ const UserDashboard = () => {
   const unreadMessages = useMemo(() => messages.filter((m: any) => !m.read).length, [messages]);
 
   return (
-    <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-6 space-y-8">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center">
-        <div>
-          <h1 className="text-3xl font-bold mb-2">Bienvenue, {user?.fullName || 'Utilisateur'}</h1>
-          <p className="text-muted-foreground">Mon espace personnel</p>
-        </div>
-        <div className="mt-4 md:mt-0 flex space-x-2">
-          <Button variant="outline" size="sm" className="relative" onClick={() => navigate('/notifications')} title="Notifications">
-            <Bell className="h-4 w-4 mr-2" />
-            Notifications
-            {unreadMessages > 0 && (
-              <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center">
-                {unreadMessages}
-              </span>
-            )}
-          </Button>
-          <Button variant="outline" size="sm">
-            <Calendar className="h-4 w-4 mr-2" />
-            Calendrier
-          </Button>
-        </div>
-      </div>
+    <ResponsiveLayout 
+      title={`Bienvenue, ${user?.fullName || 'Utilisateur'}`}
+      subtitle="Mon espace personnel"
+    >
+      {/* Cartes de statistiques mobile */}
+      <MobileStatsGrid>
+        <MobileKPI 
+          title="Mes tâches"
+          value={tasks.length}
+          icon={<BarChart2 />}
+          color="blue"
+        />
+        <MobileKPI 
+          title="Messages non lus"
+          value={unreadMessages}
+          icon={<MessageSquare />}
+          color="red"
+        />
+        <MobileKPI 
+          title="Documents"
+          value={documents.length}
+          icon={<FileText />}
+          color="green"
+        />
+      </MobileStatsGrid>
 
-      {/* Cartes de statistiques */}
-      <div className="grid grid-cols-1 xs:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4 xl:gap-6">
-        <Card>
-          <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium">Mes tâches</CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{tasks.length}</div>
-            <div className="mt-2 flex items-center justify-between text-sm text-muted-foreground">
-              <span>Terminé: {completedTasks}</span>
-              <span>En cours: {inProgressTasks}</span>
-              <span>À faire: {pendingTasks}</span>
-            </div>
-          </CardContent>
-        </Card>
+      {/* Actions rapides mobile */}
+      <MobileCard title="Actions rapides">
+        <MobileGrid cols={2} gap="small">
+          <Button 
+            size="lg" 
+            className="w-full h-16 text-base"
+            onClick={() => navigate('/tasks')}
+          >
+            <Clock className="w-5 h-5 mr-2" />
+            Voir mes tâches
+          </Button>
+          <Button 
+            size="lg" 
+            variant="outline"
+            className="w-full h-16 text-base"
+            onClick={() => navigate('/messages')}
+          >
+            <MessageSquare className="w-5 h-5 mr-2" />
+            Messages
+          </Button>
+        </MobileGrid>
+      </MobileCard>
+
+      {/* Version desktop (masquée sur mobile) */}
+      <div className="hidden md:block">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h1 className="text-3xl font-bold mb-2">Bienvenue, {user?.fullName || 'Utilisateur'}</h1>
+            <p className="text-muted-foreground">Mon espace personnel</p>
+          </div>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <Button variant="outline" size="sm" className="relative w-full sm:w-auto" onClick={() => navigate('/notifications')} title="Notifications">
+              <Bell className="h-4 w-4 mr-2" />
+              Notifications
+              {unreadMessages > 0 && (
+                <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center">
+                  {unreadMessages}
+                </span>
+              )}
+            </Button>
+            <Button variant="outline" size="sm" className="w-full sm:w-auto">
+              <Calendar className="h-4 w-4 mr-2" />
+              Calendrier
+            </Button>
+          </div>
+        </div>
+
+        {/* Cartes de statistiques desktop */}
+        <div className="grid grid-cols-1 xs:grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4 xl:gap-6">
+          <Card>
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm font-medium">Mes tâches</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{tasks.length}</div>
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                <span>Terminé: {completedTasks}</span>
+                <span>En cours: {inProgressTasks}</span>
+                <span>À faire: {pendingTasks}</span>
+              </div>
+            </CardContent>
+          </Card>
 
         <Card>
           <CardHeader className="pb-2">
@@ -150,6 +205,7 @@ const UserDashboard = () => {
           </CardContent>
         </Card>
       </div>
+      </div>
 
       {/* KPIs Projets (compact) */}
       <ProjectKPIs variant="compact" />
@@ -167,11 +223,11 @@ const UserDashboard = () => {
               <div className="space-y-4">
                 {tasks.map((task) => (
                   <div key={task.id} className="border rounded-lg p-4 hover:bg-muted/50 transition-colors">
-                    <div className="flex items-start justify-between">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                       <div>
                         <h3 className="font-medium">{task.title}</h3>
                       </div>
-                      <div className="flex space-x-2">
+                      <div className="flex flex-wrap gap-2">
                         {getStatusBadge(task.status)}
                       </div>
                     </div>
@@ -204,7 +260,7 @@ const UserDashboard = () => {
                     <div className="flex items-start">
                       <div className={`h-2 w-2 rounded-full mt-2 mr-3 ${!message.read ? 'bg-blue-500' : 'bg-transparent'}`}></div>
                       <div className="flex-1">
-                        <div className="flex justify-between">
+                        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                           <p className="text-sm font-medium">Message</p>
                           <p className="text-xs text-muted-foreground">{formatDateTime(message.timestamp)}</p>
                         </div>
@@ -233,7 +289,7 @@ const UserDashboard = () => {
           </Card>
         </div>
       </div>
-    </div>
+    </ResponsiveLayout>
   );
 };
 

@@ -7,7 +7,7 @@ import NavigationHandler from "@/components/NavigationHandler";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { UserRole } from "@/types/auth";
 import { Button } from "@/components/ui/button";
-import { LogOut, User as UserIcon, Settings as SettingsIcon, HelpCircle, ChevronDown, UserCheck, BarChart2, MessageSquare, Calendar as CalendarIcon, ListChecks, FileText, FileBarChart2, Users as UsersIcon, UserCog, Lock, Sliders, ExternalLink, Bell, Sun, Moon, UserX, ClipboardCheck, MoreHorizontal } from "lucide-react";
+import { LogOut, User as UserIcon, Settings as SettingsIcon, HelpCircle, ChevronDown, UserCheck, BarChart2, MessageSquare, Calendar as CalendarIcon, ListChecks, FileText, FileBarChart2, Users as UsersIcon, UserCog, Lock, Sliders, ExternalLink, Bell, Sun, Moon, UserX, ClipboardCheck, MoreHorizontal, Menu } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "@/components/ui/use-toast";
 import DashboardWrapper from "@/components/DashboardWrapper";
@@ -19,7 +19,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import ScrollLike from "@/components/ScrollLike";
+import { ResponsiveLayout } from "@/components/ResponsiveLayout";
 
 // Pages - Lazy loading pour performance
 const Messages = lazy(() => import("@/pages/Messages"));
@@ -46,6 +48,11 @@ const RPDashboard = lazy(() => import("@/pages/rp/RPDashboard"));
 const TADashboard = lazy(() => import("@/pages/ta/TADashboard"));
 const CatiKobo = lazy(() => import("@/pages/ta/CatiKobo"));
 const CatiIField = lazy(() => import("@/pages/ta/CatiIField"));
+
+// Pages Mobile dédiées
+const MobileHomePage = lazy(() => import("@/pages/mobile/MobileHomePage"));
+const MobileTasksPage = lazy(() => import("@/pages/mobile/MobileTasksPage"));
+const MobileMessagesPage = lazy(() => import("@/pages/mobile/MobileMessagesPage"));
 
 // Pages d'administration
 const Users = lazy(() => import("./pages/admin/Users"));
@@ -78,6 +85,7 @@ const AppLayout = () => {
     const [isDark, setIsDark] = useState<boolean>(() => typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false);
     const [notifOpen, setNotifOpen] = useState(false);
     const [notifItems, setNotifItems] = useState<DbNotification[]>([]);
+    const [mobileNavOpen, setMobileNavOpen] = useState(false);
     const handleLogout = () => {
       try { logout(); } finally { navigateReal('/login'); }
     };
@@ -111,7 +119,7 @@ const AppLayout = () => {
       { label: 'Demandes', shortLabel: 'Demandes', to: '/supervisor/requests', icon: UserCog, feature: 'supervisor.requests', desc: 'Demandes d’accès et validations' },
       { label: 'TA', shortLabel: 'TA', to: '/supervisor/ta', icon: UsersIcon, feature: 'supervisor.ta', desc: 'Gestion des TA et affectations' },
     ].filter(i => can(role as any, i.feature as any));
-    const isActive = (path: string) => location.pathname === path || location.pathname.startsWith(path + '/');
+    const isActive = (path?: string) => !!path && (location.pathname === path || location.pathname.startsWith(path + '/'));
 
     // Dynamic primary items per role (Apple-like: most used first)
     const roleName = (user?.role || '') as string;
@@ -157,6 +165,18 @@ const AppLayout = () => {
       organisation: moreItems.filter(i => groupOrg.has(i.label)),
       reference: moreItems.filter(i => groupRef.has(i.label)),
       status: moreItems.filter(i => groupStat.has(i.label)),
+    };
+    const activeItem = topNavItems.find((item) => isActive(item.to));
+    const inboxPath = can(role as any, 'nav.messages' as any) ? '/messages' : '/notifications';
+    const mobileQuickItems = primaryItems.slice(0, 5);
+
+    const openNavItem = (item: (typeof topNavItems)[number]) => {
+      setMobileNavOpen(false);
+      if (item.external) {
+        window.open(item.href as string, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      if (item.to) navigateReal(item.to);
     };
 
     const computeUnread = () => {
@@ -226,9 +246,245 @@ const AppLayout = () => {
       return () => window.removeEventListener('storage', onStorage);
     }, []);
 
+    const handleInboxClick = () => {
+      if (inboxPath === '/messages') {
+        navigateReal('/messages');
+        return;
+      }
+      refreshNotifications();
+      setNotifOpen(true);
+    };
+
     return (
-      <header className="fixed top-0 left-0 right-0 min-h-14 px-2 sm:px-4 py-1 flex items-center justify-between gap-3 z-40 bg-primary text-primary-foreground shadow-sm bg-gradient-to-b from-primary to-primary/90 backdrop-blur supports-[backdrop-filter]:bg-primary/85 min-w-0 overflow-hidden">
-        <nav className="flex flex-1 min-w-0 items-center gap-1 sm:gap-1.5 md:gap-2 lg:gap-3 flex-wrap pr-2 overflow-hidden">
+      <header className="fixed top-0 left-0 right-0 z-40 bg-primary text-primary-foreground shadow-sm bg-gradient-to-b from-primary to-primary/90 backdrop-blur supports-[backdrop-filter]:bg-primary/85">
+        <div className="mx-auto flex max-w-screen-2xl flex-col gap-3 px-3 py-3 sm:px-4">
+          <div className="flex items-center justify-between gap-3 md:hidden">
+            <div className="flex min-w-0 items-center gap-2">
+              <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+                <SheetTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="rounded-2xl border border-white/10 bg-white/10 px-3 text-white hover:bg-white/15 hover:text-white"
+                    aria-label="Ouvrir le menu"
+                  >
+                    <Menu className="h-4 w-4" />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-[min(92vw,24rem)] border-r border-white/10 bg-slate-950/95 p-0 text-white backdrop-blur-xl">
+                  <div className="flex h-full flex-col">
+                    <SheetHeader className="border-b border-white/10 px-5 py-5 text-left">
+                      <SheetTitle className="text-white">{appName}</SheetTitle>
+                      <SheetDescription className="text-white/60">
+                        {user?.fullName || user?.email || 'Utilisateur'}
+                      </SheetDescription>
+                    </SheetHeader>
+                    <div className="flex-1 space-y-6 overflow-y-auto px-4 py-4">
+                      <div className="space-y-3">
+                        <div className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/50">Acces rapide</div>
+                        <div className="space-y-2">
+                          {primaryItems.map((item) => (
+                            <Button
+                              key={`mobile-primary-${String(item.to || item.href)}-${item.label}`}
+                              variant="ghost"
+                              className={`h-auto w-full justify-start rounded-2xl border px-4 py-3 text-left text-white hover:bg-white/10 hover:text-white ${item.cta ? 'border-white/20 bg-white text-primary hover:bg-white/90 hover:text-primary' : isActive(item.to) ? 'border-white/20 bg-white/15' : 'border-white/10 bg-white/5'}`}
+                              onClick={() => openNavItem(item)}
+                            >
+                              <span className="flex items-start gap-3">
+                                {item.icon ? <item.icon className="mt-0.5 h-4 w-4 shrink-0" /> : null}
+                                <span className="space-y-1">
+                                  <span className="block text-sm font-semibold">{item.label}</span>
+                                  <span className={`block text-xs ${item.cta ? 'text-primary/70' : 'text-white/60'}`}>{item.desc}</span>
+                                </span>
+                              </span>
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {moreItems.length > 0 && (
+                        <div className="space-y-3">
+                          <div className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/50">Modules</div>
+                          <div className="space-y-2">
+                            {moreItems.map((item) => (
+                              <Button
+                                key={`mobile-more-${String(item.to || item.href)}-${item.label}`}
+                                variant="ghost"
+                                className={`h-auto w-full justify-start rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-left text-white hover:bg-white/10 hover:text-white ${isActive(item.to) ? 'border-white/20 bg-white/15' : ''}`}
+                                onClick={() => openNavItem(item)}
+                              >
+                                <span className="flex items-start gap-3">
+                                  {item.icon ? <item.icon className="mt-0.5 h-4 w-4 shrink-0" /> : null}
+                                  <span className="space-y-1">
+                                    <span className="block text-sm font-semibold">{item.label}</span>
+                                    <span className="block text-xs text-white/60">{item.desc}</span>
+                                  </span>
+                                </span>
+                              </Button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {adminItems.length > 0 && (
+                        <div className="space-y-3">
+                          <div className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/50">Administration</div>
+                          <div className="space-y-2">
+                            {adminItems.map((item) => (
+                              <Button
+                                key={`mobile-admin-${String(item.to || item.href)}-${item.label}`}
+                                variant="ghost"
+                                className={`h-auto w-full justify-start rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-left text-white hover:bg-white/10 hover:text-white ${isActive(item.to) ? 'border-white/20 bg-white/15' : ''}`}
+                                onClick={() => openNavItem(item)}
+                              >
+                                <span className="flex items-start gap-3">
+                                  {item.icon ? <item.icon className="mt-0.5 h-4 w-4 shrink-0" /> : null}
+                                  <span className="space-y-1">
+                                    <span className="block text-sm font-semibold">{item.label}</span>
+                                    <span className="block text-xs text-white/60">{item.desc}</span>
+                                  </span>
+                                </span>
+                              </Button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <div className="border-t border-white/10 px-4 py-4">
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button
+                          variant="ghost"
+                          className="justify-start rounded-2xl border border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+                          onClick={() => { setMobileNavOpen(false); navigateReal('/profile'); }}
+                        >
+                          <UserIcon className="mr-2 h-4 w-4" />
+                          Profil
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          className="justify-start rounded-2xl border border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+                          onClick={() => { setMobileNavOpen(false); navigateReal('/settings'); }}
+                        >
+                          <SettingsIcon className="mr-2 h-4 w-4" />
+                          Reglages
+                        </Button>
+                      </div>
+                      <div className="mt-2 grid gap-2">
+                        <Button
+                          variant="ghost"
+                          className="justify-start rounded-2xl border border-white/10 bg-white/5 text-white hover:bg-white/10 hover:text-white"
+                          onClick={toggleTheme}
+                        >
+                          {isDark ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
+                          Theme {isDark ? 'clair' : 'sombre'}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          className="justify-start rounded-2xl border border-red-400/30 bg-red-500/10 text-red-100 hover:bg-red-500/20 hover:text-white"
+                          onClick={handleLogout}
+                        >
+                          <LogOut className="mr-2 h-4 w-4" />
+                          Deconnexion
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </SheetContent>
+              </Sheet>
+
+              <Link to="/" aria-label="Accueil" className="flex min-w-0 items-center gap-3">
+                <img src="/image.png" alt="Ipsos" className="h-8 w-auto object-contain" />
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-semibold text-white">{appName}</div>
+                  <div className="truncate text-xs text-white/70">{activeItem?.label || 'Espace de travail'}</div>
+                </div>
+              </Link>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                title={inboxPath === '/messages' ? 'Messages' : 'Notifications'}
+                aria-label={inboxPath === '/messages' ? 'Messages' : 'Notifications'}
+                className="relative rounded-2xl border border-white/10 bg-white/10 px-3 text-white hover:bg-white/15 hover:text-white"
+                onClick={handleInboxClick}
+              >
+                <Bell className="h-4 w-4" />
+                {unreadCount > 0 && (
+                  <>
+                    <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-red-500/60 animate-ping" />
+                    <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  </>
+                )}
+              </Button>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="flex items-center gap-2 rounded-2xl border border-white/10 bg-white/10 pl-1.5 pr-2 text-white transition-colors duration-200 hover:bg-white/15 focus-visible:ring-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-primary">
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src="" alt={user?.fullName || user?.email || 'Utilisateur'} />
+                      <AvatarFallback className="bg-white/20 text-white text-xs">{initials}</AvatarFallback>
+                    </Avatar>
+                    <ChevronDown className="h-4 w-4 text-white/80" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56 rounded-2xl">
+                  <div className="px-2 py-1.5 text-xs text-muted-foreground">Bonjour,</div>
+                  <div className="px-2 pb-2 text-sm font-medium truncate">{user?.fullName || user?.email || 'Utilisateur'}</div>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => navigateReal('/profile')}>
+                    <UserIcon className="h-4 w-4 mr-2" /> Profil
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigateReal('/help')}>
+                    <HelpCircle className="h-4 w-4 mr-2" /> Aide
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={toggleTheme}>
+                    {isDark ? <Sun className="h-4 w-4 mr-2" /> : <Moon className="h-4 w-4 mr-2" />} Theme {isDark ? 'clair' : 'sombre'}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout} className="text-red-600">
+                    <LogOut className="h-4 w-4 mr-2" /> Deconnexion
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
+
+          {mobileQuickItems.length > 0 && (
+            <div className="md:hidden">
+              <div className="flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-hidden">
+                {mobileQuickItems.map((item) => (
+                  item.external ? (
+                    <a
+                      key={`mobile-chip-${String(item.href)}-${item.label}`}
+                      href={item.href as string}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`flex shrink-0 items-center gap-2 rounded-2xl border px-3 py-2 text-sm font-medium ${item.cta ? 'border-white/20 bg-white text-primary' : 'border-white/10 bg-white/10 text-white'}`}
+                    >
+                      {item.icon ? <item.icon className="h-4 w-4" /> : null}
+                      <span>{item.shortLabel || item.label}</span>
+                    </a>
+                  ) : (
+                    <button
+                      key={`mobile-chip-${String(item.to)}-${item.label}`}
+                      type="button"
+                      onClick={() => openNavItem(item)}
+                      className={`flex shrink-0 items-center gap-2 rounded-2xl border px-3 py-2 text-sm font-medium ${isActive(item.to) ? 'border-white/20 bg-white/20 text-white' : 'border-white/10 bg-white/10 text-white'}`}
+                    >
+                      {item.icon ? <item.icon className="h-4 w-4" /> : null}
+                      <span>{item.shortLabel || item.label}</span>
+                    </button>
+                  )
+                ))}
+              </div>
+            </div>
+          )}
+
+        <nav className="hidden flex-1 min-w-0 items-center gap-1 sm:gap-1.5 md:gap-2 lg:gap-3 flex-wrap pr-2 overflow-hidden scrollbar-hidden md:flex">
           <Link to="/" aria-label="Accueil" className="flex items-center gap-2 pr-3 border-r border-white/20 hidden sm:flex">
             <img src="/image.png" alt="Ipsos" className="h-10 md:h-12 w-auto object-contain" />
           </Link>
@@ -354,10 +610,10 @@ const AppLayout = () => {
           <Button
             variant="ghost"
             size="sm"
-            title="Notifications"
-            aria-label="Notifications"
+            title={inboxPath === '/messages' ? 'Messages' : 'Notifications'}
+            aria-label={inboxPath === '/messages' ? 'Messages' : 'Notifications'}
             className="relative rounded-full px-2 py-1 text-white/90 hover:bg-white/10 hover:text-white"
-            onClick={() => navigateReal('/notifications')}
+            onClick={handleInboxClick}
           >
             <Bell className="h-4 w-4" />
             {unreadCount > 0 && (
@@ -374,14 +630,14 @@ const AppLayout = () => {
 
         {/* Notifications Dialog for non-admin */}
         <Dialog open={notifOpen} onOpenChange={setNotifOpen}>
-          <DialogContent className="sm:max-w-md animate-slide-up">
+          <DialogContent className="max-w-[calc(100vw-1rem)] rounded-[1.75rem] animate-slide-up sm:max-w-md">
             <DialogHeader>
               <DialogTitle>Notifications</DialogTitle>
               <DialogDescription>
                 Dernières notifications et messages reçus.
               </DialogDescription>
             </DialogHeader>
-            <div className="flex items-center justify-between mb-2">
+            <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <Button variant="outline" size="sm" onClick={refreshNotifications}>Rafraîchir</Button>
               <Button size="sm" onClick={() => { if (user?.id) { markAllNotificationsRead(user.id); refreshNotifications(); computeUnread(); } }} disabled={notifItems.every(n => n.read)}>Tout marquer comme lu</Button>
             </div>
@@ -404,7 +660,7 @@ const AppLayout = () => {
                 </div>
               ))}
             </div>
-            <div className="flex justify-end gap-2 mt-2">
+            <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button variant="outline" onClick={() => setNotifOpen(false)}>Fermer</Button>
               <Button onClick={() => navigateReal('/notifications')}>Ouvrir la page</Button>
             </div>
@@ -412,7 +668,7 @@ const AppLayout = () => {
         </Dialog>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="flex items-center gap-2 pl-1 pr-2 text-white transition-colors duration-200 focus-visible:ring-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-primary">
+            <Button variant="ghost" size="sm" className="hidden items-center gap-2 pl-1 pr-2 text-white transition-colors duration-200 focus-visible:ring-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-primary md:flex">
               <Avatar className="h-8 w-8">
                 <AvatarImage src="" alt={user?.fullName || user?.email || 'Utilisateur'} />
                 <AvatarFallback className="bg-white/20 text-white text-xs">{initials}</AvatarFallback>
@@ -439,37 +695,40 @@ const AppLayout = () => {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        </div>
       </header>
     );
   };
 
   return (
-    <div className="flex min-h-screen bg-background overflow-x-hidden">
-      <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 bg-white text-black rounded px-3 py-1 z-50">Passer au contenu</a>
-      <div className="flex-1 flex flex-col">
-        <NavComp />
-        <main id="main-content" className="flex-1 p-4 sm:p-6 pt-16 min-w-0 w-full max-w-screen-2xl mx-auto">
-          <Suspense fallback={
-            <div className="flex items-center justify-center p-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
-            </div>
-          }>
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={location.pathname}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.18, ease: 'easeOut' }}
-              >
-                <Outlet />
-              </motion.div>
-            </AnimatePresence>
-          </Suspense>
-        </main>
+    <ResponsiveLayout>
+      <div className="flex min-h-screen bg-background overflow-x-hidden">
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 bg-white text-black rounded px-3 py-1 z-50">Passer au contenu</a>
+        <div className="flex-1 flex flex-col">
+          <NavComp />
+          <main id="main-content" className="flex-1 min-w-0 w-full max-w-screen-2xl mx-auto px-3 pb-6 pt-28 sm:px-4 sm:pb-8 md:px-6 md:pt-24">
+            <Suspense fallback={
+              <div className="flex items-center justify-center p-12">
+                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
+              </div>
+            }>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={location.pathname}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.18, ease: 'easeOut' }}
+                >
+                  <Outlet />
+                </motion.div>
+              </AnimatePresence>
+            </Suspense>
+          </main>
+        </div>
+        <ScrollLike />
       </div>
-      <ScrollLike />
-    </div>
+    </ResponsiveLayout>
   );
 };
 

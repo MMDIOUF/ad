@@ -57,28 +57,28 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8faff] flex items-center justify-center p-6 selection:bg-blue-500/20">
+    <div className="min-h-screen bg-[#f8faff] flex items-center justify-center p-4 sm:p-6 selection:bg-blue-500/20">
       {/* Fond Apple-like avec soft gradients */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-[-10%] left-[-5%] w-[50%] h-[50%] bg-[#e0e7ff] rounded-full blur-[120px] opacity-60" />
-        <div className="absolute bottom-[-10%] right-[-5%] w-[50%] h-[50%] bg-[#fef2f2] rounded-full blur-[120px] opacity-60" />
-        <div className="absolute top-[40%] right-[15%] w-[30%] h-[30%] bg-[#f0f9ff] rounded-full blur-[100px] opacity-40" />
+        <div className="absolute top-[-10%] left-[-10%] h-[45%] w-[70%] rounded-full bg-[#e0e7ff] opacity-60 blur-[100px] sm:left-[-5%] sm:h-[50%] sm:w-[50%] sm:blur-[120px]" />
+        <div className="absolute bottom-[-10%] right-[-10%] h-[45%] w-[70%] rounded-full bg-[#fef2f2] opacity-60 blur-[100px] sm:right-[-5%] sm:h-[50%] sm:w-[50%] sm:blur-[120px]" />
+        <div className="absolute top-[42%] right-[10%] h-[24%] w-[36%] rounded-full bg-[#f0f9ff] opacity-40 blur-[80px] sm:right-[15%] sm:h-[30%] sm:w-[30%] sm:blur-[100px]" />
       </div>
 
-      <div className="relative w-full max-w-[1100px] grid lg:grid-cols-2 bg-white/60 backdrop-blur-3xl rounded-[2.5rem] border border-white/40 shadow-[0_32px_64px_-16px_rgba(0,40,120,0.12)] overflow-hidden">
+      <div className="relative w-full max-w-[1100px] overflow-hidden rounded-[2rem] border border-white/40 bg-white/60 shadow-[0_32px_64px_-16px_rgba(0,40,120,0.12)] backdrop-blur-3xl sm:rounded-[2.5rem] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
         
         {/* Section Gauche : Connexion Classique (Light Glass) */}
-        <div className="p-8 md:p-12 lg:p-16 flex flex-col justify-between border-r border-slate-100 bg-white/40">
+        <div className="flex flex-col justify-between border-b border-slate-100 bg-white/40 p-6 sm:p-8 md:p-10 lg:border-b-0 lg:border-r lg:p-14">
           <div>
-            <div className="mb-12">
-              <img src="/image.png" alt="Ipsos" className="h-12 md:h-14 w-auto object-contain" />
+            <div className="mb-8 sm:mb-10">
+              <img src="/image.png" alt="Ipsos" className="h-10 w-auto object-contain sm:h-12 md:h-14" />
             </div>
             
-            <div className="space-y-2 mb-10">
-              <h1 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight">
+            <div className="mb-8 space-y-2 sm:mb-10">
+              <h1 className="text-2xl font-black text-slate-900 tracking-tight sm:text-3xl md:text-4xl">
                 Authentification <span className="text-blue-600">.</span>
               </h1>
-              <p className="text-slate-500 text-sm md:text-base font-medium">
+              <p className="text-sm font-medium text-slate-500 md:text-base">
                 Accès sécurisé à votre portail professionnel ADMINTA.
               </p>
             </div>
@@ -133,7 +133,7 @@ const Login = () => {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 px-1">
+              <div className="flex items-start gap-2 px-1">
                 <input
                   id="remember-me"
                   type="checkbox"
@@ -141,7 +141,7 @@ const Login = () => {
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
                 />
-                <label htmlFor="remember-me" className="text-xs text-slate-500 font-bold cursor-pointer">
+                <label htmlFor="remember-me" className="cursor-pointer text-xs font-bold leading-relaxed text-slate-500">
                   Rester connecté sur cet appareil
                 </label>
               </div>
@@ -156,22 +156,22 @@ const Login = () => {
             </form>
           </div>
 
-          <p className="mt-12 text-[10px] text-slate-300 text-center uppercase tracking-widest font-black">
+          <p className="mt-10 text-center text-[10px] font-black uppercase tracking-widest text-slate-300 sm:mt-12">
             Secured by Ipsos Tech &copy; 2026
           </p>
         </div>
 
         {/* Section Droite : Biométrie & QR (Light Glass) */}
-        <div className="relative p-8 md:p-12 lg:p-16 bg-slate-50/50 flex flex-col justify-center items-center overflow-hidden">
+        <div className="relative flex flex-col items-center justify-center overflow-hidden bg-slate-50/50 p-6 sm:p-8 md:p-10 lg:p-14">
           {/* Décoration d'arrière-plan */}
           <div className="absolute inset-0 opacity-20 pointer-events-none">
-            <div className="absolute top-[20%] right-[-10%] w-[300px] h-[300px] border-[40px] border-blue-100 rounded-full blur-3xl" />
-            <div className="absolute bottom-[20%] left-[-10%] w-[250px] h-[250px] border-[40px] border-indigo-100 rounded-full blur-3xl" />
+            <div className="absolute top-[18%] right-[-20%] h-[220px] w-[220px] rounded-full border-[32px] border-blue-100 blur-3xl sm:right-[-10%] sm:h-[300px] sm:w-[300px] sm:border-[40px]" />
+            <div className="absolute bottom-[18%] left-[-18%] h-[200px] w-[200px] rounded-full border-[28px] border-indigo-100 blur-3xl sm:left-[-10%] sm:h-[250px] sm:w-[250px] sm:border-[40px]" />
           </div>
 
-          <div className="relative z-10 w-full max-w-sm space-y-10">
+          <div className="relative z-10 w-full max-w-sm space-y-8 sm:space-y-10">
             <div className="text-center space-y-3">
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight italic">
+              <h2 className="text-xl font-black text-slate-900 tracking-tight italic sm:text-2xl">
                 SANS CLAVIER <span className="text-blue-600">?</span>
               </h2>
               <p className="text-slate-500 text-sm font-bold">
@@ -180,7 +180,7 @@ const Login = () => {
             </div>
 
             <div className="space-y-6">
-              <div className="p-1.5 bg-white/80 rounded-[2rem] border border-white shadow-2xl shadow-slate-200/50 overflow-hidden">
+              <div className="overflow-hidden rounded-[1.75rem] border border-white bg-white/80 p-1.5 shadow-2xl shadow-slate-200/50 sm:rounded-[2rem]">
                 <QrLogin autoStart={false} />
               </div>
               
@@ -195,7 +195,7 @@ const Login = () => {
               </div>
             </div>
 
-            <div className="pt-6 border-t border-slate-100">
+            <div className="border-t border-slate-100 pt-6">
               <p className="text-[10px] leading-relaxed text-slate-400 text-center font-black px-4 italic">
                 Pas encore de badge QR ou de Face ID ? <br />
                 <Link to="/contact-admin" className="text-blue-600 hover:underline non-italic">

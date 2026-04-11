@@ -40,3 +40,79 @@
 .read-the-docs {
   color: #888;
 }
+
+/* Styles mobile optimisés */
+.mobile-container {
+  max-width: 100vw;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Amélioration du tap sur mobile */
+@media (max-width: 768px) {
+  button, a, .clickable {
+    min-height: 44px;
+    min-width: 44px;
+    touch-action: manipulation;
+  }
+  
+  /* Espacement adapté au toucher */
+  .mobile-spacing {
+    padding: 1rem;
+  }
+  
+  /* Scroll fluide */
+  body {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  
+  /* Input mobile optimisé */
+  input, textarea, select {
+    font-size: 16px; /* Empêche le zoom sur iOS */
+    padding: 12px;
+  }
+  
+  /* Cards mobile */
+  .mobile-card {
+    margin: 0.5rem 0;
+    border-radius: 1rem;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+  
+  /* Navigation mobile */
+  .mobile-nav {
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  
+  /* Animations mobile optimisées */
+  .mobile-animate {
+    transform: translateZ(0);
+    will-change: transform;
+    -webkit-transform: translateZ(0);
+  }
+}
+
+/* Styles pour les écrans très petits */
+@media (max-width: 375px) {
+  .mobile-container {
+    padding: 0.5rem;
+  }
+  
+  .text-responsive {
+    font-size: 0.875rem;
+  }
+}
+
+/* Orientation paysage mobile */
+@media (max-width: 768px) and (orientation: landscape) {
+  .mobile-nav {
+    position: fixed;
+    bottom: 0;
+  }
+  
+  .mobile-content {
+    padding-bottom: 4rem;
+  }
+}

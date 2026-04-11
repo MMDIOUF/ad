@@ -20,7 +20,8 @@
     "server": "node server/index.js",
     "server:dev": "NODE_ENV=development node server/index.js",
     "agents": "node server/agents/index.js",
-    "migrate:db": "node server/scripts/seed-or-migrate.js"
+    "migrate:db": "node server/scripts/seed-or-migrate.js",
+    "lunel": "npx lunel-cli"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
