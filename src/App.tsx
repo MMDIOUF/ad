@@ -21,7 +21,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import ScrollLike from "@/components/ScrollLike";
-import { ResponsiveLayout } from "@/components/ResponsiveLayout";
 
 // Pages - Lazy loading pour performance
 const Messages = lazy(() => import("@/pages/Messages"));
@@ -701,34 +700,32 @@ const AppLayout = () => {
   };
 
   return (
-    <ResponsiveLayout>
-      <div className="flex min-h-screen bg-background overflow-x-hidden">
-        <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 bg-white text-black rounded px-3 py-1 z-50">Passer au contenu</a>
-        <div className="flex-1 flex flex-col">
-          <NavComp />
-          <main id="main-content" className="flex-1 min-w-0 w-full max-w-screen-2xl mx-auto px-3 pb-6 pt-28 sm:px-4 sm:pb-8 md:px-6 md:pt-24">
-            <Suspense fallback={
-              <div className="flex items-center justify-center p-12">
-                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
-              </div>
-            }>
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={location.pathname}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.18, ease: 'easeOut' }}
-                >
-                  <Outlet />
-                </motion.div>
-              </AnimatePresence>
-            </Suspense>
-          </main>
-        </div>
-        <ScrollLike />
+    <div className="flex min-h-screen bg-background overflow-x-hidden">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 bg-white text-black rounded px-3 py-1 z-50">Passer au contenu</a>
+      <div className="flex-1 flex flex-col">
+        <NavComp />
+        <main id="main-content" className="flex-1 min-w-0 w-full max-w-screen-2xl mx-auto px-3 pb-6 pt-28 sm:px-4 sm:pb-8 md:px-6 md:pt-24">
+          <Suspense fallback={
+            <div className="flex items-center justify-center p-12">
+              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
+            </div>
+          }>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={location.pathname}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.18, ease: 'easeOut' }}
+              >
+                <Outlet />
+              </motion.div>
+            </AnimatePresence>
+          </Suspense>
+        </main>
       </div>
-    </ResponsiveLayout>
+      <ScrollLike />
+    </div>
   );
 };
 
