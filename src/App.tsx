@@ -74,23 +74,21 @@ const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ContactAdmin = lazy(() => import("./pages/ContactAdmin"));
 
 
-// Composant de mise en page avec la barre latérale
-const AppLayout = () => {
+// Composant de navigation principal
+const NavComp: React.FC = () => {
   const { user, logout } = useAuth();
+  const navigateReal = useNavigate();
   const location = useLocation();
-  const NavComp: React.FC = () => {
-    const navigateReal = useNavigate();
-    const [unreadCount, setUnreadCount] = useState<number>(0);
-    const [isDark, setIsDark] = useState<boolean>(() => typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false);
-    const [notifOpen, setNotifOpen] = useState(false);
-    const [notifItems, setNotifItems] = useState<DbNotification[]>([]);
-    const [mobileNavOpen, setMobileNavOpen] = useState(false);
-    const handleLogout = () => {
-      try { logout(); } finally { navigateReal('/login'); }
-    };
-    const location = useLocation();
-    const role = (user?.role || '') as string;
-    const topNavItems = [
+  const [unreadCount, setUnreadCount] = useState<number>(0);
+  const [isDark, setIsDark] = useState<boolean>(() => typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifItems, setNotifItems] = useState<DbNotification[]>([]);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const handleLogout = () => {
+    try { logout(); } finally { navigateReal('/login'); }
+  };
+  const role = (user?.role || '') as string;
+  const topNavItems = [
       { label: 'Accueil', shortLabel: 'Accueil', to: '/', icon: BarChart2, feature: 'nav.home', desc: 'Tableau de bord adapté à votre rôle' },
       // Admins: Messages; Others: Notifications
       { label: 'Messages', shortLabel: 'Msgs', to: '/messages', icon: MessageSquare, feature: 'nav.messages', desc: 'Messagerie interne (Admins)' },
@@ -698,6 +696,11 @@ const AppLayout = () => {
       </header>
     );
   };
+};
+
+// Composant de mise en page avec la barre latérale
+const AppLayout = () => {
+  const location = useLocation();
 
   return (
     <div className="flex min-h-screen bg-background overflow-x-hidden">
