@@ -36,6 +36,7 @@ export default defineConfig(({ mode }) => {
       alias: {
         "@": path.resolve(__dirname, "./src"),
       },
+      dedupe: ["react", "react-dom"],
     },
     // Configuration pour les tests
     test: {
@@ -61,19 +62,13 @@ export default defineConfig(({ mode }) => {
         output: {
           manualChunks(id) {
             if (!id.includes("node_modules")) return;
+            // Ne pas extraire react / react-dom / react-router / radix dans un chunk séparé :
+            // cela provoque souvent deux copies de React → « Cannot read properties of undefined (reading 'forwardRef') ».
             if (id.includes("@vladmandic") || id.includes("face-api")) return "vendor-face";
             if (id.includes("recharts")) return "vendor-charts";
             if (id.includes("framer-motion")) return "vendor-motion";
             if (id.includes("lucide-react")) return "vendor-icons";
-            if (
-              id.includes("react-dom") ||
-              id.includes("/react/") ||
-              id.includes("react-router") ||
-              id.includes("@tanstack/react-query")
-            ) {
-              return "vendor-react";
-            }
-            return "vendor";
+            return undefined;
           },
         },
       },
