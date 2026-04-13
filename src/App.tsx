@@ -695,7 +695,6 @@ const NavComp: React.FC = () => {
         </div>
       </header>
     );
-  };
 };
 
 // Composant de mise en page avec la barre latérale
