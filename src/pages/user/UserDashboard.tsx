@@ -60,7 +60,7 @@ const UserDashboard = () => {
         return <Badge className="bg-green-100 text-green-800 hover:bg-green-100">Terminé</Badge>;
       case 'in-progress':
       case 'in_progress':
-        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">En cours</Badge>;
+        return <Badge className="bg-primary/10 text-primary hover:bg-primary/15">En cours</Badge>;
       case 'pending':
         return <Badge variant="outline">À faire</Badge>;
       default:
@@ -255,10 +255,10 @@ const UserDashboard = () => {
                 {messages.map((message: any) => (
                   <div 
                     key={message.id} 
-                    className={`p-3 rounded-lg ${!message.read ? 'bg-blue-50' : ''} hover:bg-slate-50`}
+                    className={`p-3 rounded-lg ${!message.read ? 'bg-primary/5' : ''} hover:bg-slate-50`}
                   >
                     <div className="flex items-start">
-                      <div className={`h-2 w-2 rounded-full mt-2 mr-3 ${!message.read ? 'bg-blue-500' : 'bg-transparent'}`}></div>
+                      <div className={`h-2 w-2 rounded-full mt-2 mr-3 ${!message.read ? 'bg-primary' : 'bg-transparent'}`}></div>
                       <div className="flex-1">
                         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                           <p className="text-sm font-medium">Message</p>

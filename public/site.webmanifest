@@ -1,0 +1,10 @@
+{
+  "name": "Pointage — Ministère de la Justice",
+  "short_name": "Pointage MJ",
+  "description": "Service numérique de pointage et de gestion des accès",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f6f2",
+  "theme_color": "#006b3c",
+  "lang": "fr"
+}

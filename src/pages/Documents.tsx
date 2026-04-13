@@ -229,7 +229,7 @@ export default function Documents() {
                   >
                     <TableCell>
                       <div className="flex items-center">
-                        <DocumentIcon type={doc.type} className="h-5 w-5 text-blue-500" />
+                        <DocumentIcon type={doc.type} className="h-5 w-5 text-primary" />
                       </div>
                     </TableCell>
                     <TableCell className="font-medium">{doc.name}</TableCell>

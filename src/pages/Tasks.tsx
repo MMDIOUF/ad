@@ -32,13 +32,13 @@ interface Task {
 }
 
 const priorityColors = {
-  low: "bg-blue-100 text-blue-800",
+  low: "bg-primary/10 text-primary",
   medium: "bg-yellow-100 text-yellow-800",
   high: "bg-red-100 text-red-800",
 };
 
 const priorityIcons = {
-  low: <Flag className="h-3 w-3 text-blue-500" />,
+  low: <Flag className="h-3 w-3 text-primary" />,
   medium: <Flag className="h-3 w-3 text-yellow-500" />,
   high: <Flag className="h-3 w-3 text-red-500" />,
 };
@@ -199,7 +199,7 @@ const Tasks = () => {
                 }
               >
                 <div className="flex items-center gap-2">
-                  <Flag className="h-3 w-3 text-blue-500" />
+                  <Flag className="h-3 w-3 text-primary" />
                   Basse priorité
                 </div>
               </DropdownMenuCheckboxItem>
@@ -287,7 +287,7 @@ const Tasks = () => {
                     </div>
                     <div className="flex items-center gap-4 mt-3 text-xs text-muted-foreground">
                       <div className="flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-blue-500"></span>
+                        <span className="h-2 w-2 rounded-full bg-primary"></span>
                         <span>{task.assignedTo.name}</span>
                       </div>
                       <span>•</span>

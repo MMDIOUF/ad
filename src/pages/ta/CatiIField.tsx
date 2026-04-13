@@ -16,7 +16,7 @@ export default function CatiIField() {
             Accédez à la plateforme IFIELD pour vos opérations CATI.
           </p>
           <div>
-            <Button asChild className="bg-blue-600 hover:bg-blue-700">
+            <Button asChild>
               <a href={IFIELD_URL} target="_blank" rel="noopener noreferrer" aria-label="Ouvrir IFIELD">
                 <ExternalLink className="h-4 w-4 mr-2" /> Ouvrir IFIELD
               </a>

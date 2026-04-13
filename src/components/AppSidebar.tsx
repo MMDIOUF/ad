@@ -347,7 +347,7 @@ export function AppSidebar() {
                   user.role === 'Super Admin' || user.role === 'Admin' 
                     ? "bg-red-100 text-red-600" 
                     : user.role === 'Superviseur' 
-                      ? "bg-blue-100 text-blue-600"
+                      ? "bg-primary/10 text-primary"
                       : "bg-gray-100 text-gray-600"
                 )}>
                   {user.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}

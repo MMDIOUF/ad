@@ -229,10 +229,10 @@ const DocumentsPage = () => {
       case "jpeg":
       case "png":
       case "gif":
-        return <FileImage className="h-6 w-6 text-blue-500" />;
+        return <FileImage className="h-6 w-6 text-primary" />;
       case "docx":
       case "doc":
-        return <FileText className="h-6 w-6 text-blue-600" />;
+        return <FileText className="h-6 w-6 text-primary" />;
       case "pptx":
       case "ppt":
         return <FileText className="h-6 w-6 text-orange-500" />;

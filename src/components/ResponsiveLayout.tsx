@@ -25,7 +25,7 @@ export function ResponsiveLayout({
   // Layout mobile/tablette
   return (
     <div className={`
-      min-h-screen bg-gradient-to-br from-slate-50 to-blue-50
+      min-h-screen bg-gradient-to-br from-slate-50 to-primary/5
       ${orientation === 'landscape' ? 'mobile-landscape' : ''}
     `}>
       {showMobileNav && <MobileNav currentPath={window.location.pathname} />}

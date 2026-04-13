@@ -55,7 +55,7 @@ import { Task, CreateTaskData, UpdateTaskData } from "@/services/api/taskService
 import type { User } from "@/services/api/userService";
 
 const PRIORITY_COLORS: Record<string, string> = {
-  low: "bg-blue-100 text-blue-800",
+  low: "bg-primary/10 text-primary",
   medium: "bg-yellow-100 text-yellow-800",
   high: "bg-orange-100 text-orange-800",
   urgent: "bg-red-100 text-red-800"
@@ -63,7 +63,7 @@ const PRIORITY_COLORS: Record<string, string> = {
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "bg-gray-100 text-gray-800",
-  in_progress: "bg-blue-100 text-blue-800",
+  in_progress: "bg-primary/10 text-primary",
   completed: "bg-green-100 text-green-800",
   cancelled: "bg-red-100 text-red-800"
 };

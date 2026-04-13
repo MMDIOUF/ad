@@ -54,7 +54,7 @@ const TAManagement = () => {
         <div>
           <h1 className="text-xl md:text-2xl font-bold text-slate-900">Gestion des TA</h1>
         </div>
-        <Button className="bg-blue-600 hover:bg-blue-700">
+        <Button>
           <PlusCircle className="mr-2 h-4 w-4" />
           Ajouter un TA
         </Button>

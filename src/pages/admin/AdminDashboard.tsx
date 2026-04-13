@@ -298,16 +298,23 @@ const AdminDashboard = () => {
   return (
     <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-8">
-        <div>
-          <h1 className="text-3xl font-bold">Bienvenue {user?.fullName}</h1>
-          <p className="text-muted-foreground">Tableau de bord Super Administrateur</p>
+        <div className="space-y-1">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+            Espace administration
+          </p>
+          <h1 className="text-3xl font-bold tracking-tight text-foreground">
+            Bonjour, {user?.fullName}
+          </h1>
+          <p className="text-muted-foreground max-w-2xl text-sm md:text-base leading-relaxed">
+            Vue d&apos;ensemble du système de pointage et des habilitations. Les actions sensibles sont journalisées.
+          </p>
         </div>
         <div className="flex flex-wrap gap-2 justify-start md:justify-end">
-          <Button onClick={() => setActiveTab("messages")} className="bg-blue-600 hover:bg-blue-700">
+          <Button onClick={() => setActiveTab("messages")}>
             <MessageSquare className="h-4 w-4 mr-2" />
             Messages
           </Button>
-          <Button onClick={() => setActiveTab("users")} className="bg-blue-600 hover:bg-blue-700">
+          <Button onClick={() => setActiveTab("users")}>
             <Users className="h-4 w-4 mr-2" />
             Utilisateurs
           </Button>
@@ -325,10 +332,10 @@ const AdminDashboard = () => {
           </Button>
           {isMaster && (
             <>
-              <Button onClick={exportMasterData} className="bg-blue-600 hover:bg-blue-700">
+              <Button onClick={exportMasterData} variant="secondary">
                 <Download className="h-4 w-4 mr-2" /> Exporter
               </Button>
-              <Button onClick={() => setActiveTab('task_requests')} className="bg-blue-600 hover:bg-blue-700">
+              <Button onClick={() => setActiveTab('task_requests')} variant="secondary">
                 <ClipboardCheck className="h-4 w-4 mr-2" /> Demandes tâches
               </Button>
             </>
@@ -352,15 +359,15 @@ const AdminDashboard = () => {
         {/* Onglet Aperçu */}
         <TabsContent value="overview" className="space-y-6">
           <div className="grid grid-cols-1 xs:grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4 xl:gap-6">
-            <Card className="min-h-[120px] shadow-card border-l-4 border-blue-500/70 bg-card/95 hover:bg-card transition-colors">
+            <Card className="min-h-[120px] shadow-card border-l-4 border-primary/80 bg-card/95 hover:bg-card transition-colors">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Utilisateurs</CardTitle>
-                <div className="h-8 w-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                   <Users className="h-4 w-4" />
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-extrabold tracking-tight text-blue-700">{(users || []).length}</div>
+                <div className="text-3xl font-extrabold tracking-tight text-primary">{(users || []).length}</div>
                 <p className="text-xs text-muted-foreground">{(users || []).filter(u => u.status === "active").length} utilisateurs actifs</p>
               </CardContent>
             </Card>
@@ -487,7 +494,7 @@ const AdminDashboard = () => {
         <TabsContent value="users" className="space-y-6">
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-semibold">Gestion des utilisateurs</h2>
-            <Button className="bg-blue-600 hover:bg-blue-700" onClick={() => navigate('/admin/user-management')}>
+            <Button onClick={() => navigate('/admin/user-management')}>
               <UserPlus className="h-4 w-4 mr-2" />
               Nouvel utilisateur
             </Button>
@@ -675,7 +682,7 @@ const AdminDashboard = () => {
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-semibold">Gestion des messages</h2>
             {(user?.role === 'Super Admin' || user?.role === 'Admin') && (
-              <Button className="bg-blue-600 hover:bg-blue-700" onClick={() => setNewMessageDialog(true)}>
+              <Button onClick={() => setNewMessageDialog(true)}>
                 <PlusCircle className="h-4 w-4 mr-2" />
                 Nouveau message
               </Button>

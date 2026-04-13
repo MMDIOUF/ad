@@ -126,13 +126,13 @@ export function FaceEnroll() {
       )}
 
       {step === "capturing" && (
-        <p className="text-xs text-blue-700">
+        <p className="text-xs text-primary">
           {message || "Traitement du visage, merci de patienter..."}
         </p>
       )}
 
       {step === "sending" && (
-        <p className="text-xs text-blue-700">
+        <p className="text-xs text-primary">
           Envoi sécurisé de votre descripteur facial...
         </p>
       )}

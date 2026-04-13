@@ -279,7 +279,7 @@ export default function Reports() {
                   <Label>Visualisations</Label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                     <div className="border rounded-md p-3 flex flex-col items-center justify-center space-y-2 cursor-pointer hover:bg-muted/50">
-                      <BarChart2 className="h-8 w-8 text-blue-500" />
+                      <BarChart2 className="h-8 w-8 text-primary" />
                       <span className="text-sm">Graphique à barres</span>
                     </div>
                     <div className="border rounded-md p-3 flex flex-col items-center justify-center space-y-2 cursor-pointer hover:bg-muted/50">

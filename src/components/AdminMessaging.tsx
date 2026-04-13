@@ -680,7 +680,7 @@ export function AdminMessaging() {
                                         <div className={`text-[11px] mt-1 ${group.isCurrentUser ? 'text-primary-foreground/70 text-right' : 'text-muted-foreground'}`}>
                                           {m.updatedAt && 'modifié'}
                                           {m.sentToTheater && (
-                                            <span className="ml-2 text-blue-500 inline-flex items-center">
+                                            <span className="ml-2 inline-flex items-center text-primary">
                                               <Share2 className="h-3 w-3 mr-1" /> théâtre
                                             </span>
                                           )}

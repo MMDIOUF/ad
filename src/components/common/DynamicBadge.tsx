@@ -52,7 +52,7 @@ export function DynamicBadge({ type, value, onlineStatus, showOnlineStatus = fal
         return <Badge className="bg-green-100 text-green-800">Terminé</Badge>;
       case 'in-progress':
       case 'in_progress':
-        return <Badge className="bg-blue-100 text-blue-800">En cours</Badge>;
+        return <Badge className="bg-primary/10 text-primary">En cours</Badge>;
       case 'cancelled':
         return <Badge className="bg-red-100 text-red-800">Annulé</Badge>;
       case 'draft':
@@ -68,7 +68,7 @@ export function DynamicBadge({ type, value, onlineStatus, showOnlineStatus = fal
     switch (value.toLowerCase()) {
       case 'low':
       case 'basse':
-        return <Badge className="bg-blue-100 text-blue-800">Basse</Badge>;
+        return <Badge className="bg-primary/10 text-primary">Basse</Badge>;
       case 'medium':
       case 'moyenne':
         return <Badge className="bg-yellow-100 text-yellow-800">Moyenne</Badge>;
@@ -92,7 +92,7 @@ export function DynamicBadge({ type, value, onlineStatus, showOnlineStatus = fal
       case 'Admin':
         return <Badge className="bg-purple-100 text-purple-800">Admin</Badge>;
       case 'Superviseur':
-        return <Badge className="bg-blue-100 text-blue-800">Superviseur</Badge>;
+        return <Badge className="bg-primary/10 text-primary">Superviseur</Badge>;
       case 'Quality Control':
         return <Badge className="bg-yellow-100 text-yellow-800">Quality Control</Badge>;
       case 'Téléopérateur':
@@ -135,7 +135,7 @@ export function DynamicBadge({ type, value, onlineStatus, showOnlineStatus = fal
       case 'pending_review':
         return <Badge className="bg-yellow-100 text-yellow-800">En attente de revue</Badge>;
       case 'published':
-        return <Badge className="bg-blue-100 text-blue-800">Publié</Badge>;
+        return <Badge className="bg-primary/10 text-primary">Publié</Badge>;
       default:
         return <Badge variant="secondary">Inconnu</Badge>;
     }

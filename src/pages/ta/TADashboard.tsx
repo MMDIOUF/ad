@@ -142,7 +142,7 @@ const TADashboard = () => {
         return <Badge className="bg-green-100 text-green-800 hover:bg-green-100">Complétée</Badge>;
       case 'in-progress':
       case 'in_progress':
-        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">En cours</Badge>;
+        return <Badge className="bg-primary/10 text-primary hover:bg-primary/15">En cours</Badge>;
       case 'pending':
         return <Badge variant="outline">En attente</Badge>;
       default:
@@ -195,11 +195,11 @@ const TADashboard = () => {
           </CardContent>
         </AppleCard>
 
-        <AppleCard className="glass shadow-2xl shadow-blue-500/10">
+        <AppleCard className="glass shadow-2xl shadow-primary/10">
           <CardHeader className="pb-1">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium">Taux de complétion</CardTitle>
-              <BarChart2 className="h-5 w-5 text-blue-500" />
+              <BarChart2 className="h-5 w-5 text-primary" />
             </div>
           </CardHeader>
           <CardContent>
@@ -379,9 +379,9 @@ const TADashboard = () => {
             <CardContent>
               <div className="space-y-4">
                 {(notifs || []).slice(0,3).map((n) => (
-                  <div key={n.id} className={`p-3 rounded-lg ${!n.read ? 'bg-blue-50' : ''}`}>
+                  <div key={n.id} className={`p-3 rounded-lg ${!n.read ? 'bg-primary/5' : ''}`}>
                     <div className="flex items-start">
-                      <div className={`h-2 w-2 rounded-full mt-2 mr-3 ${!n.read ? 'bg-blue-500' : 'bg-transparent'}`} />
+                      <div className={`h-2 w-2 rounded-full mt-2 mr-3 ${!n.read ? 'bg-primary/50' : 'bg-transparent'}`} />
                       <div className="flex-1">
                         <p className="text-sm font-medium truncate">{n.title}</p>
                         <p className="text-sm">{n.content}</p>
@@ -423,8 +423,8 @@ const TADashboard = () => {
 
                 <div className="flex items-center justify-between">
                   <div className="flex items-center">
-                    <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center mr-3">
-                      <Clock className="h-5 w-5 text-blue-600" />
+                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center mr-3">
+                      <Clock className="h-5 w-5 text-primary" />
                     </div>
                     <div>
                       <p className="font-medium">En cours</p>

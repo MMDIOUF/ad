@@ -82,7 +82,7 @@ const RPDashboard = () => {
         <div className="flex gap-2">
           <Dialog open={openDialog} onOpenChange={setOpenDialog}>
             <DialogTrigger asChild>
-              <Button className="bg-blue-600 hover:bg-blue-700">
+              <Button>
                 <UserPlus className="mr-2 h-4 w-4" /> Demande de création d'utilisateur
               </Button>
             </DialogTrigger>

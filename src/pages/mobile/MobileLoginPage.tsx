@@ -39,15 +39,15 @@ const MobileLoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-600 via-blue-700 to-blue-800 flex flex-col">
+    <div className="min-h-screen flex flex-col bg-gradient-to-br from-emerald-900 via-primary to-emerald-950">
       {/* Logo & Title */}
       <div className="flex-1 flex flex-col items-center justify-center px-6 py-8">
         <div className="w-20 h-20 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center mb-6 shadow-2xl">
-          <span className="text-white font-bold text-3xl">TA</span>
+          <span className="text-primary-foreground font-bold text-3xl">MJ</span>
         </div>
         
-        <h1 className="text-3xl font-bold text-white mb-2">Admin TA</h1>
-        <p className="text-blue-100 text-center mb-8">Connectez-vous pour continuer</p>
+        <h1 className="text-3xl font-bold text-primary-foreground mb-2">Pointage MJ</h1>
+        <p className="text-primary-foreground/85 text-center mb-8">Authentification au service de pointage</p>
 
         {/* Login Form */}
         <Card className="w-full max-w-sm border-0 shadow-2xl">
@@ -91,7 +91,7 @@ const MobileLoginPage = () => {
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-base font-medium"
+                className="w-full h-12 text-base font-medium"
               >
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -107,7 +107,7 @@ const MobileLoginPage = () => {
             <div className="mt-4 flex flex-col gap-2">
               <button 
                 onClick={() => navigate('/forgot-password')}
-                className="text-sm text-blue-600 hover:text-blue-700 font-medium"
+                className="text-sm font-medium text-primary underline-offset-4 hover:underline"
               >
                 Mot de passe oublié ?
               </button>
@@ -124,7 +124,7 @@ const MobileLoginPage = () => {
               </div>
               <div className="text-left">
                 <p className="text-white font-medium text-sm">Connexion QR Code</p>
-                <p className="text-blue-200 text-xs">Scanner depuis l'app mobile</p>
+                <p className="text-primary-foreground/75 text-xs">Scanner depuis l&apos;app mobile</p>
               </div>
             </div>
             <Button 
@@ -139,7 +139,7 @@ const MobileLoginPage = () => {
         </Card>
 
         {/* Help */}
-        <button className="mt-6 flex items-center gap-2 text-blue-200 hover:text-white transition-colors">
+        <button className="mt-6 flex items-center gap-2 text-primary-foreground/80 hover:text-primary-foreground transition-colors">
           <HelpCircle className="w-4 h-4" />
           <span className="text-sm">Aide à la connexion</span>
         </button>
@@ -147,8 +147,8 @@ const MobileLoginPage = () => {
 
       {/* Footer */}
       <div className="p-6 text-center">
-        <p className="text-blue-200 text-xs">
-          © 2024 Admin TA - Tous droits réservés
+        <p className="text-primary-foreground/70 text-xs">
+          Service de pointage — traitement confidentiel des données
         </p>
       </div>
     </div>

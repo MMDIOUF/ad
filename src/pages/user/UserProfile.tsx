@@ -101,7 +101,7 @@ const UserProfile = () => {
         return <Badge className="bg-green-100 text-green-800">Terminé</Badge>;
       case 'in-progress':
       case 'in_progress':
-        return <Badge className="bg-blue-100 text-blue-800">En cours</Badge>;
+        return <Badge className="bg-primary/10 text-primary">En cours</Badge>;
       case 'pending':
         return <Badge variant="outline">À faire</Badge>;
       default:
@@ -121,7 +121,7 @@ const UserProfile = () => {
           <p className="text-muted-foreground">{formattedDate}</p>
         </div>
         <div className="mt-4 md:mt-0 flex space-x-2">
-          <Button className="relative bg-blue-600 hover:bg-blue-700" size="sm" onClick={() => navigate('/messages')} aria-label="Ouvrir les messages">
+          <Button className="relative" size="sm" onClick={() => navigate('/messages')} aria-label="Ouvrir les messages">
             <MessageSquare className="h-4 w-4 mr-2" />
             Messages
             {unreadCount > 0 && (
@@ -197,7 +197,7 @@ const UserProfile = () => {
                   <CardHeader className="pb-2">
                     <div className="flex items-center justify-between">
                       <CardTitle className="text-sm font-medium">Messages</CardTitle>
-                      <MessageSquare className="h-4 w-4 text-blue-500" />
+                      <MessageSquare className="h-4 w-4 text-primary" />
                     </div>
                   </CardHeader>
                   <CardContent>
@@ -245,7 +245,7 @@ const UserProfile = () => {
                         <div key={task.id} className="flex items-center justify-between border-b pb-3">
                           <div>
                             <div className="flex items-center gap-2">
-                              <CheckCircle className="h-4 w-4 text-blue-500" />
+                              <CheckCircle className="h-4 w-4 text-primary" />
                               <p className="font-medium">{task.title}</p>
                               {getStatusBadge(task.status)}
                             </div>
@@ -260,7 +260,7 @@ const UserProfile = () => {
                             <div className="flex items-center gap-2">
                               <MessageSquare className="h-4 w-4 text-green-500" />
                               <p className="font-medium">Message</p>
-                              {!message.read && <Badge className="bg-blue-100 text-blue-800">Nouveau</Badge>}
+                              {!message.read && <Badge className="bg-primary/10 text-primary">Nouveau</Badge>}
                             </div>
                             <p className="text-sm text-muted-foreground">{message.content}</p>
                             <p className="text-xs text-muted-foreground">Date: {formatDateTime(message.timestamp)}</p>
@@ -332,7 +332,7 @@ const UserProfile = () => {
                       {userActivity.documents.map(doc => (
                         <div key={doc.id} className="flex items-center justify-between p-2 rounded-md hover:bg-slate-50">
                           <div className="flex items-center">
-                            <FileText className="h-5 w-5 mr-2 text-blue-500" />
+                            <FileText className="h-5 w-5 mr-2 text-primary" />
                             <div>
                               <p className="font-medium">{doc.name}</p>
                               <p className="text-xs text-muted-foreground">{doc.size} • Mis à jour le {doc.updatedAt}</p>

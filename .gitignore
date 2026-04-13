@@ -2,7 +2,9 @@ node_modules/
 dist/
 .env
 .env.local
+.env.production
 .env.production.local
+.env.*.local
 *.log
 dump_adminta.sql
 test-qr.html

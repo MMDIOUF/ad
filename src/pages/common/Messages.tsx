@@ -33,7 +33,7 @@ const Messages = () => {
     <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-6">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold">Boîte de réception</h1>
-        <Button className="bg-blue-600 hover:bg-blue-700">
+        <Button>
           <Mail className="mr-2 h-4 w-4" />
           Nouveau message
         </Button>
@@ -108,7 +108,7 @@ const Messages = () => {
                     {messages.map((message) => (
                       <div 
                         key={message.id} 
-                        className={`p-4 hover:bg-muted/50 cursor-pointer ${!message.read ? 'bg-blue-50' : ''}`}
+                        className={`p-4 hover:bg-muted/50 cursor-pointer ${!message.read ? 'bg-primary/5' : ''}`}
                       >
                         <div className="flex items-start">
                           <div className="flex-shrink-0 pt-1">

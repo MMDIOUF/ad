@@ -1,14 +1,3 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
+# Application interne — éviter l’indexation par défaut (réviser si un portail public est exposé).
 User-agent: *
-Allow: /
+Disallow: /

@@ -131,10 +131,10 @@ export function FaceLogin() {
         <Button
           type="button"
           variant="outline"
-          className="w-full"
+          className="w-full h-12 rounded-lg border-primary/30 font-semibold text-foreground hover:bg-primary/5"
           onClick={start}
         >
-          Connexion par Face ID (prototype)
+          Connexion par reconnaissance faciale
         </Button>
       )}
 
@@ -151,8 +151,8 @@ export function FaceLogin() {
       )}
 
       {step === "processing" && (
-        <p className="text-xs text-blue-700">
-          {message || "Traitement du visage en cours..."}
+        <p className="text-sm font-medium text-primary">
+          {message || "Traitement du visage en cours…"}
         </p>
       )}
 
@@ -160,10 +160,10 @@ export function FaceLogin() {
         <p className="text-xs text-red-600">{error}</p>
       )}
 
-      <p className="text-xs text-muted-foreground">
-        Cette option ouvre la caméra, calcule un descripteur facial et l&apos;envoie à
-        l&apos;API `/api/auth/face/login-or-onboard`. Le branchement complet sur le
-        système d&apos;authentification sera ajouté dans une prochaine étape.
+      <p className="text-xs text-muted-foreground leading-relaxed">
+        La caméra est utilisée uniquement pour calculer un descripteur facial chiffré côté
+        navigateur et l&apos;envoyer au service d&apos;authentification sécurisé. Enregistrez
+        d&apos;abord votre Face ID depuis votre profil si nécessaire.
       </p>
     </div>
   );

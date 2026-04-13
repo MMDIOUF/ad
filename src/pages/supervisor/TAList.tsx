@@ -23,7 +23,7 @@ const statusVariant = (status: string) => {
     case 'actif':
       return 'bg-green-100 text-green-800';
     case 'en congé':
-      return 'bg-blue-100 text-blue-800';
+      return 'bg-primary/10 text-primary';
     case 'inactif':
       return 'bg-gray-100 text-gray-800';
     default:
@@ -107,7 +107,6 @@ const TAList = () => {
             Exporter
           </Button>
           <Button 
-            className="bg-blue-600 hover:bg-blue-700"
             onClick={() => navigate('/supervisor/requests')}
           >
             <UserPlus className="h-4 w-4 mr-2" />

@@ -286,7 +286,7 @@ const TasksPage = () => {
   const getPriorityBadge = (priority: string) => {
     switch (priority) {
       case 'low':
-        return <Badge className="bg-blue-100 text-blue-800">Basse</Badge>;
+        return <Badge className="bg-primary/10 text-primary">Basse</Badge>;
       case 'medium':
         return <Badge className="bg-yellow-100 text-yellow-800">Moyenne</Badge>;
       case 'high':
@@ -304,7 +304,7 @@ const TasksPage = () => {
       case 'pending':
         return <Circle className="h-5 w-5 text-slate-400" />;
       case 'in_progress':
-        return <Circle className="h-5 w-5 text-blue-500" />;
+        return <Circle className="h-5 w-5 text-primary" />;
       case 'completed':
         return <CheckCircle className="h-5 w-5 text-green-500" />;
       case 'cancelled':
@@ -323,13 +323,13 @@ const TasksPage = () => {
         </div>
         <div className="flex gap-2">
           {canCreateTask && (
-            <Button className="bg-blue-600 hover:bg-blue-700" onClick={() => setShowNewTaskDialog(true)}>
+            <Button onClick={() => setShowNewTaskDialog(true)}>
               <Plus className="h-4 w-4 mr-2" />
               Nouvelle tâche
             </Button>
           )}
           {(user?.role === 'Superviseur' || user?.role === 'Quality Control') && (
-            <Button className="bg-blue-600 hover:bg-blue-700" onClick={() => setShowRequestDialog(true)}>
+            <Button onClick={() => setShowRequestDialog(true)}>
               <Plus className="h-4 w-4 mr-2" /> Demander création tâche
             </Button>
           )}
@@ -384,7 +384,7 @@ const TasksPage = () => {
             </p>
             {canCreateTask && !(searchQuery || Object.values(filters).some(f => f.length > 0)) && (
               <Button
-                className="mt-4 bg-blue-600 hover:bg-blue-700"
+                className="mt-4"
                 onClick={() => setShowNewTaskDialog(true)}
               >
                 <Plus className="h-4 w-4 mr-2" />

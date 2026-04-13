@@ -235,7 +235,7 @@ export function AppSidebarNew({ onCloseMobile }: AppSidebarNewProps = {}) {
 
   if (!user) {
     return (
-      <div className="relative flex flex-col h-full overflow-y-auto bg-slate-900 p-4 space-y-4 w-64">
+      <div className="relative flex flex-col h-full overflow-y-auto bg-emerald-950 p-4 space-y-4 w-64">
         {[...Array(5)].map((_, i) => (
           <Skeleton key={i} className="h-10 w-full rounded-md" />
         ))}
@@ -255,16 +255,16 @@ export function AppSidebarNew({ onCloseMobile }: AppSidebarNewProps = {}) {
           {!isCollapsed ? (
             <div className="flex justify-between items-center w-full">
                <div className="flex items-center gap-2">
-                 <img src="/image.png" alt="Ipsos" className="h-8 w-auto" />
-                 <h1 className="text-lg font-bold">Admin TA</h1>
+                 <img src="/image.png" alt="Ministère de la Justice" className="h-8 w-auto opacity-95" />
+                 <h1 className="text-lg font-bold text-white">Pointage MJ</h1>
                </div>
                {/* Bouton fermer — mobile uniquement */}
                <button
                  onClick={onCloseMobile}
                  className="
     md:hidden absolute top-3 right-3
-    p-1.5 rounded-lg text-slate-400
-    hover:bg-slate-700 hover:text-white
+    p-1.5 rounded-lg text-emerald-100/70
+    hover:bg-emerald-900 hover:text-white
     transition-colors
   "
                  aria-label="Fermer le menu"
@@ -292,7 +292,7 @@ export function AppSidebarNew({ onCloseMobile }: AppSidebarNewProps = {}) {
         </div>
 
         {/* Menu de navigation */}
-        <div className="relative flex flex-col h-full overflow-y-auto bg-slate-900">
+        <div className="relative flex flex-col h-full overflow-y-auto bg-emerald-950">
           <SidebarMenu>
             <SidebarGroup>
               {categories.map((cat) => {
@@ -301,7 +301,7 @@ export function AppSidebarNew({ onCloseMobile }: AppSidebarNewProps = {}) {
                 return (
                   <div key={cat.key} className={cn("mb-1.5", cat.key === 'Général' ? "md:hidden" : "")}>
                     {!isCollapsed && (
-                      <div className="px-3 pt-3 pb-1 text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
+                      <div className="px-3 pt-3 pb-1 text-[10px] font-medium text-emerald-400/90 uppercase tracking-wide">
                         {cat.label}
                       </div>
                     )}
@@ -321,8 +321,8 @@ export function AppSidebarNew({ onCloseMobile }: AppSidebarNewProps = {}) {
                                     className={cn(
                                       "flex items-center w-full px-3 py-2 text-xs font-medium rounded-md transition-colors",
                                       isItemActive
-                                        ? "bg-primary/10 text-primary"
-                                        : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                                        ? "bg-white/15 text-white"
+                                        : "text-emerald-100/85 hover:bg-emerald-900/70 hover:text-white",
                                       item.disabled && "opacity-50 cursor-not-allowed"
                                     )}
                                     disabled={item.disabled}
@@ -339,7 +339,7 @@ export function AppSidebarNew({ onCloseMobile }: AppSidebarNewProps = {}) {
                                       </span>
                                     )}
                                     {item.badge && (
-                                      <span className="ml-auto bg-primary text-primary-foreground text-xs font-medium px-2 py-0.5 rounded-full">
+                                      <span className="ml-auto bg-amber-500/30 text-amber-50 text-xs font-medium px-2 py-0.5 rounded-full">
                                         {item.badge}
                                       </span>
                                     )}
@@ -370,17 +370,17 @@ export function AppSidebarNew({ onCloseMobile }: AppSidebarNewProps = {}) {
         </div>
 
         {/* Section utilisateur */}
-        <div className="border-t p-4">
+        <div className="border-t border-emerald-800/80 p-4">
           <div className="flex items-center gap-3">
             <div className="relative">
               <div
                 className={cn(
                   "w-10 h-10 rounded-full flex items-center justify-center text-lg font-semibold",
                   user.role === 'Super Admin' || user.role === 'Admin'
-                    ? "bg-red-100 text-red-600"
+                    ? "bg-amber-500/25 text-amber-50"
                     : user.role === 'Superviseur'
-                    ? "bg-blue-100 text-blue-600"
-                    : "bg-green-100 text-green-600"
+                    ? "bg-emerald-400/25 text-emerald-50"
+                    : "bg-white/15 text-white"
                 )}
               >
                 {user.fullName?.charAt(0) || user.email?.charAt(0) || 'U'}
@@ -389,10 +389,10 @@ export function AppSidebarNew({ onCloseMobile }: AppSidebarNewProps = {}) {
             </div>
             {!isCollapsed && (
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground truncate">
+                <p className="text-sm font-medium text-white truncate">
                   {user.fullName || user.email}
                 </p>
-                <p className="text-xs text-muted-foreground truncate">
+                <p className="text-xs text-emerald-200/80 truncate">
                   {user.role}
                 </p>
                <div className="mt-2 text-xs text-muted-foreground flex items-center">

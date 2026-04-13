@@ -65,7 +65,7 @@ const ProjectsPage = () => {
                       {p.startDate} {p.endDate ? `→ ${p.endDate}` : ''}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Link to={`/projects/${p.id}`} className="text-blue-600 hover:underline">Ouvrir</Link>
+                      <Link to={`/projects/${p.id}`} className="text-primary hover:underline">Ouvrir</Link>
                     </TableCell>
                   </TableRow>
                 ))}

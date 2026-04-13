@@ -96,7 +96,7 @@ const MobileMessagesPage = () => {
               <ChevronLeft className="w-5 h-5" />
             </button>
             <Avatar className="h-8 w-8">
-              <AvatarFallback className="bg-blue-100 text-blue-600 text-sm">
+              <AvatarFallback className="bg-primary/10 text-primary text-sm">
                 {selectedConversation.avatar}
               </AvatarFallback>
             </Avatar>
@@ -116,9 +116,9 @@ const MobileMessagesPage = () => {
             Aujourd'hui
           </div>
           <div className="flex justify-end">
-            <div className="bg-blue-600 text-white rounded-2xl rounded-br-md px-4 py-2 max-w-[80%]">
+            <div className="bg-primary text-primary-foreground rounded-2xl rounded-br-md px-4 py-2 max-w-[80%]">
               <p className="text-sm">Bonjour ! Comment puis-je vous aider ?</p>
-              <p className="text-[10px] text-blue-200 text-right mt-1">10:30</p>
+              <p className="text-[10px] text-primary-foreground/80 text-right mt-1">10:30</p>
             </div>
           </div>
           <div className="flex justify-start">
@@ -141,7 +141,7 @@ const MobileMessagesPage = () => {
               onChange={(e) => setNewMessage(e.target.value)}
               className="flex-1 h-10"
             />
-            <button className="p-2.5 bg-blue-600 rounded-full text-white">
+            <button className="p-2.5 bg-primary rounded-full text-primary-foreground">
               <Send className="w-5 h-5" />
             </button>
           </div>
@@ -195,7 +195,7 @@ const MobileMessagesPage = () => {
                 className="w-full flex items-center gap-3 p-3 bg-white rounded-xl hover:bg-gray-50 active:bg-gray-100 transition-colors"
               >
                 <Avatar className="h-12 w-12">
-                  <AvatarFallback className="bg-blue-100 text-blue-600">
+                  <AvatarFallback className="bg-primary/15 text-primary">
                     {conv.avatar}
                   </AvatarFallback>
                 </Avatar>
@@ -211,7 +211,7 @@ const MobileMessagesPage = () => {
                   </p>
                 </div>
                 {conv.unread && (
-                  <div className="w-2.5 h-2.5 bg-blue-600 rounded-full" />
+                  <div className="w-2.5 h-2.5 bg-primary rounded-full" />
                 )}
               </button>
             ))}
@@ -236,7 +236,7 @@ const MobileMessagesPage = () => {
                 key={item.id}
                 onClick={() => navigate(item.path)}
                 className={`flex flex-col items-center gap-1 py-2 px-1 rounded-lg transition-all ${
-                  isActive ? 'text-blue-600 bg-blue-50' : 'text-gray-500'
+                  isActive ? 'bg-primary/10 text-primary' : 'text-gray-500'
                 }`}
               >
                 <Icon className="w-5 h-5" />

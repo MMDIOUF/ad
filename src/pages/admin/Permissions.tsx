@@ -78,7 +78,7 @@ export default function Permissions() {
           <div className="col-span-5 p-4 font-medium">Permission</div>
           <div className="col-span-2 p-4 text-center font-medium">
             <div className="flex items-center justify-center space-x-2">
-              <Shield className="h-4 w-4 text-blue-500" />
+              <Shield className="h-4 w-4 text-primary" />
               <span>Admin</span>
             </div>
           </div>

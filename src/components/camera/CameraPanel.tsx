@@ -51,7 +51,7 @@ export function CameraPanel({
 
       {showFaceGuide && isStreaming && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="h-52 w-40 rounded-full border-2 border-blue-500/80" />
+          <div className="h-52 w-40 rounded-full border-2 border-primary/80" />
         </div>
       )}
 
@@ -70,7 +70,7 @@ export function CameraPanel({
               onClick={() => {
                 void startCamera();
               }}
-              className="mt-1 rounded-md bg-blue-600 px-3 py-1 text-xs font-medium text-white hover:bg-blue-500"
+              className="mt-1 rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90"
             >
               Réessayer
             </button>

@@ -164,14 +164,19 @@ const SupervisorDashboard = () => {
   return (
     <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-8">
-        <div>
-          <h1 className="text-3xl font-bold">Bienvenue {user?.fullName}</h1>
-          <p className="text-muted-foreground">Tableau de bord Superviseur</p>
+        <div className="space-y-1">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+            Supervision
+          </p>
+          <h1 className="text-3xl font-bold tracking-tight">Bonjour, {user?.fullName}</h1>
+          <p className="text-muted-foreground text-sm md:text-base max-w-2xl leading-relaxed">
+            Pilotage des équipes, demandes et activités. Les décisions d&apos;habilitation relèvent de l&apos;administration centrale.
+          </p>
         </div>
         
         <Dialog open={openDialog} onOpenChange={setOpenDialog}>
           <DialogTrigger asChild>
-            <Button className="bg-blue-600 hover:bg-blue-700">
+            <Button>
               <UserPlus className="mr-2 h-4 w-4" />
               Demande de création d'utilisateur
             </Button>

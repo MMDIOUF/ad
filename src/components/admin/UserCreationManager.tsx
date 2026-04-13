@@ -438,7 +438,7 @@ export default function UserCreationManager() {
                               variant="ghost"
                               size="sm"
                               onClick={() => copyTemporaryPassword(request.temporaryPassword || "")}
-                              className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                              className="text-primary hover:text-primary/90 hover:bg-primary/5"
                             >
                               <Copy className="h-4 w-4 mr-1" />
                               Copier MDP
@@ -651,8 +651,8 @@ export default function UserCreationManager() {
                 />
               </div>
             </div>
-            <div className="bg-blue-50 border border-blue-200 rounded p-4 mt-4">
-              <p className="text-sm text-blue-800">
+            <div className="mt-4 rounded border border-primary/20 bg-primary/5 p-4">
+              <p className="text-sm text-primary">
                 <CheckCircle className="h-4 w-4 inline-block mr-1" />
                 Un mot de passe temporaire sera automatiquement généré
               </p>

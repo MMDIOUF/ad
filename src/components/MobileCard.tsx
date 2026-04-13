@@ -38,7 +38,7 @@ export function MobileCard({
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
             {icon && (
-              <div className="p-2 rounded-xl bg-blue-50 text-blue-600">
+              <div className="p-2 rounded-xl bg-primary/10 text-primary">
                 {icon}
               </div>
             )}

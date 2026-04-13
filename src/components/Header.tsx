@@ -14,7 +14,7 @@ export function Header({ onMenuClick }: HeaderProps) {
   return (
     <header
       className="
-  sticky top-0 z-30 bg-white border-b border-gray-200
+  sticky top-0 z-30 bg-card border-b border-border shadow-sm
   px-3 py-2 md:px-6 md:py-3
   flex items-center justify-between gap-2
   min-h-[56px]
@@ -26,8 +26,8 @@ export function Header({ onMenuClick }: HeaderProps) {
         className="
     md:hidden flex-shrink-0
     p-2 rounded-lg text-gray-500
-    hover:bg-gray-100 hover:text-gray-700
-    transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500
+    hover:bg-muted hover:text-foreground
+    transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40
   "
         aria-label="Menu"
       >
@@ -49,16 +49,16 @@ export function Header({ onMenuClick }: HeaderProps) {
       {/* Titre + recherche */}
       <div className="flex items-center gap-2 flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <span className="font-bold text-gray-800 text-base md:text-lg">
-            Admin TA
+          <span className="font-bold text-foreground text-base md:text-lg">
+            Pointage · Justice
           </span>
         </div>
 
-        <div className="hidden md:flex items-center gap-2 bg-gray-100 rounded-lg px-3 py-2 min-w-[220px] lg:min-w-[280px]">
-          <Search className="h-4 w-4 text-gray-400" />
+        <div className="hidden md:flex items-center gap-2 bg-muted/80 rounded-lg px-3 py-2 min-w-[220px] lg:min-w-[280px] border border-border/60">
+          <Search className="h-4 w-4 text-muted-foreground" />
           <input
             placeholder="Rechercher..."
-            className="bg-transparent border-0 outline-0 text-sm placeholder-gray-400 flex-1 min-w-0"
+            className="bg-transparent border-0 outline-0 text-sm placeholder-muted-foreground flex-1 min-w-0"
           />
         </div>
       </div>
@@ -75,17 +75,17 @@ export function Header({ onMenuClick }: HeaderProps) {
           <span className="absolute top-1 right-1 h-2 w-2 bg-red-500 rounded-full" />
         </Button>
 
-        <div className="flex items-center gap-2 pl-2 md:border-l border-gray-200">
+        <div className="flex items-center gap-2 pl-2 md:border-l border-border">
           <div className="text-right hidden sm:block">
-            <p className="text-sm font-medium text-gray-900 truncate max-w-[140px]">
+            <p className="text-sm font-medium text-foreground truncate max-w-[140px]">
               {user.fullName}
             </p>
-            <p className="text-xs text-gray-500 capitalize truncate max-w-[120px]">
+            <p className="text-xs text-muted-foreground capitalize truncate max-w-[120px]">
               {user.role}
             </p>
           </div>
-          <div className="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center flex-shrink-0 cursor-pointer">
-            <span className="text-sm font-medium text-blue-600">
+          <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 cursor-pointer ring-1 ring-border">
+            <span className="text-sm font-medium text-primary">
               {user.fullName ? user.fullName.charAt(0).toUpperCase() : "U"}
             </span>
           </div>

@@ -192,10 +192,10 @@ export default function Calendar() {
                 <div 
                   key={day.toString()}
                   onClick={() => selectDate(day)}
-                  className={`min-h-28 md:min-h-32 p-1 bg-white border border-gray-50 cursor-pointer transition-all duration-200 hover:bg-blue-50/50 ${
-                    isSelected ? 'ring-2 ring-blue-500' : ''
+                  className={`min-h-28 md:min-h-32 p-1 bg-white border border-gray-50 cursor-pointer transition-all duration-200 hover:bg-primary/5 ${
+                    isSelected ? 'ring-2 ring-primary' : ''
                   } ${
-                    isTodayDate ? 'bg-blue-50' : ''
+                    isTodayDate ? 'bg-primary/5' : ''
                   } ${
                     !isCurrentMonth ? 'opacity-50' : ''
                   }`}
@@ -203,10 +203,10 @@ export default function Calendar() {
                   <div className="flex justify-between items-center mb-1">
                     <span className={`text-sm font-medium rounded-full w-6 h-6 flex items-center justify-center transition-colors ${
                       isSelected 
-                        ? 'bg-blue-500 text-white'
+                        ? 'bg-primary text-primary-foreground'
                         : isTodayDate 
-                          ? 'bg-blue-500 text-white' 
-                          : 'hover:bg-blue-200'
+                          ? 'bg-primary text-primary-foreground' 
+                          : 'hover:bg-primary/15'
                     }`}>
                       {format(day, 'd')}
                     </span>

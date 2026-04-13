@@ -1113,7 +1113,7 @@ const ProjectCreateWizard = () => {
                           <div className="text-xs font-medium truncate">{c}</div>
                           <div className="mt-1 flex items-center gap-1">
                             {isQuota && (<span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-600 text-white">Quota</span>)}
-                            {isKey && (<span className="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-600 text-white">ID</span>)}
+                            {isKey && (<span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground">ID</span>)}
                           </div>
                           <div className="absolute right-1.5 top-1.5 flex gap-1 opacity-100">
                             <Tooltip>

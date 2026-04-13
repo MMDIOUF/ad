@@ -2,6 +2,8 @@ import express from "express";
 import http from "http";
 import cors from "cors";
 import compression from "compression";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 import morgan from "morgan";
 import { Server as SocketIOServer } from "socket.io";
 import session from "express-session";
@@ -21,9 +23,31 @@ import { startAgentsOrchestrator } from "./agents/index.js";
 const env = loadEnv();
 
 const app = express();
+if (env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
 const server = http.createServer(app);
 
 const PgSession = pgSession(session);
+
+function isCorsOriginAllowed(origin) {
+  if (!origin) return true;
+  const allowed = String(env.CORS_ORIGIN || "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const isVercel = origin.includes("adminta") && origin.includes("vercel.app");
+  return allowed.includes(origin) || isVercel;
+}
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 200,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.method === "OPTIONS",
+  message: { message: "Trop de tentatives, réessayez plus tard." },
+});
 
 // Synchronisation automatique de la base de données au démarrage
 (async () => {
@@ -46,6 +70,7 @@ const PgSession = pgSession(session);
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS external_id TEXT').catch(() => {});
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS teleop_code TEXT').catch(() => {});
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS facial_descriptor TEXT').catch(() => {});
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255)').catch(() => {});
     await pool.query('ALTER TABLE users ADD CONSTRAINT unique_qr_token UNIQUE (qr_token)').catch(() => {});
     
     // Table connection_logs - Création et Colonnes
@@ -125,30 +150,22 @@ const PgSession = pgSession(session);
 })();
 
 // Basic middlewares
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false,
+  })
+);
 app.use(compression());
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Autoriser les requêtes sans origin (Postman, curl, mobile)
       if (!origin) return callback(null, true);
-      
-      const allowed = (process.env.CORS_ORIGIN || '')
-        .split(',')
-        .map(o => o.trim())
-        .filter(Boolean);
-
-      // Toujours autoriser les URLs Vercel du projet
-      const isVercel = origin.includes('adminta') && origin.includes('vercel.app');
-      const isAllowed = allowed.includes(origin) || isVercel;
-
-      if (isAllowed) {
-        callback(null, true);
-      } else {
-        console.warn(`[CORS] Blocked origin: ${origin}`);
-        callback(new Error(`CORS: origin ${origin} not allowed`));
-      }
+      if (isCorsOriginAllowed(origin)) return callback(null, true);
+      console.warn(`[CORS] Blocked origin: ${origin}`);
+      callback(new Error(`CORS: origin ${origin} not allowed`));
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -170,6 +187,8 @@ app.use(
   })
 );
 app.use(morgan("dev"));
+
+app.use("/api/auth", authLimiter);
 
 // Sessions backed by PostgreSQL (optional but ready)
 app.use(
@@ -204,7 +223,11 @@ registerTasksRoutes(app);
 // Socket.io for real-time events (notifications, agents telemetry, etc.)
 const io = new SocketIOServer(server, {
   cors: {
-    origin: "*",
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      if (isCorsOriginAllowed(origin)) return callback(null, true);
+      return callback(new Error(`Socket.IO CORS: ${origin} not allowed`));
+    },
     methods: ["GET", "POST"],
     credentials: true,
   },
@@ -221,10 +244,11 @@ io.on("connection", (socket) => {
 // Global error handler
 app.use((err, req, res, next) => {
   console.error('[server] Global Error:', err);
-  res.status(err.status || 500).json({
+  const status = err.status || 500;
+  const dev = env.NODE_ENV === "development";
+  res.status(status).json({
     message: err.message || "Internal Server Error",
-    error: process.env.NODE_ENV === "development" ? err : {},
-    stack: process.env.NODE_ENV === "development" ? err.stack : undefined
+    ...(dev && { stack: err.stack }),
   });
 });
 

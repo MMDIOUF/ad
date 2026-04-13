@@ -95,7 +95,7 @@ const NewProfile = () => {
               >
                 Annuler
               </Button>
-              <Button type="submit" className="bg-blue-600 hover:bg-blue-700">
+              <Button type="submit">
                 <Save className="mr-2 h-4 w-4" />
                 Enregistrer le profil
               </Button>

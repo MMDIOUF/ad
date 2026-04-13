@@ -56,6 +56,27 @@ export default defineConfig(({ mode }) => {
       sourcemap: isDev,
       minify: !isDev,
       target: 'esnext',
+      chunkSizeWarningLimit: 900,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes("node_modules")) return;
+            if (id.includes("@vladmandic") || id.includes("face-api")) return "vendor-face";
+            if (id.includes("recharts")) return "vendor-charts";
+            if (id.includes("framer-motion")) return "vendor-motion";
+            if (id.includes("lucide-react")) return "vendor-icons";
+            if (
+              id.includes("react-dom") ||
+              id.includes("/react/") ||
+              id.includes("react-router") ||
+              id.includes("@tanstack/react-query")
+            ) {
+              return "vendor-react";
+            }
+            return "vendor";
+          },
+        },
+      },
     },
     // Configuration pour le développement
     preview: {

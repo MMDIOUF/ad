@@ -44,13 +44,13 @@ const ProjectKPIs = ({ variant = 'full' }: ProjectKPIsProps) => {
 
   const cards = (
     <>
-      <Card className="shadow-card border-l-4 border-blue-500/70 bg-card/95 hover:bg-card transition-colors">
+      <Card className="shadow-card border-l-4 border-primary/70 bg-card/95 hover:bg-card transition-colors">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">Total projets</CardTitle>
-          <div className="h-8 w-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><Folder className="h-4 w-4" /></div>
+          <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><Folder className="h-4 w-4" /></div>
         </CardHeader>
         <CardContent>
-          <div className="text-3xl font-extrabold tracking-tight text-blue-700">{total}</div>
+          <div className="text-3xl font-extrabold tracking-tight text-primary">{total}</div>
           <div className="mt-3 flex gap-2">
             <Button size="sm" variant="secondary" onClick={() => navigate('/projects')}>Voir</Button>
             <Button size="sm" onClick={() => navigate('/projects/new')}>Nouveau</Button>

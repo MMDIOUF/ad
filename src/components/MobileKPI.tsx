@@ -36,7 +36,7 @@ export function MobileKPI({
   const { isMobile } = useMobileOptimization();
 
   const colorClasses = {
-    blue: 'bg-blue-50 text-blue-600 border-blue-100',
+    blue: 'border-primary/15 bg-primary/5 text-primary',
     green: 'bg-green-50 text-green-600 border-green-100',
     red: 'bg-red-50 text-red-600 border-red-100',
     yellow: 'bg-yellow-50 text-yellow-600 border-yellow-100'

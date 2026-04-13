@@ -153,7 +153,7 @@ export function QrLogin({ onSuccess, autoStart = true }: Props) {
       {mode === 'idle' && (
         <button
           onClick={startScanner}
-          className="w-full flex items-center justify-center gap-3 px-6 py-4 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white rounded-2xl font-black text-base transition-all duration-200 shadow-xl shadow-blue-100 border-b-4 border-blue-800"
+          className="w-full flex items-center justify-center gap-3 px-6 py-4 bg-primary hover:bg-primary/90 active:scale-[0.98] text-primary-foreground rounded-2xl font-bold text-base transition-all duration-200 shadow-lg shadow-primary/20 border-b-4 border-primary/50"
         >
           <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
             <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
@@ -169,8 +169,8 @@ export function QrLogin({ onSuccess, autoStart = true }: Props) {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="relative">
-                <span className="w-3 h-3 bg-blue-500 rounded-full block animate-pulse" />
-                <span className="absolute inset-0 w-3 h-3 bg-blue-400 rounded-full animate-ping opacity-75" />
+                <span className="w-3 h-3 bg-primary rounded-full block animate-pulse" />
+                <span className="absolute inset-0 w-3 h-3 bg-primary/70 rounded-full animate-ping opacity-75" />
               </div>
               <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
                 Scan en direct
@@ -190,11 +190,11 @@ export function QrLogin({ onSuccess, autoStart = true }: Props) {
           <div className="relative rounded-[2.5rem] overflow-hidden bg-slate-50 border-4 border-white shadow-inner aspect-square max-w-[320px] mx-auto">
             <div className="absolute inset-0 z-10 pointer-events-none flex items-center justify-center p-8">
               <div className="w-full h-full relative">
-                <span className="absolute top-0 left-0 w-12 h-12 border-t-8 border-l-8 border-blue-500/20 rounded-tl-3xl"/>
-                <span className="absolute top-0 right-0 w-12 h-12 border-t-8 border-r-8 border-blue-500/20 rounded-tr-3xl"/>
-                <span className="absolute bottom-0 left-0 w-12 h-12 border-b-8 border-l-8 border-blue-500/20 rounded-bl-3xl"/>
-                <span className="absolute bottom-0 right-0 w-12 h-12 border-b-8 border-r-8 border-blue-500/20 rounded-br-3xl"/>
-                <span className="absolute left-4 right-4 h-0.5 bg-blue-500/40 shadow-[0_0_15px_rgba(59,130,246,0.3)] animate-[scan_2s_ease-in-out_infinite]" style={{top: '50%'}}/>
+                <span className="absolute top-0 left-0 w-12 h-12 border-t-8 border-l-8 border-primary/25 rounded-tl-3xl"/>
+                <span className="absolute top-0 right-0 w-12 h-12 border-t-8 border-r-8 border-primary/25 rounded-tr-3xl"/>
+                <span className="absolute bottom-0 left-0 w-12 h-12 border-b-8 border-l-8 border-primary/25 rounded-bl-3xl"/>
+                <span className="absolute bottom-0 right-0 w-12 h-12 border-b-8 border-r-8 border-primary/25 rounded-br-3xl"/>
+                <span className="absolute left-4 right-4 h-0.5 bg-primary/40 shadow-[0_0_15px_hsl(var(--primary)/0.35)] animate-[scan_2s_ease-in-out_infinite]" style={{top: '50%'}}/>
               </div>
             </div>
             <div id="qr-box" className="w-full h-full bg-slate-100" />
@@ -211,7 +211,7 @@ export function QrLogin({ onSuccess, autoStart = true }: Props) {
       {mode === 'loading' && (
         <div className="flex flex-col items-center gap-4 py-10 animate-in fade-in zoom-in-95">
           <div className="relative">
-            <div className="w-14 h-14 rounded-full border-4 border-slate-50 border-t-blue-600 animate-spin"/>
+            <div className="w-14 h-14 rounded-full border-4 border-slate-50 border-t-primary animate-spin"/>
           </div>
           <div className="text-center">
             <p className="text-sm font-black text-slate-900 tracking-tight uppercase">Identification...</p>

@@ -47,11 +47,11 @@ export function MobileNav({ currentPath }: MobileNavProps) {
       <header className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-gray-200 px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">TA</span>
+            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+              <span className="text-primary-foreground font-bold text-sm">MJ</span>
             </div>
             <div>
-              <h1 className="text-base font-semibold text-gray-900">Admin TA</h1>
+              <h1 className="text-base font-semibold text-gray-900">Pointage MJ</h1>
               <p className="text-xs text-gray-500">Bonjour {user?.fullName?.split(' ')[0]}</p>
             </div>
           </div>
@@ -82,7 +82,7 @@ export function MobileNav({ currentPath }: MobileNavProps) {
                 className={`
                   flex flex-col items-center gap-1 py-2 px-1 rounded-lg transition-all
                   ${isActive 
-                    ? 'bg-blue-50 text-blue-600' 
+                    ? 'bg-primary/10 text-primary' 
                     : 'text-gray-500 hover:bg-gray-50'
                   }
                 `}

@@ -166,7 +166,7 @@ const ReportsPage = () => {
   const getReportIcon = (type: string) => {
     switch (type) {
       case "performance":
-        return <BarChart className="h-5 w-5 text-blue-600" />;
+        return <BarChart className="h-5 w-5 text-primary" />;
       case "analytics":
         return <LineChart className="h-5 w-5 text-green-600" />;
       case "data":

@@ -337,7 +337,7 @@ const ProjectDetail = () => {
                     <div className="mb-1 flex justify-between"><span className="font-medium">{r.label}</span><span>Q:{r.target} / R:{r.actual}</span></div>
                     <div className="h-3 bg-muted rounded relative overflow-hidden">
                       <div className="absolute left-0 top-0 h-3 bg-emerald-500/70" style={{ width: tw }} />
-                      <div className="absolute left-0 top-0 h-3 bg-blue-500/70" style={{ width: aw }} />
+                      <div className="absolute left-0 top-0 h-3 bg-primary/70" style={{ width: aw }} />
                     </div>
                   </div>
                 );

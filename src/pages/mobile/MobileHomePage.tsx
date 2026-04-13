@@ -66,7 +66,7 @@ const MobileHomePage = () => {
   const pendingTasks = tasks.filter(t => t.status === 'pending').length;
 
   const menuItems = [
-    { id: 'dashboard', label: 'Tableau de bord', icon: BarChart2, path: '/', color: 'bg-blue-500' },
+    { id: 'dashboard', label: 'Tableau de bord', icon: BarChart2, path: '/', color: 'bg-primary' },
     { id: 'tasks', label: 'Mes tâches', icon: ListChecks, path: '/tasks', count: tasks.length, color: 'bg-green-500' },
     { id: 'messages', label: 'Messages', icon: MessageSquare, path: '/messages', count: unreadMessages, color: 'bg-purple-500' },
     { id: 'calendar', label: 'Calendrier', icon: Calendar, path: '/calendar', color: 'bg-orange-500' },
@@ -82,11 +82,11 @@ const MobileHomePage = () => {
         <div className="px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl flex items-center justify-center shadow-lg">
-                <span className="text-white font-bold text-lg">TA</span>
+              <div className="w-10 h-10 bg-gradient-to-br from-primary to-emerald-900 rounded-xl flex items-center justify-center shadow-lg">
+                <span className="text-primary-foreground font-bold text-lg">MJ</span>
               </div>
               <div>
-                <h1 className="text-lg font-bold text-gray-900">Admin TA</h1>
+                <h1 className="text-lg font-bold text-gray-900">Pointage MJ</h1>
                 <p className="text-xs text-gray-500">{user?.fullName}</p>
               </div>
             </div>
@@ -115,23 +115,23 @@ const MobileHomePage = () => {
 
       {/* Welcome Banner */}
       <div className="px-4 py-5">
-        <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-2xl p-5 text-white shadow-lg">
+        <div className="rounded-2xl bg-gradient-to-r from-primary to-emerald-900 p-5 text-primary-foreground shadow-lg">
           <h2 className="text-xl font-bold mb-1">Bienvenue !</h2>
-          <p className="text-blue-100 text-sm">Voici votre résumé du jour</p>
+          <p className="text-primary-foreground/85 text-sm">Voici votre résumé du jour</p>
           
           {/* Quick Stats */}
           <div className="grid grid-cols-3 gap-3 mt-4">
             <div className="bg-white/20 rounded-xl p-3 text-center backdrop-blur-sm">
               <div className="text-2xl font-bold">{tasks.length}</div>
-              <div className="text-xs text-blue-100">Tâches</div>
+              <div className="text-xs text-primary-foreground/85">Tâches</div>
             </div>
             <div className="bg-white/20 rounded-xl p-3 text-center backdrop-blur-sm">
               <div className="text-2xl font-bold">{unreadMessages}</div>
-              <div className="text-xs text-blue-100">Messages</div>
+              <div className="text-xs text-primary-foreground/85">Messages</div>
             </div>
             <div className="bg-white/20 rounded-xl p-3 text-center backdrop-blur-sm">
               <div className="text-2xl font-bold">{completedTasks}</div>
-              <div className="text-xs text-blue-100">Terminées</div>
+              <div className="text-xs text-primary-foreground/85">Terminées</div>
             </div>
           </div>
         </div>
@@ -202,7 +202,7 @@ const MobileHomePage = () => {
       <div className="px-4 mb-4">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-semibold text-gray-600">Tâches récentes</h3>
-          <button onClick={() => navigate('/tasks')} className="text-xs text-blue-600 font-medium">
+          <button onClick={() => navigate('/tasks')} className="text-xs font-medium text-primary">
             Voir tout
           </button>
         </div>
@@ -219,7 +219,7 @@ const MobileHomePage = () => {
               >
                 <div className={`w-2 h-2 rounded-full ${
                   task.status === 'completed' ? 'bg-green-500' :
-                  task.status === 'in_progress' ? 'bg-blue-500' : 'bg-gray-400'
+                  task.status === 'in_progress' ? 'bg-primary' : 'bg-gray-400'
                 }`} />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-gray-900 truncate">{task.title}</p>
@@ -249,7 +249,7 @@ const MobileHomePage = () => {
                 key={item.id}
                 onClick={() => navigate(item.path)}
                 className={`flex flex-col items-center gap-1 py-2 px-1 rounded-lg transition-all ${
-                  isActive ? 'text-blue-600 bg-blue-50' : 'text-gray-500'
+                  isActive ? 'bg-primary/10 text-primary' : 'text-gray-500'
                 }`}
               >
                 <div className="relative">

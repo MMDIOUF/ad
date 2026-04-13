@@ -65,7 +65,7 @@ export function StatCard({
   subtitle
 }: StatCardProps) {
   const colorClasses = {
-    blue: 'from-blue-500 to-indigo-500',
+    blue: 'from-primary to-emerald-900',
     purple: 'from-purple-500 to-pink-500',
     pink: 'from-pink-500 to-rose-500',
     green: 'from-green-500 to-emerald-500',
@@ -143,7 +143,7 @@ export function ActivityCard({
   onClick
 }: ActivityCardProps) {
   const colorClasses = {
-    blue: 'from-blue-500/20 to-indigo-500/20 border-blue-500/30',
+    blue: 'from-primary/20 to-emerald-800/20 border-primary/30',
     purple: 'from-purple-500/20 to-pink-500/20 border-purple-500/30',
     pink: 'from-pink-500/20 to-rose-500/20 border-pink-500/30',
     green: 'from-green-500/20 to-emerald-500/20 border-green-500/30',
@@ -151,7 +151,7 @@ export function ActivityCard({
   } as const;
 
   const iconColorClasses = {
-    blue: 'from-blue-500 to-indigo-500',
+    blue: 'from-primary to-emerald-900',
     purple: 'from-purple-500 to-pink-500',
     pink: 'from-pink-500 to-rose-500',
     green: 'from-green-500 to-emerald-500',
