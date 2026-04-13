@@ -481,7 +481,7 @@ const NavComp: React.FC = () => {
             </div>
           )}
 
-        <nav className="hidden flex-1 min-w-0 items-center gap-1 sm:gap-1.5 md:gap-2 lg:gap-3 flex-wrap pr-2 overflow-hidden scrollbar-hidden md:flex">
+        <nav className="hidden flex-1 min-w-0 items-center gap-1 sm:gap-1.5 md:gap-2 lg:gap-3 pr-2 overflow-hidden scrollbar-hidden md:flex whitespace-nowrap">
           <Link to="/" aria-label="Accueil" className="flex items-center gap-2 pr-3 border-r border-white/20 hidden sm:flex">
             <img src="/image.png" alt="Ipsos" className="h-10 md:h-12 w-auto object-contain" />
           </Link>
