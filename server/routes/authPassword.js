@@ -9,7 +9,13 @@ const env = loadEnv();
 
 function mapRoleToPasswordCode(role) {
   if (!role) return "2";
-  const normalized = String(role).toLowerCase();
+  const raw = String(role);
+  const normalized = raw.toLowerCase();
+
+  // DGAP role codes (référentiel interne)
+  if (raw === "DGAP-DIR" || raw.startsWith("DGAP-DC-")) return "1";
+  if (raw === "DGAP-INS" || raw.startsWith("DRAP-") || raw.startsWith("ETS-")) return "2";
+  if (raw.startsWith("DGAP-") && !raw.startsWith("DGAP-DC-") && raw !== "DGAP-DIR" && raw !== "DGAP-INS") return "3";
 
   if (normalized.includes("super admin") || normalized === "admin") {
     return "1";
@@ -54,11 +60,32 @@ function toSlugToken(s) {
 }
 
 function rankCodeForRole(role) {
-  const r = String(role || "").toLowerCase();
+  const raw = String(role || "");
+  const r = raw.toLowerCase();
+
+  // DGAP role codes
+  if (raw === "DGAP-DIR" || raw.startsWith("DGAP-DC-")) return "TM";
+  if (raw === "DGAP-INS") return "N1";
+  if (raw.startsWith("DRAP-")) return "DRAP";
+  if (raw.startsWith("ETS-")) return "ETS";
+  if (raw.startsWith("DGAP-")) return "OP";
+
+  // legacy
   if (r.includes("super admin") || r === "admin") return "TM"; // Top Management
   if (r.includes("superviseur") || r.includes("chef de projet") || r.includes("quality control")) return "N1";
   if (r.includes("téléopérateur") || r.includes("teleoperateur") || r === "ta") return "OP";
   return "AG";
+}
+
+function codeSegmentForRole(role) {
+  const raw = String(role || "").trim();
+  if (!raw) return "AGT";
+  if (raw === "DGAP-DIR") return "DIR";
+  if (raw.startsWith("DGAP-DC-")) return raw.split("DGAP-DC-")[1] || "DC";
+  if (raw.startsWith("DGAP-")) return (raw.split("DGAP-")[1] || "AGT").slice(0, 6);
+  if (raw.startsWith("DRAP-")) return raw.split("DRAP-")[1] || "DRAP";
+  if (raw.startsWith("ETS-")) return raw.split("ETS-")[1] || "ETS";
+  return toSlugToken(raw).slice(0, 6) || "AGT";
 }
 
 function initialsFromFullName(fullName) {
@@ -78,11 +105,11 @@ async function ensureProfessionalMatricule(userRow, req) {
     const existing = String(userRow.external_id || "").trim();
     if (existing) return existing;
 
-    const rank = rankCodeForRole(userRow.role);
-    const initials = initialsFromFullName(userRow.full_name);
+    const level = rankCodeForRole(userRow.role); // TM / N1 / DRAP / ETS / OP / AG
+    const code = codeSegmentForRole(userRow.role); // DIR / RH / SEC / ...
     const baseNum = String(userRow.id || "").replace(/[^0-9]/g, "");
-    const suffixSeed = baseNum ? baseNum.slice(-3).padStart(3, "0") : "000";
-    const base = `DGAP-${rank}-${initials}-${suffixSeed}`;
+    const suffixSeed = baseNum ? baseNum.slice(-4).padStart(4, "0") : String(Math.floor(Math.random() * 10000)).padStart(4, "0");
+    const base = `DGAP-${level}-${code}-${suffixSeed}`;
 
     let candidate = base;
     for (let i = 0; i < 50; i++) {
@@ -98,7 +125,7 @@ async function ensureProfessionalMatricule(userRow, req) {
       candidate,
       String(userRow.id),
     ]);
-    await logSecurityEvent(req, "auth.matricule.assigned", { externalId: candidate, rank }, userRow.id, userRow.id);
+    await logSecurityEvent(req, "auth.matricule.assigned", { externalId: candidate, level, code }, userRow.id, userRow.id);
     return candidate;
   } catch {
     return String(userRow.external_id || "").trim() || "";

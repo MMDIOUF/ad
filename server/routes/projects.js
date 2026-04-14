@@ -2,7 +2,40 @@ import express from "express";
 import { pool } from "../lib/db/pool.js";
 import { requireAuth, requireRoles } from "../middleware/auth.js";
 
-const ACCESS_ROLES = ["Super Admin", "Admin", "Superviseur", "Quality Control", "Chef de projet", "Téléopérateur", "TA"];
+const ACCESS_ROLES = [
+  // legacy
+  "Super Admin",
+  "Admin",
+  "Superviseur",
+  "Quality Control",
+  "Chef de projet",
+  "Téléopérateur",
+  "TA",
+  // DGAP référentiel interne
+  "DGAP-DIR",
+  "DGAP-DC-AJ",
+  "DGAP-DC-RH",
+  "DGAP-DC-SEC",
+  "DGAP-DC-RS",
+  "DGAP-DC-FIN",
+  "DGAP-INS",
+  "DGAP-CON",
+  "DGAP-AA",
+  "DGAP-SUR",
+  "DGAP-SEC",
+  "DGAP-CHA",
+  "DRAP-DIR",
+  "DRAP-OFF",
+  "DRAP-COM",
+  "DRAP-SEC",
+  "ETS-DIR",
+  "ETS-ADJ",
+  "ETS-GFC",
+  "ETS-GRE",
+  "ETS-CC",
+  "ETS-COM",
+  "ETS-INF",
+];
 
 function mapProjectRow(r) {
   return {
@@ -395,7 +428,11 @@ export const registerProjectsRoutes = (app) => {
     }
   });
 
-  router.post("/:id/approve", requireAuth, requireRoles(["Super Admin", "Admin", "Superviseur"]), async (req, res) => {
+  router.post(
+    "/:id/approve",
+    requireAuth,
+    requireRoles(["Super Admin", "Admin", "Superviseur", "DGAP-DIR", "DGAP-DC-AJ", "DGAP-DC-RH", "DGAP-DC-SEC", "DGAP-DC-RS", "DGAP-DC-FIN", "DGAP-INS", "DRAP-DIR"]),
+    async (req, res) => {
     try {
       const { id } = req.params;
       const { rows } = await pool.query(
@@ -447,9 +484,14 @@ export const registerProjectsRoutes = (app) => {
     } catch (e) {
       return res.status(500).json({ message: e?.message || "approve error" });
     }
-  });
+    }
+  );
 
-  router.post("/:id/hold", requireAuth, requireRoles(["Super Admin", "Admin", "Superviseur", "Chef de projet"]), async (req, res) => {
+  router.post(
+    "/:id/hold",
+    requireAuth,
+    requireRoles(["Super Admin", "Admin", "Superviseur", "Chef de projet", "DGAP-DIR", "DGAP-DC-AJ", "DGAP-DC-RH", "DGAP-DC-SEC", "DGAP-DC-RS", "DGAP-DC-FIN", "DRAP-DIR", "ETS-DIR", "ETS-ADJ"]),
+    async (req, res) => {
     try {
       const { id } = req.params;
       const { rows } = await pool.query(
@@ -467,9 +509,14 @@ export const registerProjectsRoutes = (app) => {
     } catch (e) {
       return res.status(500).json({ message: e?.message || "hold error" });
     }
-  });
+    }
+  );
 
-  router.post("/:id/archive", requireAuth, requireRoles(["Super Admin", "Admin", "Superviseur"]), async (req, res) => {
+  router.post(
+    "/:id/archive",
+    requireAuth,
+    requireRoles(["Super Admin", "Admin", "Superviseur", "DGAP-DIR", "DGAP-DC-AJ", "DGAP-DC-RH", "DGAP-DC-SEC", "DGAP-DC-RS", "DGAP-DC-FIN", "DGAP-INS", "DRAP-DIR"]),
+    async (req, res) => {
     try {
       const { id } = req.params;
       const { rows } = await pool.query(
@@ -487,9 +534,14 @@ export const registerProjectsRoutes = (app) => {
     } catch (e) {
       return res.status(500).json({ message: e?.message || "archive error" });
     }
-  });
+    }
+  );
 
-  router.post("/:id/close", requireAuth, requireRoles(["Super Admin", "Admin", "Superviseur", "Chef de projet"]), async (req, res) => {
+  router.post(
+    "/:id/close",
+    requireAuth,
+    requireRoles(["Super Admin", "Admin", "Superviseur", "Chef de projet", "DGAP-DIR", "DGAP-DC-AJ", "DGAP-DC-RH", "DGAP-DC-SEC", "DGAP-DC-RS", "DGAP-DC-FIN", "DRAP-DIR", "ETS-DIR", "ETS-ADJ"]),
+    async (req, res) => {
     try {
       const { id } = req.params;
       const { rows } = await pool.query(
@@ -508,9 +560,10 @@ export const registerProjectsRoutes = (app) => {
     } catch (e) {
       return res.status(500).json({ message: e?.message || "close error" });
     }
-  });
+    }
+  );
 
-  router.delete("/:id", requireAuth, requireRoles(["Super Admin", "Admin"]), async (req, res) => {
+  router.delete("/:id", requireAuth, requireRoles(["Super Admin", "Admin", "DGAP-DIR"]), async (req, res) => {
     try {
       const { id } = req.params;
       const result = await pool.query(`DELETE FROM projects WHERE CAST(id AS TEXT) = $1`, [id]);

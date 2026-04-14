@@ -1,3 +1,5 @@
+// NOTE: Roles are now DGAP-contextual and stored in DB as strings.
+// Keep legacy roles for backward compatibility, but accept any string role from DB.
 export type UserRole =
   | 'Super Admin'
   | 'Admin'
@@ -7,7 +9,32 @@ export type UserRole =
   | 'Chef de projet'
   | 'MSU'
   | 'Field'
-  | 'DP/Scripting';
+  | 'DP/Scripting'
+  // DGAP / DRAP / Établissements (référentiel interne)
+  | 'DGAP-DIR'
+  | 'DGAP-DC-AJ'
+  | 'DGAP-DC-RH'
+  | 'DGAP-DC-SEC'
+  | 'DGAP-DC-RS'
+  | 'DGAP-DC-FIN'
+  | 'DGAP-INS'
+  | 'DGAP-CON'
+  | 'DGAP-AA'
+  | 'DGAP-SUR'
+  | 'DGAP-SEC'
+  | 'DGAP-CHA'
+  | 'DRAP-DIR'
+  | 'DRAP-OFF'
+  | 'DRAP-COM'
+  | 'DRAP-SEC'
+  | 'ETS-DIR'
+  | 'ETS-ADJ'
+  | 'ETS-GFC'
+  | 'ETS-GRE'
+  | 'ETS-CC'
+  | 'ETS-COM'
+  | 'ETS-INF'
+  | (string & {});
 
 export interface User {
   id: string;

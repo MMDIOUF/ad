@@ -25,6 +25,7 @@ export type FeatureKey =
   | "supervisor.requests"
   | "supervisor.ta";
 
+// Legacy roles (compat)
 const SA: UserRole = "Super Admin";
 const AD: UserRole = "Admin";
 const SUP: UserRole = "Superviseur";
@@ -35,14 +36,41 @@ const MSU: UserRole = "MSU";
 const FIELD: UserRole = "Field";
 const DP: UserRole = "DP/Scripting";
 
-const ALL: UserRole[] = [SA, AD, SUP, QC, RP, TA, MSU, FIELD, DP];
-const ADMINS: UserRole[] = [SA, AD];
-const SPV_RP_QC: UserRole[] = [SUP, RP, QC];
-const TA_ONLY: UserRole[] = [TA];
-const STANDARD_PLUS: UserRole[] = [RP, TA, MSU, FIELD, DP];
+// DGAP roles (référentiel interne)
+const DGAP_DIR: UserRole = "DGAP-DIR";
+const DGAP_DC: UserRole[] = ["DGAP-DC-AJ", "DGAP-DC-RH", "DGAP-DC-SEC", "DGAP-DC-RS", "DGAP-DC-FIN"];
+const DGAP_INS: UserRole = "DGAP-INS";
+
+const DRAP_DIR: UserRole = "DRAP-DIR";
+const DRAP_OFF: UserRole = "DRAP-OFF";
+
+const ETS_DIR: UserRole = "ETS-DIR";
+const ETS_ADJ: UserRole = "ETS-ADJ";
+const ETS_GFC: UserRole = "ETS-GFC";
+const ETS_GRE: UserRole = "ETS-GRE";
+const ETS_CC: UserRole = "ETS-CC";
+
+const ALL: UserRole[] = [
+  // legacy
+  SA, AD, SUP, QC, RP, TA, MSU, FIELD, DP,
+  // dgap
+  DGAP_DIR,
+  ...DGAP_DC,
+  DGAP_INS,
+  DRAP_DIR,
+  DRAP_OFF,
+  ETS_DIR,
+  ETS_ADJ,
+  ETS_GFC,
+  ETS_GRE,
+  ETS_CC,
+];
+
+const ADMINS: UserRole[] = [SA, AD, DGAP_DIR, ...DGAP_DC];
+const SUPERVISION: UserRole[] = [SUP, QC, RP, DGAP_INS, DRAP_DIR, DRAP_OFF, ETS_DIR, ETS_ADJ];
 
 const PERMISSIONS: Record<FeatureKey, UserRole[]> = {
-  "nav.home": [SA, AD, SUP, QC, RP, TA, MSU, FIELD, DP],
+  "nav.home": ALL,
   "nav.messages": [],
   "nav.notifications": [],
   "nav.calendar": ALL,
@@ -61,8 +89,8 @@ const PERMISSIONS: Record<FeatureKey, UserRole[]> = {
   "admin.roles": ADMINS,
   "admin.permissions": ADMINS,
   "admin.settings": ADMINS,
-  "supervisor.requests": [SUP, QC, RP],
-  "supervisor.ta": [SUP, QC, RP],
+  "supervisor.requests": SUPERVISION,
+  "supervisor.ta": SUPERVISION,
 };
 
 export function rolesForFeature(key: FeatureKey): UserRole[] {
@@ -71,8 +99,8 @@ export function rolesForFeature(key: FeatureKey): UserRole[] {
 
 export function can(role: UserRole | undefined, key: FeatureKey): boolean {
   if (!role) return false;
-  // Master admin (Super Admin) has unrestricted access
-  if (role === 'Super Admin') return true;
+  // Master admin has unrestricted access
+  if (role === "Super Admin" || role === "DGAP-DIR") return true;
   const allowed = PERMISSIONS[key] || [];
   return allowed.includes(role);
 }
