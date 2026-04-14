@@ -37,6 +37,74 @@ function looksLikeBcryptHash(value) {
   return s.startsWith("$2a$") || s.startsWith("$2b$") || s.startsWith("$2y$");
 }
 
+function stripAccents(s) {
+  try {
+    return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  } catch {
+    return String(s || "");
+  }
+}
+
+function toSlugToken(s) {
+  return stripAccents(String(s || ""))
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, "");
+}
+
+function rankCodeForRole(role) {
+  const r = String(role || "").toLowerCase();
+  if (r.includes("super admin") || r === "admin") return "TM"; // Top Management
+  if (r.includes("superviseur") || r.includes("chef de projet") || r.includes("quality control")) return "N1";
+  if (r.includes("téléopérateur") || r.includes("teleoperateur") || r === "ta") return "OP";
+  return "AG";
+}
+
+function initialsFromFullName(fullName) {
+  const parts = stripAccents(String(fullName || ""))
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!parts.length) return "USER";
+  const first = parts[0];
+  const last = parts.length > 1 ? parts[parts.length - 1] : parts[0];
+  const token = `${first[0] || ""}${last[0] || ""}`.toUpperCase();
+  return token.replace(/[^A-Z]/g, "") || "USER";
+}
+
+async function ensureProfessionalMatricule(userRow, req) {
+  try {
+    const existing = String(userRow.external_id || "").trim();
+    if (existing) return existing;
+
+    const rank = rankCodeForRole(userRow.role);
+    const initials = initialsFromFullName(userRow.full_name);
+    const baseNum = String(userRow.id || "").replace(/[^0-9]/g, "");
+    const suffixSeed = baseNum ? baseNum.slice(-3).padStart(3, "0") : "000";
+    const base = `DGAP-${rank}-${initials}-${suffixSeed}`;
+
+    let candidate = base;
+    for (let i = 0; i < 50; i++) {
+      const { rowCount } = await pool.query(
+        `SELECT 1 FROM users WHERE external_id IS NOT NULL AND LOWER(external_id) = LOWER($1) AND CAST(id AS TEXT) <> CAST($2 AS TEXT) LIMIT 1`,
+        [candidate, String(userRow.id)]
+      );
+      if (!rowCount) break;
+      candidate = `${base}-${String(i + 1).padStart(2, "0")}`;
+    }
+
+    await pool.query(`UPDATE users SET external_id = $1, updated_at = NOW() WHERE CAST(id AS TEXT) = CAST($2 AS TEXT)`, [
+      candidate,
+      String(userRow.id),
+    ]);
+    await logSecurityEvent(req, "auth.matricule.assigned", { externalId: candidate, rank }, userRow.id, userRow.id);
+    return candidate;
+  } catch {
+    return String(userRow.external_id || "").trim() || "";
+  }
+}
+
 async function logSecurityEvent(req, eventType, details = {}, userId = null, actorId = null) {
   try {
     await pool.query(
@@ -116,6 +184,7 @@ export function registerAuthPasswordRoutes(app) {
       }
 
       const user = rows[0];
+      const professionalMatricule = await ensureProfessionalMatricule(user, req);
       const hash = user.password_hash ? String(user.password_hash).trim() : "";
 
       const legacyPassword = `Init@${user.id}`;
@@ -206,6 +275,7 @@ export function registerAuthPasswordRoutes(app) {
           full_name: user.full_name,
           role: user.role,
           teleop_code: user.teleop_code,
+          external_id: professionalMatricule || user.external_id,
           qr_token: user.qr_token,
           mfaEnabled: !!user.mfa_enabled,
         },
