@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { CameraPanel } from "@/components/camera/CameraPanel";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
+import apiClient from "@/services/api/config";
 
 type Step = "idle" | "loading-models" | "camera" | "processing" | "error";
 type FaceApiModule = typeof import("@vladmandic/face-api");
@@ -91,15 +92,21 @@ export function FaceLogin() {
 
   const sendDescriptor = async (descriptor: number[]) => {
     try {
-      const res = await fetch("/api/auth/face/login-or-onboard", {
+      const data = await apiClient<{
+        token?: string;
+        accessToken?: string;
+        jwt?: string;
+        user?: any;
+        data?: { user?: any };
+        needsIdentifier?: boolean;
+        mode?: string;
+        error?: string;
+        message?: string;
+      }>("/auth/face/login-or-onboard", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ descriptor }),
+        includeAuth: false,
+        body: { descriptor },
       });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        throw new Error(data?.message || "Erreur biométrique");
-      }
 
       const token = data.token || data.accessToken || data.jwt;
       const user = data.user || data.data?.user;
