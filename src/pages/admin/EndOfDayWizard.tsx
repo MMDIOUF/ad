@@ -9,7 +9,7 @@ import { toast } from '@/components/ui/use-toast';
 import { projectService } from '@/services/api/projectService';
 import taPerf from '@/services/api/taPerformance';
 import taGroupService, { TAType } from '@/services/api/taGroupService';
-import mockUserService from '@/services/api/mockUserService';
+import { userService } from '@/services/api/userService';
 
 const EndOfDayWizard = () => {
   const { data: projects } = useQuery({
@@ -29,7 +29,7 @@ const EndOfDayWizard = () => {
   useEffect(() => {
     const load = async () => {
       const ids = taGroupService.listByType(type);
-      const all = await mockUserService.getUsersByRole('Téléopérateur');
+      const all = await userService.getUsersByRole('Téléopérateur');
       const list = all.filter((u: any) => ids.includes(u.id));
       setTAs(list);
     };

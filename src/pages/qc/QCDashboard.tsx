@@ -14,7 +14,7 @@ import { toast } from "@/components/ui/use-toast";
 import inactivityService from "@/services/api/inactivityService";
 import { initInactivityWatch } from "@/services/inactivityWatch";
 import projectTargets from "@/services/api/projectTargets";
-import mockUserRequestService, { UserCreationRequest } from "@/services/api/mockUserRequestService";
+import userRequestService, { UserCreationRequest } from "@/services/api/userRequestService";
 import { ClipboardCheck, UserPlus } from "lucide-react";
 import InactivityTab from "@/components/inactivity/InactivityTab";
 
@@ -52,7 +52,7 @@ const QCDashboard = () => {
     (async () => {
       try {
         if (!user?.id) return;
-        const reqs = await mockUserRequestService.getRequestsBySupervisor(user.id);
+        const reqs = await userRequestService.getRequestsBySupervisor(user.id);
         if (mounted) setPendingRequests(reqs);
       } catch {}
     })();
@@ -136,8 +136,8 @@ const QCDashboard = () => {
                   if (!newUserRequest.fullName || !newUserRequest.email || !newUserRequest.role) { toast({ title:'Informations incomplètes', variant:'destructive' }); return; }
                   const [firstName, ...rest] = newUserRequest.fullName.trim().split(' ');
                   const lastName = rest.join(' ') || '';
-                  await mockUserRequestService.createRequest({ firstName, lastName, email: newUserRequest.email, role: newUserRequest.role, department: newUserRequest.department || undefined, position: newUserRequest.role, requestedBy: user?.id || 'QC' } as any);
-                  const refreshed = await mockUserRequestService.getRequestsBySupervisor(user?.id || 'QC');
+                  await userRequestService.createRequest({ firstName, lastName, email: newUserRequest.email, role: newUserRequest.role, department: newUserRequest.department || undefined, position: newUserRequest.role, requestedBy: user?.id || 'QC' } as any);
+                  const refreshed = await userRequestService.getRequestsBySupervisor(user?.id || 'QC');
                   setPendingRequests(refreshed);
                   toast({ title: 'Demande envoyée', description: 'Votre demande a été soumise.' });
                   setOpenDialog(false);

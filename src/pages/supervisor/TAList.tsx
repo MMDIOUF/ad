@@ -14,7 +14,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import mockSupervisorTAService from "@/services/api/mockSupervisorTAService";
+import supervisorTaService from "@/services/api/supervisorTaService";
 import { useEffect, useMemo, useState } from "react";
 import taGroupService, { TAType } from "@/services/api/taGroupService";
 
@@ -43,8 +43,8 @@ const TAList = () => {
 
   const refresh = async () => {
     if (!supervisorId) return;
-    const list = await mockSupervisorTAService.getAssignedTAs(supervisorId);
-    const avail = await mockSupervisorTAService.getAvailableTAs(supervisorId);
+    const list = await supervisorTaService.getAssignedTAs(supervisorId);
+    const avail = await supervisorTaService.getAvailableTAs(supervisorId);
     setAssigned(list);
     setAvailable(avail);
   };
@@ -149,7 +149,7 @@ const TAList = () => {
                 <Button
                   disabled={!selectedTaId || !supervisorId}
                   onClick={async () => {
-                    await mockSupervisorTAService.assignTA(supervisorId, selectedTaId);
+                    await supervisorTaService.assignTA(supervisorId, selectedTaId);
                     setSelectedTaId('');
                     await refresh();
                   }}
@@ -208,7 +208,7 @@ const TAList = () => {
                           size="sm" 
                           className="h-8 px-2"
                           onClick={async () => {
-                            await mockSupervisorTAService.unassignTA(supervisorId, ta.id);
+                            await supervisorTaService.unassignTA(supervisorId, ta.id);
                             await refresh();
                           }}
                           title="Retirer"
@@ -255,7 +255,7 @@ const TAList = () => {
                         size="sm"
                         className="flex-1"
                         onClick={async () => {
-                          await mockSupervisorTAService.unassignTA(supervisorId, ta.id);
+                          await supervisorTaService.unassignTA(supervisorId, ta.id);
                           await refresh();
                         }}
                       >

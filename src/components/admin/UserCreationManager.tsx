@@ -36,8 +36,8 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/use-toast";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import mockUserRequestService, { UserCreationRequest } from "@/services/api/mockUserRequestService";
-import mockUserService from "@/services/api/mockUserService";
+import userRequestService, { UserCreationRequest } from "@/services/api/userRequestService";
+import { userService } from "@/services/api/userService";
 import { AlertCircle, CheckCircle, X, Plus, Copy, Search } from "lucide-react";
 
 export default function UserCreationManager() {
@@ -70,7 +70,7 @@ export default function UserCreationManager() {
   const loadRequests = async () => {
     setIsLoading(true);
     try {
-      const allRequests = await mockUserRequestService.getRequests();
+      const allRequests = await userRequestService.getRequests();
       setRequests(allRequests);
     } catch (error) {
       console.error("Erreur lors du chargement des demandes:", error);
@@ -113,7 +113,7 @@ export default function UserCreationManager() {
     if (!selectedRequest) return;
     
     try {
-      const approvedRequest = await mockUserRequestService.approveRequest(
+      const approvedRequest = await userRequestService.approveRequest(
         selectedRequest.id,
         user?.id || "unknown"
       );
@@ -147,7 +147,7 @@ export default function UserCreationManager() {
     if (!selectedRequest || !rejectionReason.trim()) return;
     
     try {
-      const rejectedRequest = await mockUserRequestService.rejectRequest(
+      const rejectedRequest = await userRequestService.rejectRequest(
         selectedRequest.id,
         user?.id || "unknown",
         rejectionReason
@@ -212,10 +212,10 @@ export default function UserCreationManager() {
       };
       
       // Créer la demande
-      const newRequest = await mockUserRequestService.createRequest(requestData as any);
+      const newRequest = await userRequestService.createRequest(requestData as any);
       
       // Approuver automatiquement
-      const approvedRequest = await mockUserRequestService.approveRequest(
+      const approvedRequest = await userRequestService.approveRequest(
         newRequest.id,
         user?.id || "unknown"
       );
@@ -256,12 +256,13 @@ export default function UserCreationManager() {
     try {
       const fullName = `${request.firstName} ${request.lastName}`.trim();
       // Création réelle via le service mock (génère ID unique 4 chiffres pour Téléopérateur)
-      await mockUserService.createUser({
+      await userService.createUser({
         fullName,
         email: request.email,
         role: request.role as any,
         department: request.department,
         position: request.position,
+        password: request.temporaryPassword || '',
       } as any);
       return true;
     } catch (e) {

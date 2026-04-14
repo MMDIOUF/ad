@@ -10,8 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/components/ui/use-toast";
 import { Badge } from "@/components/ui/badge";
-import mockUserRequestService, { UserCreationRequest } from "@/services/api/mockUserRequestService";
-import mockSupervisorTAService from "@/services/api/mockSupervisorTAService";
+import userRequestService, { UserCreationRequest } from "@/services/api/userRequestService";
+import supervisorTaService from "@/services/api/supervisorTaService";
 import { projectService } from "@/services/api/projectService";
 import projectTargets from "@/services/api/projectTargets";
 import inactivityService from "@/services/api/inactivityService";
@@ -53,11 +53,11 @@ const SupervisorDashboard = () => {
     const load = async () => {
       try {
         if (!user?.id) return;
-        const reqs = await mockUserRequestService.getRequestsBySupervisor(user.id);
+        const reqs = await userRequestService.getRequestsBySupervisor(user.id);
         if (mounted) setPendingRequests(reqs);
         // Charger le nombre de TA assignés
         try {
-          const assigned = await mockSupervisorTAService.getAssignedTAIds(user.id);
+          const assigned = await supervisorTaService.getAssignedTAIds(user.id);
           if (mounted) setTaCount(assigned.length);
         } catch {}
         // Charger les projets pour la saisie d'avancement
@@ -128,7 +128,7 @@ const SupervisorDashboard = () => {
     try {
       const [firstName, ...rest] = newUserRequest.fullName.trim().split(' ');
       const lastName = rest.join(' ') || '';
-      await mockUserRequestService.createRequest({
+      await userRequestService.createRequest({
         firstName,
         lastName,
         email: newUserRequest.email,
@@ -137,7 +137,7 @@ const SupervisorDashboard = () => {
         position: newUserRequest.role,
         requestedBy: user?.id || 'SUP',
       } as any);
-      const refreshed = await mockUserRequestService.getRequestsBySupervisor(user?.id || 'SUP');
+      const refreshed = await userRequestService.getRequestsBySupervisor(user?.id || 'SUP');
       setPendingRequests(refreshed);
       toast({ title: 'Demande envoyée', description: 'Votre demande a été soumise pour validation.' });
       setNewUserRequest({ fullName: '', email: '', role: 'TA', department: '', reason: '' });

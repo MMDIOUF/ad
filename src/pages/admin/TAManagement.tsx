@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import mockUserService from "@/services/api/mockUserService";
+import { userService } from "@/services/api/userService";
 
 const TAManagement = () => {
   const [taList, setTaList] = useState<Array<{ id: string; name: string; email: string; status: string }>>([]);
@@ -21,7 +21,7 @@ const TAManagement = () => {
     let mounted = true;
     const load = async () => {
       try {
-        const users = await mockUserService.getUsersByRole('Téléopérateur');
+        const users = await userService.getUsersByRole('Téléopérateur');
         if (!mounted) return;
         const mapped = (users as any[]).map(u => ({
           id: u.id,

@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import taPerf from '@/services/api/taPerformance';
-import mockUserService from '@/services/api/mockUserService';
+import { userService } from '@/services/api/userService';
 import { projectService } from '@/services/api/projectService';
 
 const TAPerformanceBoard = () => {
@@ -30,7 +30,7 @@ const TAPerformanceBoard = () => {
 
   const { data: tas } = useQuery({
     queryKey: ['users-ta'],
-    queryFn: () => mockUserService.getUsersByRole('Téléopérateur'),
+    queryFn: () => userService.getUsersByRole('Téléopérateur'),
     staleTime: 5 * 60 * 1000,
   });
 

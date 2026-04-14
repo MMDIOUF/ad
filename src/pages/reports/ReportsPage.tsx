@@ -60,7 +60,7 @@ import {
   Plus,
 } from "lucide-react";
 import EmptyStateCard from "@/components/user/EmptyStateCard";
-import mockUserService from "@/services/api/mockUserService";
+import { userService } from "@/services/api/userService";
 
 interface Report {
   id: string;
@@ -95,7 +95,7 @@ const ReportsPage = () => {
   useEffect(() => {
     const loadUsers = async () => {
       try {
-        const all = await mockUserService.getUsers();
+        const all = await userService.getUsers();
         setShareUsers(Array.isArray(all) ? all : []);
       } catch {
         setShareUsers([]);

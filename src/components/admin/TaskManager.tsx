@@ -48,9 +48,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Search, Plus, Edit, Trash2, Check, X, Calendar, Clock } from "lucide-react";
 
-// Importer les services simulés
-import mockTaskService from "@/services/api/mockTaskService";
-import mockUserService from "@/services/api/mockUserService";
+import { taskService } from "@/services/api/taskService";
+import { userService } from "@/services/api/userService";
 import { Task, CreateTaskData, UpdateTaskData } from "@/services/api/taskService";
 import type { User } from "@/services/api/userService";
 
@@ -92,10 +91,10 @@ const TaskManager: React.FC = () => {
     const loadData = async () => {
       try {
         setIsLoading(true);
-        const tasksResult = await mockTaskService.getTasks();
+        const tasksResult = await taskService.getTasks();
         setTasks(tasksResult.tasks);
         
-        const usersResult = await mockUserService.getUsers();
+        const usersResult = await userService.getUsers();
         setUsers(usersResult);
       } catch (error) {
         console.error("Erreur lors du chargement des données:", error);
@@ -162,7 +161,7 @@ const TaskManager: React.FC = () => {
         return;
       }
       
-      const newTask = await mockTaskService.createTask(taskForm);
+      const newTask = await taskService.createTask(taskForm);
       setTasks([newTask, ...tasks]);
       setShowCreateDialog(false);
       
@@ -200,7 +199,7 @@ const TaskManager: React.FC = () => {
         status: currentTask.status // Ajouter le statut mis à jour
       };
       
-      const updatedTask = await mockTaskService.updateTask(currentTask.id, updateData);
+      const updatedTask = await taskService.updateTask(currentTask.id, updateData);
       
       setTasks(tasks.map(task => 
         task.id === updatedTask.id ? updatedTask : task
@@ -227,7 +226,7 @@ const TaskManager: React.FC = () => {
     if (!currentTask) return;
     
     try {
-      await mockTaskService.deleteTask(currentTask.id);
+      await taskService.deleteTask(currentTask.id);
       
       setTasks(tasks.filter(task => task.id !== currentTask.id));
       setShowDeleteDialog(false);

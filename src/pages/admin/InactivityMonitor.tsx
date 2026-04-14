@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import inactivityService from '@/services/api/inactivityService';
-import mockUserService from '@/services/api/mockUserService';
+import { userService } from '@/services/api/userService';
 import { useAuth } from '@/contexts/AuthContext';
 
 const InactivityMonitor = () => {
@@ -86,7 +86,7 @@ const InactivityMonitor = () => {
                         {/* Admin: désactivation directe */}
                         {(['Super Admin','Admin'] as const).includes((user?.role || '') as any) && (
                           <Button size="sm" variant="destructive" onClick={async () => {
-                            try { await mockUserService.updateUserStatus(r.taId, 'inactive'); await scan(); } catch {}
+                            try { await userService.updateUserStatus(r.taId, 'inactive'); await scan(); } catch {}
                           }}>Désactiver</Button>
                         )}
                         {/* Demande pour trace */}

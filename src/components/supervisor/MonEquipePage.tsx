@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import mockUserService from "@/services/api/mockUserService";
+import { userService } from "@/services/api/userService";
 import activityLogService from "@/services/activityLogService";
 
 // Types
@@ -67,7 +67,7 @@ export default function MonEquipePage() {
       try {
         setIsLoading(true);
         const [teleops, logs] = await Promise.all([
-          mockUserService.getUsersByRole('Téléopérateur'),
+          userService.getUsersByRole('Téléopérateur'),
           activityLogService.getAll()
         ]);
 

@@ -22,7 +22,7 @@ import { Plus, Copy, AlertCircle } from "lucide-react";
 import { formatFrenchDate } from "@/utils/dateUtils";
 import UserStatusBadge from "@/components/common/UserStatusBadge";
 import UserRequestDetails from "@/components/common/UserRequestDetails";
-import mockUserRequestService, { UserCreationRequest } from "@/services/api/mockUserRequestService";
+import userRequestService, { UserCreationRequest } from "@/services/api/userRequestService";
 import UserCreationRequestForm from "@/components/supervisor/UserCreationRequestForm";
 
 export default function UserRequestsManager() {
@@ -43,7 +43,7 @@ export default function UserRequestsManager() {
     setIsLoading(true);
     try {
       // Charger uniquement les demandes du superviseur connecté
-      const supervisorRequests = await mockUserRequestService.getRequestsBySupervisor(user?.id || "");
+      const supervisorRequests = await userRequestService.getRequestsBySupervisor(user?.id || "");
       setRequests(supervisorRequests);
     } catch (error) {
       console.error("Erreur lors du chargement des demandes:", error);
