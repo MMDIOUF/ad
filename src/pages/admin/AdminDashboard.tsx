@@ -67,6 +67,25 @@ const AdminDashboard = () => {
     loginsToday: 0,
     loginsLast7Days: 0,
   });
+  const [complianceStats, setComplianceStats] = useState({
+    security: {
+      events24h: 0,
+      failedAttempts24h: 0,
+      duplicateCredentialsBlocked: 0,
+    },
+    traceability: {
+      usersTotal: 0,
+      qrEnrolledUsers: 0,
+      faceEnrolledUsers: 0,
+      enhancedProtectionUsers: 0,
+    },
+    availability: {
+      logins24h: 0,
+      p95SecOpsReactionSeconds: 0,
+      uptimeScore: 0,
+    },
+    generatedAt: "",
+  });
 
   const refreshLiveOverview = async () => {
     try {
@@ -90,6 +109,17 @@ const AdminDashboard = () => {
       });
     } catch (e) {
       console.warn("Impossible de charger les stats live:", e);
+    }
+    try {
+      const compliance = await apiClient<any>("/stats/compliance-summary");
+      setComplianceStats({
+        security: compliance?.security || complianceStats.security,
+        traceability: compliance?.traceability || complianceStats.traceability,
+        availability: compliance?.availability || complianceStats.availability,
+        generatedAt: compliance?.generatedAt || new Date().toISOString(),
+      });
+    } catch (e) {
+      console.warn("Impossible de charger le tableau de conformité:", e);
     }
   };
 
@@ -523,6 +553,39 @@ const AdminDashboard = () => {
               </CardContent>
             </Card>
           </div>
+
+          <Card className="border-primary/20">
+            <CardHeader>
+              <CardTitle>Tableau de conformité DGAP</CardTitle>
+              <CardDescription>Traçabilité, sécurité et disponibilité en temps réel.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="rounded-lg border p-3 bg-background/40">
+                  <p className="text-xs uppercase tracking-wide text-muted-foreground">Traçabilité</p>
+                  <p className="mt-1 text-sm">Comptes: <span className="font-semibold">{complianceStats.traceability.usersTotal}</span></p>
+                  <p className="text-sm">QR enrôlés: <span className="font-semibold">{complianceStats.traceability.qrEnrolledUsers}</span></p>
+                  <p className="text-sm">Face ID enrôlés: <span className="font-semibold">{complianceStats.traceability.faceEnrolledUsers}</span></p>
+                  <p className="text-sm">Protection renforcée: <span className="font-semibold">{complianceStats.traceability.enhancedProtectionUsers}</span></p>
+                </div>
+                <div className="rounded-lg border p-3 bg-background/40">
+                  <p className="text-xs uppercase tracking-wide text-muted-foreground">Sécurité</p>
+                  <p className="mt-1 text-sm">Événements 24h: <span className="font-semibold">{complianceStats.security.events24h}</span></p>
+                  <p className="text-sm">Tentatives échouées 24h: <span className="font-semibold">{complianceStats.security.failedAttempts24h}</span></p>
+                  <p className="text-sm">Doublons bloqués: <span className="font-semibold">{complianceStats.security.duplicateCredentialsBlocked}</span></p>
+                </div>
+                <div className="rounded-lg border p-3 bg-background/40">
+                  <p className="text-xs uppercase tracking-wide text-muted-foreground">Disponibilité</p>
+                  <p className="mt-1 text-sm">Connexions 24h: <span className="font-semibold">{complianceStats.availability.logins24h}</span></p>
+                  <p className="text-sm">Réactivité p95 (sec): <span className="font-semibold">{complianceStats.availability.p95SecOpsReactionSeconds}</span></p>
+                  <p className="text-sm">Score uptime: <span className="font-semibold">{complianceStats.availability.uptimeScore}%</span></p>
+                </div>
+              </div>
+              <p className="mt-3 text-xs text-muted-foreground">
+                Dernière mise à jour: {complianceStats.generatedAt ? formatDateTime(complianceStats.generatedAt) : "—"}
+              </p>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* Onglet Utilisateurs */}
