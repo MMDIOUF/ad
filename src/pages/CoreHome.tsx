@@ -1,48 +1,115 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Calendar, ListChecks, FolderKanban, Home } from "lucide-react";
+import { Calendar, ListChecks, FolderKanban, Home, Clock3, Sparkles, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 
 const items = [
   {
     title: "Accueil",
-    description: "Vue principale de l'application.",
+    description: "Vue principale, repères de la journée et accès rapides.",
     to: "/",
     icon: Home,
+    cta: "Voir mon espace",
   },
   {
     title: "Calendrier",
-    description: "Planification et suivi journalier.",
+    description: "Planification, suivi journalier et visibilité des échéances.",
     to: "/calendar",
     icon: Calendar,
+    cta: "Ouvrir l'agenda",
   },
   {
     title: "Tâches",
-    description: "Gestion et exécution des tâches.",
+    description: "Pilotage opérationnel de vos actions en cours.",
     to: "/tasks",
     icon: ListChecks,
+    cta: "Continuer mes tâches",
   },
   {
     title: "Projets",
-    description: "Projets et documents centralisés.",
+    description: "Projets actifs et documents centralisés.",
     to: "/projects",
     icon: FolderKanban,
+    cta: "Explorer les projets",
   },
 ];
 
 export default function CoreHome() {
+  const { user } = useAuth();
+
+  const displayName =
+    user?.fullName?.trim() ||
+    user?.email?.split("@")[0] ||
+    "collaborateur";
+
+  const now = new Date();
+  const currentHour = now.getHours();
+  const greeting =
+    currentHour < 12 ? "Bonjour" : currentHour < 18 ? "Bon après-midi" : "Bonsoir";
+
+  const firstLoginTime = user?.lastLogin ? new Date(user.lastLogin) : now;
+  const pointageTime = Number.isNaN(firstLoginTime.getTime())
+    ? now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
+    : firstLoginTime.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+
+  const fullDate = now.toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
   return (
-    <div className="mx-auto max-w-screen-xl px-4 py-6">
-      <h1 className="text-2xl font-bold mb-4">Espace Pointage</h1>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div className="mx-auto max-w-screen-2xl px-4 py-4 md:py-6">
+      <Card className="border-primary/20 bg-gradient-to-br from-primary/10 via-background to-background shadow-sm">
+        <CardContent className="p-5 md:p-7">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div className="space-y-3">
+              <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+                <Sparkles className="h-3.5 w-3.5" />
+                Aksil ak jàmm dans votre espace
+              </div>
+              <h1 className="text-2xl font-bold leading-tight text-foreground md:text-3xl">
+                {greeting} {displayName}, bienvenue dans votre espace propre.
+              </h1>
+              <p className="text-sm text-muted-foreground md:text-base">
+                Nous sommes le {fullDate}. Votre journée commence ici: suivez votre rythme,
+                avancez sur vos tâches et gardez le cap sur vos projets.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 lg:min-w-[360px]">
+              <div className="rounded-xl border bg-card px-4 py-3">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Pointage enregistré</p>
+                <p className="mt-1 flex items-center gap-2 text-lg font-semibold text-foreground">
+                  <Clock3 className="h-4 w-4 text-primary" />
+                  {pointageTime}
+                </p>
+              </div>
+              <div className="rounded-xl border bg-card px-4 py-3">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Profil actif</p>
+                <p className="mt-1 text-lg font-semibold text-foreground">{user?.role || "Utilisateur"}</p>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
         {items.map((item) => (
           <Link key={item.title} to={item.to}>
-            <Card className="hover:bg-accent/30 transition-colors">
-              <CardHeader className="flex flex-row items-center gap-3">
-                <item.icon className="h-5 w-5" />
-                <CardTitle className="text-base">{item.title}</CardTitle>
+            <Card className="group h-full border-border/80 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-md">
+              <CardHeader className="flex flex-row items-center justify-between gap-3 pb-2">
+                <div className="flex items-center gap-3">
+                  <div className="rounded-lg bg-primary/10 p-2 text-primary">
+                    <item.icon className="h-5 w-5" />
+                  </div>
+                  <CardTitle className="text-lg">{item.title}</CardTitle>
+                </div>
+                <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" />
               </CardHeader>
-              <CardContent className="text-sm text-muted-foreground">
-                {item.description}
+              <CardContent className="space-y-3 text-sm text-muted-foreground">
+                <p>{item.description}</p>
+                <p className="font-medium text-primary/90">{item.cta}</p>
               </CardContent>
             </Card>
           </Link>
