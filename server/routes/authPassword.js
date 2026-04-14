@@ -84,13 +84,19 @@ export function registerAuthPasswordRoutes(app) {
              OR LOWER(COALESCE(email, '')) = LOWER($1)
           ORDER BY
             CASE
+              WHEN LOWER(CAST(id AS TEXT)) = LOWER($1) THEN 0
+              WHEN LOWER(COALESCE(external_id, '')) = LOWER($1) THEN 1
+              WHEN LOWER(COALESCE(teleop_code, '')) = LOWER($1) THEN 2
+              WHEN LOWER(COALESCE(email, '')) = LOWER($1) THEN 3
+              ELSE 9
+            END,
+            CASE
               WHEN LOWER(role) IN ('super admin','admin') THEN 0
               WHEN LOWER(role) = 'superviseur' THEN 1
               WHEN LOWER(role) IN ('téléopérateur','teleoperateur') THEN 2
               ELSE 3
             END,
             id
-          LIMIT 1
         `,
         [identifier]
       );
@@ -100,6 +106,15 @@ export function registerAuthPasswordRoutes(app) {
         console.log("[authPassword] aucun utilisateur pour", maskIdentifier(identifier));
         await logSecurityEvent(req, "auth.password.login_failed", { reason: "user_not_found", identifier: maskIdentifier(identifier) });
         return res.status(401).json({ message: "Identifiant ou mot de passe invalide" });
+      }
+
+      const uniqueIds = Array.from(new Set(rows.map((r) => String(r.id))));
+      if (uniqueIds.length > 1) {
+        await logSecurityEvent(req, "auth.password.login_failed", { reason: "ambiguous_identifier", identifier: maskIdentifier(identifier), matches: uniqueIds.slice(0, 5) });
+        return res.status(409).json({
+          message: "Identifiant ambigu. Utilisez l'email ou l'ID exact.",
+          matches: uniqueIds.slice(0, 5),
+        });
       }
 
       const user = rows[0];
