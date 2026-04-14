@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import * as faceapi from "@vladmandic/face-api";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { CameraPanel } from "@/components/camera/CameraPanel";
 
 type Step = "idle" | "loading-models" | "camera" | "capturing" | "sending" | "done" | "error";
+type FaceApiModule = typeof import("@vladmandic/face-api");
 
 export function FaceEnroll() {
   const { user } = useAuth();
@@ -14,6 +14,7 @@ export function FaceEnroll() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const modelsLoadedRef = useRef(false);
   const detectingRef = useRef(false);
+  const faceApiRef = useRef<FaceApiModule | null>(null);
 
   useEffect(() => {
     return () => {
@@ -21,10 +22,18 @@ export function FaceEnroll() {
     };
   }, []);
 
+  const getFaceApi = async () => {
+    if (faceApiRef.current) return faceApiRef.current;
+    const module = await import("@vladmandic/face-api");
+    faceApiRef.current = module;
+    return module;
+  };
+
   const loadModels = async () => {
     if (modelsLoadedRef.current) return;
     setStep("loading-models");
     setMessage("Chargement des modèles de vision...");
+    const faceapi = await getFaceApi();
     await faceapi.nets.tinyFaceDetector.loadFromUri("/models");
     await faceapi.nets.faceLandmark68TinyNet.loadFromUri("/models");
     await faceapi.nets.faceRecognitionNet.loadFromUri("/models");
@@ -58,6 +67,7 @@ export function FaceEnroll() {
     if (!video || !detectingRef.current) return;
 
     try {
+      const faceapi = await getFaceApi();
       const detection = await faceapi
         .detectSingleFace(
           video,

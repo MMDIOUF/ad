@@ -7,7 +7,10 @@ import {
   MessageSquare, 
   AlertCircle, 
   CheckCircle, 
-  Circle
+  Circle,
+  Clock3,
+  ShieldCheck,
+  BriefcaseBusiness
 } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -96,6 +99,7 @@ const TasksPage = () => {
     priority: [] as string[],
     category: [] as string[],
   });
+  const [quickStatus, setQuickStatus] = useState<'all' | 'pending' | 'in_progress' | 'completed' | 'cancelled'>('all');
   // Charger les tâches
   useEffect(() => {
     // Charger la liste complète des utilisateurs pour l'assignation
@@ -186,8 +190,17 @@ const TasksPage = () => {
       filters.category.length === 0 || 
       (task.category && filters.category.includes(task.category));
 
-    return matchesSearch && matchesStatus && matchesPriority && matchesCategory;
+    const matchesQuickStatus = quickStatus === 'all' || task.status === quickStatus;
+    return matchesSearch && matchesStatus && matchesPriority && matchesCategory && matchesQuickStatus;
   });
+
+  const stats = useMemo(() => {
+    const total = tasks.length;
+    const pending = tasks.filter(t => t.status === "pending").length;
+    const inProgress = tasks.filter(t => t.status === "in_progress").length;
+    const completed = tasks.filter(t => t.status === "completed").length;
+    return { total, pending, inProgress, completed };
+  }, [tasks]);
 
   // Gérer la création d'une nouvelle tâche
   const handleCreateTask = async () => {
@@ -319,10 +332,39 @@ const TasksPage = () => {
 
   return (
     <div className="container mx-auto p-6">
-      <div className="flex justify-between items-center mb-6 flex-wrap gap-2 min-w-0">
-        <div>
-          <h1 className="text-3xl font-bold">Tâches</h1>
-          <p className="text-muted-foreground">Gérez vos tâches et suivez votre progression</p>
+      <div className="mb-6 rounded-xl border bg-card p-4 md:p-5">
+        <div className="flex justify-between items-start flex-wrap gap-3 min-w-0">
+          <div>
+            <h1 className="text-3xl font-bold">Pilotage des tâches</h1>
+            <p className="text-muted-foreground">Suivi opérationnel des actions, affectations et échéances de service.</p>
+          </div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            DGAP — Suivi des opérations
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Total</p><p className="text-2xl font-semibold">{stats.total}</p></CardContent></Card>
+          <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">A faire</p><p className="text-2xl font-semibold">{stats.pending}</p></CardContent></Card>
+          <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">En cours</p><p className="text-2xl font-semibold">{stats.inProgress}</p></CardContent></Card>
+          <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Terminées</p><p className="text-2xl font-semibold">{stats.completed}</p></CardContent></Card>
+        </div>
+      </div>
+
+      <div className="flex justify-between items-center mb-4 flex-wrap gap-2 min-w-0">
+        <div className="flex gap-2 flex-wrap">
+          <Button variant={quickStatus === 'all' ? 'default' : 'outline'} size="sm" onClick={() => setQuickStatus('all')}>
+            <BriefcaseBusiness className="h-4 w-4 mr-1" /> Toutes
+          </Button>
+          <Button variant={quickStatus === 'pending' ? 'default' : 'outline'} size="sm" onClick={() => setQuickStatus('pending')}>
+            <Clock3 className="h-4 w-4 mr-1" /> A faire
+          </Button>
+          <Button variant={quickStatus === 'in_progress' ? 'default' : 'outline'} size="sm" onClick={() => setQuickStatus('in_progress')}>
+            <Circle className="h-4 w-4 mr-1" /> En cours
+          </Button>
+          <Button variant={quickStatus === 'completed' ? 'default' : 'outline'} size="sm" onClick={() => setQuickStatus('completed')}>
+            <CheckCircle className="h-4 w-4 mr-1" /> Terminées
+          </Button>
         </div>
         <div className="flex gap-2">
           {canCreateTask && (

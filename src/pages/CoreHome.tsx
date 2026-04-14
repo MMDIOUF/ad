@@ -2,7 +2,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar, ListChecks, FolderKanban, Home, Clock3, Sparkles, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { ScalesMark } from "@/components/institutional";
 
 const items = [
   {
@@ -66,19 +65,6 @@ export default function CoreHome() {
         <CardContent className="p-5 md:p-7">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary">
-                  <ScalesMark className="h-4 w-4" />
-                </div>
-                <div className="inline-flex items-center rounded-full border border-primary/25 bg-card px-2.5 py-1.5">
-                  <span className="relative inline-flex overflow-hidden rounded-sm border">
-                    <span className="h-3 w-2.5 bg-[#00853f]" />
-                    <span className="h-3 w-2.5 bg-[#fcd116]" />
-                    <span className="h-3 w-2.5 bg-[#e31b23]" />
-                    <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-[7px] leading-none text-[#00853f]">★</span>
-                  </span>
-                </div>
-              </div>
               <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
                 <Sparkles className="h-3.5 w-3.5" />
                 DGAP — Ministère de la Justice, République du Sénégal

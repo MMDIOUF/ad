@@ -106,6 +106,10 @@ const ProjectCreateWizard = () => {
       if (Array.isArray(s.rpExtraIds)) setRpExtraIds(s.rpExtraIds);
       if (Array.isArray(s.qcIds)) setQcIds(s.qcIds);
       if (Array.isArray(s.spvIds)) setSpvIds(s.spvIds);
+      if (typeof s.legalBasis === 'string') setLegalBasis(s.legalBasis);
+      if (typeof s.missionScope === 'string') setMissionScope(s.missionScope);
+      if (typeof s.operationalAxis === 'string') setOperationalAxis(s.operationalAxis);
+      if (typeof s.detentionContext === 'string') setDetentionContext(s.detentionContext);
     } catch {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -161,6 +165,11 @@ const ProjectCreateWizard = () => {
   const [rpExtraIds, setRpExtraIds] = useState<string[]>([]);
   const [qcIds, setQcIds] = useState<string[]>([]);
   const [spvIds, setSpvIds] = useState<string[]>([]);
+  // Institutional context for DGAP
+  const [legalBasis, setLegalBasis] = useState('');
+  const [missionScope, setMissionScope] = useState('');
+  const [operationalAxis, setOperationalAxis] = useState('execution_peines');
+  const [detentionContext, setDetentionContext] = useState('detention_provisoire');
 
   // Store-backed state (modular step 1)
   const storeQuotas = useProjectCreationStore(s => s.quotas);
@@ -193,11 +202,15 @@ const ProjectCreateWizard = () => {
           rpExtraIds,
           qcIds,
           spvIds,
+          legalBasis,
+          missionScope,
+          operationalAxis,
+          detentionContext,
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       } catch {}
     }, 250);
-  }, [STORAGE_KEY, step, mode, quotas, agenciesText, agenciesSelected, project, columns, mapping, keyColumn, selectedQuotaVar, form, sessionId, rpExtraIds, qcIds, spvIds]);
+  }, [STORAGE_KEY, step, mode, quotas, agenciesText, agenciesSelected, project, columns, mapping, keyColumn, selectedQuotaVar, form, sessionId, rpExtraIds, qcIds, spvIds, legalBasis, missionScope, operationalAxis, detentionContext]);
 
   // Catalogs
   const { data: clients } = useQuery({ queryKey: ['catalog-clients'], queryFn: () => projectService.getClients() });
@@ -235,7 +248,22 @@ const ProjectCreateWizard = () => {
       }
       const qcAll = Array.from(new Set([qcId, ...qcIds].filter(Boolean)));
       const spvAll = Array.from(new Set([supervisorId, ...spvIds].filter(Boolean)));
-      // Rôles flexibles: possibilité de laisser des rôles vides et de compléter plus tard
+      if (!legalBasis.trim()) {
+        toast({ title: 'Base juridique requise', description: 'Précisez le cadre juridique/réglementaire du projet.', variant: 'destructive' });
+        return;
+      }
+      if (!missionScope.trim()) {
+        toast({ title: 'Périmètre opérationnel requis', description: 'Décrivez le périmètre de mise en oeuvre.', variant: 'destructive' });
+        return;
+      }
+      if (!(rpId || supervisorId)) {
+        toast({ title: 'Pilotage requis', description: 'Assignez au moins un Responsable de Projet ou un Superviseur.', variant: 'destructive' });
+        return;
+      }
+      if (!(qcId || qcIds.length > 0)) {
+        toast({ title: 'Contrôle qualité requis', description: 'Assignez au moins un référent Quality Control.', variant: 'destructive' });
+        return;
+      }
       // Use store quotas
       const allowNoQuotas = (() => { try { return import.meta.env.DEV && localStorage.getItem('E2E_ALLOW_NO_QUOTAS') === '1'; } catch { return false; } })();
       if (!allowNoQuotas) {
@@ -273,7 +301,24 @@ const ProjectCreateWizard = () => {
       }
 
       const members = Array.from(new Set([...qcAll, ...spvAll, ...rpExtraIds]));
-      const payload: CreateProjectInput = { ...data, quotasInitial, quotasMeta, agencies, managerId: rpId || undefined, members };
+      const dgapContext = [
+        '[CADRE_DGAP]',
+        `Base juridique: ${legalBasis.trim()}`,
+        `Axe opérationnel: ${operationalAxis}`,
+        `Contexte de détention: ${detentionContext}`,
+        `Périmètre: ${missionScope.trim()}`,
+      ].join('\n');
+      const enrichedDescription = [dgapContext, data.description || ''].filter(Boolean).join('\n\n');
+
+      const payload: CreateProjectInput = {
+        ...data,
+        description: enrichedDescription,
+        quotasInitial,
+        quotasMeta,
+        agencies,
+        managerId: rpId || undefined,
+        members
+      };
       const created = await projectService.createProject(payload);
       setProject(created);
       toast({ title: 'Projet créé', description: `« ${created.name} »` });
@@ -356,11 +401,11 @@ const ProjectCreateWizard = () => {
 
   // Steps metadata for visual stepper
   const stepsMeta = useMemo(() => ([
-    { id: 1, label: 'Métadonnées' },
-    { id: 2, label: 'Upload' },
-    { id: 3, label: 'Mapping' },
-    { id: 4, label: 'Import' },
-    { id: 5, label: 'Terminé' },
+    { id: 1, label: 'Cadrage DGAP' },
+    { id: 2, label: 'Source de données' },
+    { id: 3, label: 'Contrôle de structure' },
+    { id: 4, label: 'Validation & lancement' },
+    { id: 5, label: 'Clôture' },
   ] as const), []);
 
   // Parse file locally for preview
@@ -629,11 +674,25 @@ const ProjectCreateWizard = () => {
     if (step === 3) { onNextMapping(); return; }
   };
   const canContinue = useMemo(() => {
-    if (step === 1) { const v = form.getValues(); return !!(v.name && v.startDate && v.endDate && v.description && storeQuotas.length > 0); }
+    if (step === 1) {
+      const v = form.getValues();
+      const hasPilot = !!(rpId || supervisorId);
+      const hasQc = !!(qcId || qcIds.length > 0);
+      return !!(
+        v.name &&
+        v.startDate &&
+        v.endDate &&
+        legalBasis.trim() &&
+        missionScope.trim() &&
+        storeQuotas.length > 0 &&
+        hasPilot &&
+        hasQc
+      );
+    }
     if (step === 2) return columns.length > 0;
     if (step === 3) return !!keyColumn && mapping.items.length > 0;
     return false;
-  }, [step, form, columns.length, keyColumn, mapping.items.length, rpId, qcId, supervisorId, storeQuotas.length, qcIds.length, spvIds.length]);
+  }, [step, form, columns.length, keyColumn, mapping.items.length, rpId, qcId, supervisorId, storeQuotas.length, qcIds.length, legalBasis, missionScope]);
 
   // Persist on key state changes (lightweight)
   useEffect(() => { scheduleSave(); }, [scheduleSave, step, mode, keyColumn, columns.length, mapping.items.length, quotas.length, agenciesSelected.length, agenciesText, project?.id, selectedQuotaVar]);
@@ -743,6 +802,53 @@ const ProjectCreateWizard = () => {
             </div>
             <p className="text-xs text-muted-foreground -mt-2">Choisissez « Créer et importer » si vous avez un CSV/Excel à mapper maintenant. « Créer sans import » permet d'enregistrer le projet et d'importer plus tard.</p>
             <form className="space-y-4" onSubmit={form.handleSubmit(onSubmitStep1)}>
+              <div className="rounded-lg border bg-muted/30 p-3 space-y-3">
+                <p className="text-sm font-medium">Cadre institutionnel DGAP</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <Label>Base juridique / réglementaire *</Label>
+                    <Input
+                      value={legalBasis}
+                      onChange={(e) => setLegalBasis(e.target.value)}
+                      placeholder="Ex: décision judiciaire, note de service, arrêté..."
+                    />
+                  </div>
+                  <div>
+                    <Label>Axe opérationnel</Label>
+                    <Select value={operationalAxis} onValueChange={setOperationalAxis}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="execution_peines">Exécution des peines privatives de liberté</SelectItem>
+                        <SelectItem value="detention_provisoire">Gestion de la détention provisoire</SelectItem>
+                        <SelectItem value="reinsertion_sociale">Insertion et réinsertion sociale</SelectItem>
+                        <SelectItem value="controle_services">Contrôle des services extérieurs</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <Label>Contexte de détention</Label>
+                    <Select value={detentionContext} onValueChange={setDetentionContext}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="detention_provisoire">Détention provisoire</SelectItem>
+                        <SelectItem value="peine_definitive">Peine définitive</SelectItem>
+                        <SelectItem value="mixte">Mixte</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Périmètre opérationnel *</Label>
+                    <Input
+                      value={missionScope}
+                      onChange={(e) => setMissionScope(e.target.value)}
+                      placeholder="Ex: établissements concernés, direction pilote, durée..."
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div>
                 <Label htmlFor="name">Nom *</Label>
                 <Input id="name" data-testid="pcw-name" {...form.register('name')} />
@@ -1239,9 +1345,9 @@ const ProjectCreateWizard = () => {
       {step === 4 && (
         <motion.div key="step4" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
         <Card>
-          <CardHeader><CardTitle>Import des données</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Validation finale et lancement</CardTitle></CardHeader>
           <CardContent className="space-y-4">
-            <div className="text-sm text-muted-foreground">Lancez l'import. Le statut se mettra à jour automatiquement.</div>
+            <div className="text-sm text-muted-foreground">Contrôlez une dernière fois la structure et lancez l'import opérationnel.</div>
             <p className="text-xs text-muted-foreground -mt-2">États possibles: pending → running → processing → success → completed. Vous pouvez annuler ou réessayer si nécessaire.</p>
             <div className="flex gap-2">
               <Button onClick={startImport} disabled={polling || !!job}>Démarrer l'import</Button>
