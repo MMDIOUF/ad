@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { CameraPanel } from "@/components/camera/CameraPanel";
+import apiClient from "@/services/api/config";
 
 type Step = "idle" | "loading-models" | "camera" | "capturing" | "sending" | "done" | "error";
 type FaceApiModule = typeof import("@vladmandic/face-api");
@@ -95,20 +96,15 @@ export function FaceEnroll() {
     if (!user?.id) return;
     setStep("sending");
     try {
-      const res = await fetch("/api/auth/face/enroll", {
+      const data = await apiClient<{ message?: string }>("/auth/face/enroll", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: {
           descriptor,
           identifier: user.id,
-        }),
+        },
       });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        throw new Error(data?.message || "Erreur lors de l'enregistrement du visage");
-      }
       setStep("done");
-      setMessage("Votre profil facial est maintenant enregistré pour les prochaines connexions.");
+      setMessage(data?.message || "Votre profil facial est maintenant enregistré pour les prochaines connexions.");
     } catch (e: any) {
       setStep("error");
       setError(e?.message || "Erreur lors de l'enregistrement du visage");

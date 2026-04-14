@@ -221,36 +221,46 @@ export function registerAuthBioRoutes(app) {
         return res.status(400).json({ message: "identifier is required to enroll face" });
       }
 
-      const jsonDescriptor = JSON.stringify(parsed);
-
-      const { rows } = await pool.query(
+      const { rows: targetRows } = await pool.query(
         `
-          UPDATE users
-          SET facial_descriptor = $1
-          WHERE LOWER(CAST(id AS TEXT)) = LOWER($2)
-             OR LOWER(COALESCE(email, '')) = LOWER($2)
-             OR LOWER(COALESCE(teleop_code, '')) = LOWER($2)
-             OR LOWER(COALESCE(external_id, '')) = LOWER($2)
-          RETURNING id
+          SELECT id
+          FROM users
+          WHERE LOWER(CAST(id AS TEXT)) = LOWER($1)
+             OR LOWER(COALESCE(email, '')) = LOWER($1)
+             OR LOWER(COALESCE(teleop_code, '')) = LOWER($1)
+             OR LOWER(COALESCE(external_id, '')) = LOWER($1)
         `,
-        [jsonDescriptor, identifier]
+        [identifier]
       );
 
-      if (!rows.length) {
+      if (!targetRows.length) {
         return res.status(404).json({
           message: "No user found for identifier to enroll facial descriptor",
         });
       }
 
-      if (!ADMIN_ROLES.has(authRole) && String(rows[0].id) !== authUserId) {
+      const targetUserId = String(targetRows[0].id);
+
+      if (!ADMIN_ROLES.has(authRole) && targetUserId !== authUserId) {
         return res.status(403).json({
           message: "You can only enroll face data for your own account",
         });
       }
 
+      const jsonDescriptor = JSON.stringify(parsed);
+      await pool.query(
+        `
+          UPDATE users
+          SET facial_descriptor = $1
+          WHERE id = $2
+        `,
+        [jsonDescriptor, targetUserId]
+      );
+
       return res.status(200).json({
-        userId: rows[0].id,
+        userId: Number(targetUserId),
         status: "enrolled",
+        message: "Profil facial enregistré avec succès.",
       });
     } catch (error) {
       res.status(500).json({
