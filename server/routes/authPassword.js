@@ -15,12 +15,12 @@ function mapRoleToPasswordCode(role) {
     return "1";
   }
 
-  if (normalized.includes("superviseur")) {
+  if (normalized.includes("superviseur") || normalized.includes("chef de projet") || normalized.includes("quality control")) {
     return "2";
   }
 
-  if (normalized.includes("téléopérateur") || normalized.includes("teleoperateur")) {
-    return "4";
+  if (normalized.includes("téléopérateur") || normalized.includes("teleoperateur") || normalized === "ta") {
+    return "3";
   }
 
   return "2";

@@ -5,6 +5,53 @@ import { requireAuth, requireRoles } from "../middleware/auth.js";
 
 const ADMIN_ROLES = ["Super Admin", "Admin"];
 
+function stripAccents(s) {
+  try {
+    return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  } catch {
+    return String(s || "");
+  }
+}
+
+function initialsFromFullName(fullName) {
+  const parts = stripAccents(String(fullName || ""))
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!parts.length) return "USER";
+  const first = parts[0];
+  const last = parts.length > 1 ? parts[parts.length - 1] : parts[0];
+  const token = `${first[0] || ""}${last[0] || ""}`.toUpperCase();
+  return token.replace(/[^A-Z]/g, "") || "USER";
+}
+
+function rankCodeForRole(role) {
+  const r = String(role || "").toLowerCase();
+  if (r.includes("super admin") || r === "admin") return "TM";
+  if (r.includes("superviseur") || r.includes("chef de projet") || r.includes("quality control")) return "N1";
+  if (r.includes("téléopérateur") || r.includes("teleoperateur") || r === "ta") return "OP";
+  return "AG";
+}
+
+async function generateUniqueExternalId({ id, fullName, role }) {
+  const rank = rankCodeForRole(role);
+  const initials = initialsFromFullName(fullName);
+  const baseNum = String(id || "").replace(/[^0-9]/g, "");
+  const suffixSeed = baseNum ? baseNum.slice(-3).padStart(3, "0") : String(Math.floor(Math.random() * 1000)).padStart(3, "0");
+  const base = `DGAP-${rank}-${initials}-${suffixSeed}`;
+
+  let candidate = base;
+  for (let i = 0; i < 50; i++) {
+    const { rowCount } = await pool.query(
+      `SELECT 1 FROM users WHERE external_id IS NOT NULL AND LOWER(external_id) = LOWER($1) AND CAST(id AS TEXT) <> CAST($2 AS TEXT) LIMIT 1`,
+      [candidate, String(id)]
+    );
+    if (!rowCount) break;
+    candidate = `${base}-${String(i + 1).padStart(2, "0")}`;
+  }
+  return candidate;
+}
+
 function mapUserRow(r) {
   return {
     id: String(r.id),
@@ -99,22 +146,39 @@ export function registerUsersListRoutes(app) {
 
   router.post("/", requireAuth, requireRoles(ADMIN_ROLES), async (req, res) => {
     try {
-      const { email, password, fullName, role } = req.body || {};
-      if (!email || !password || !fullName || !role) {
-        return res.status(400).json({ message: "email, password, fullName et role sont requis" });
+      const { email, password, fullName, role, teleopCode, externalId } = req.body || {};
+      if (!fullName || !role) {
+        return res.status(400).json({ message: "fullName et role sont requis" });
       }
-      const passwordHash = await bcrypt.hash(String(password), 10);
+      // Mot de passe "code" par niveau: 1=Top Management, 2=N-1, 3=Opérationnel
+      // Si aucun password n'est fourni, on laisse password_hash NULL pour activer la règle côté login.
+      const passwordHash = password ? await bcrypt.hash(String(password), 10) : null;
       const { rows } = await pool.query(
         `
-          INSERT INTO users (email, full_name, role, password_hash, created_at, updated_at)
-          VALUES ($1, $2, $3, $4, NOW(), NOW())
+          INSERT INTO users (email, full_name, role, teleop_code, external_id, password_hash, created_at, updated_at)
+          VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())
           RETURNING id::text AS id, email, full_name AS "fullName", role, created_at AS "createdAt", updated_at AS "updatedAt"
         `,
-        [email, fullName, role, passwordHash]
+        [email || null, fullName, role, teleopCode || null, externalId || null, passwordHash]
       );
-      return res.status(201).json(mapUserRow(rows[0]));
+      const created = rows[0];
+      // Assigner un matricule pro (external_id) si absent
+      try {
+        const id = created?.id;
+        const ext = externalId || null;
+        if (id && !ext) {
+          const newExternalId = await generateUniqueExternalId({ id, fullName, role });
+          await pool.query(`UPDATE users SET external_id = $1, updated_at = NOW() WHERE CAST(id AS TEXT) = $2`, [newExternalId, id]);
+        }
+      } catch {}
+      // Re-lire la ligne complète
+      const reread = await pool.query(
+        `SELECT id::text AS id, email, full_name AS "fullName", role, created_at AS "createdAt", updated_at AS "updatedAt" FROM users WHERE CAST(id AS TEXT) = $1 LIMIT 1`,
+        [created.id]
+      );
+      return res.status(201).json(mapUserRow(reread.rows[0] || created));
     } catch (e) {
-      if (e?.code === "23505") return res.status(409).json({ message: "Email déjà utilisé" });
+      if (e?.code === "23505") return res.status(409).json({ message: "Conflit d'unicité (email/teleop_code/external_id)" });
       return res.status(500).json({ message: e?.message || "user create error" });
     }
   });
