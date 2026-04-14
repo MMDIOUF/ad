@@ -172,24 +172,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   // Fonction utilitaire pour obtenir le chemin du tableau de bord en fonction du rôle
   const getDashboardPath = (role?: UserRole): string => {
-    // Redirection basée sur le rôle de l'utilisateur
-    if (role === 'Super Admin' || role === 'Admin') {
-      // Seuls les admins voient le tableau de bord complet
-      return '/admin/dashboard';
-    } else if (role === 'Superviseur') {
-      // Superviseur
-      return '/supervisor/dashboard';
-    } else if (role === 'Quality Control') {
-      // QC dédié
-      return '/qc/dashboard';
-    } else if (role === 'Téléopérateur') {
-      return '/ta/dashboard';
-    } else if (role === 'Chef de projet') {
-      return '/rp/dashboard';
-    } else {
-      // Autres rôles (Chef de projet, MSU, Field, DP/Scripting) ont un espace utilisateur générique
-      return '/user/dashboard';
-    }
+    // En mode navigation core-only, tous les rôles entrent via la landing active.
+    return '/';
   };
 
   const login = async (credentials: LoginCredentials): Promise<boolean> => {

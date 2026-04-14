@@ -19,15 +19,7 @@ const Login = () => {
   const navigate = useNavigate();
   useEffect(() => {
     if (isAuthenticated && user) {
-      const role = (user.role || '').toLowerCase();
-      const redirectPath =
-        role.includes('admin') || role.includes('super') ? '/admin/dashboard'
-        : role.includes('sup') ? '/supervisor/dashboard'
-        : role.includes('qc')  ? '/qc/dashboard'
-        : role.includes('rp')  ? '/rp/dashboard'
-        : '/ta/dashboard';
-
-      navigate(redirectPath, { replace: true });
+      navigate('/', { replace: true });
     }
   }, [isAuthenticated, user, navigate]);
 

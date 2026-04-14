@@ -96,17 +96,7 @@ export function FaceLogin() {
 
       if (token && user) {
         authenticateFromToken(token, user);
-        const role = (user.role || "").toLowerCase();
-        const path = role.includes("admin")
-          ? "/admin/dashboard"
-          : role.includes("sup")
-          ? "/supervisor/dashboard"
-          : role.includes("qc")
-          ? "/qc/dashboard"
-          : role.includes("teleop") || role.includes("téléop")
-          ? "/ta/dashboard"
-          : "/user/dashboard";
-        navigate(path);
+        navigate("/", { replace: true });
         return;
       }
 
