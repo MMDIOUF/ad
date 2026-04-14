@@ -1,22 +1,14 @@
-import { Toaster } from "@/components/ui/toaster";
 import { useEffect, useState, lazy, Suspense } from "react";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useLocation, Outlet, useNavigate, Link } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation, Outlet, useNavigate, Link } from "react-router-dom";
 import NavigationHandler from "@/components/NavigationHandler";
-import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { UserRole } from "@/types/auth";
 import { Button } from "@/components/ui/button";
-import { LogOut, User as UserIcon, Settings as SettingsIcon, HelpCircle, ChevronDown, UserCheck, BarChart2, MessageSquare, Calendar as CalendarIcon, ListChecks, FileText, FileBarChart2, Users as UsersIcon, UserCog, Lock, Sliders, ExternalLink, Bell, Sun, Moon, UserX, ClipboardCheck, MoreHorizontal, Menu } from "lucide-react";
+import { LogOut, User as UserIcon, Settings as SettingsIcon, HelpCircle, ChevronDown, BarChart2, Calendar as CalendarIcon, ListChecks, FileBarChart2, Sliders, Sun, Moon, MoreHorizontal, Menu } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { toast } from "@/components/ui/use-toast";
-import DashboardWrapper from "@/components/DashboardWrapper";
 import { ROLES } from "@/config/roles";
 import { can, type FeatureKey } from "@/config/permissions";
-import { DbNotification, countUnreadNotifications, listNotificationsForUser, markAllNotificationsRead, markNotificationRead } from "@/services/db/localDb";
-import ErrorBoundary from "@/components/ErrorBoundary";
-import { AnimatePresence, motion } from "framer-motion";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DbNotification, countUnreadNotifications, listNotificationsForUser } from "@/services/db/localDb";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -597,22 +589,16 @@ const AppLayout = () => {
       <div className="flex-1 flex flex-col">
         <NavComp />
         <main id="main-content" className="flex-1 min-w-0 w-full max-w-screen-2xl mx-auto px-3 pb-6 pt-28 sm:px-4 sm:pb-8 md:px-6 md:pt-24">
-          <Suspense fallback={
-            <div className="flex items-center justify-center p-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center p-12">
+                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
+              </div>
+            }
+          >
+            <div key={location.pathname}>
+              <Outlet />
             </div>
-          }>
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={location.pathname}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.18, ease: 'easeOut' }}
-              >
-                <Outlet />
-              </motion.div>
-            </AnimatePresence>
           </Suspense>
         </main>
       </div>
@@ -660,9 +646,43 @@ const ProtectedRoute = ({
   return children;
 };
 
-const queryClient = new QueryClient();
-
 // Rôles importés depuis la configuration
+
+const ChunkWarmup = ({ enabled }: { enabled: boolean }) => {
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    const scheduleIdle = (cb: () => void) => {
+      const idle = (window as any).requestIdleCallback as
+        | ((handler: () => void, options?: { timeout: number }) => number)
+        | undefined;
+      if (idle) return idle(cb, { timeout: 1500 });
+      return window.setTimeout(cb, 350);
+    };
+    const cancelIdle = (id: number) => {
+      const cancel = (window as any).cancelIdleCallback as ((handle: number) => void) | undefined;
+      if (cancel) cancel(id);
+      else window.clearTimeout(id);
+    };
+
+    const id = scheduleIdle(() => {
+      if (cancelled) return;
+      void import("@/pages/Calendar");
+      void import("@/pages/tasks/TasksPage");
+      void import("@/pages/projects/ProjectsPage");
+      void import("@/pages/Profile");
+      void import("@/components/auth/FaceLogin");
+      void import("@/components/auth/QrLogin");
+    });
+
+    return () => {
+      cancelled = true;
+      cancelIdle(id);
+    };
+  }, [enabled]);
+
+  return null;
+};
 
 // Main App Router
 const AppRouter = () => {
@@ -694,6 +714,7 @@ const AppRouter = () => {
         <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-t-2 border-primary" />
       </div>
     }>
+      <ChunkWarmup enabled={isAuthenticated} />
       <Routes>
       {/* Routes publiques */}
       <Route path="/login" element={

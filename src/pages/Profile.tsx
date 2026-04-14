@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, lazy, Suspense } from "react";
 import { Building2, ShieldCheck, Fingerprint, UserRound, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,8 +6,15 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
-import { FaceEnroll } from "@/components/auth/FaceEnroll";
-import { QrEnroll } from "@/components/auth/QrEnroll";
+const FaceEnroll = lazy(async () => {
+  const module = await import("@/components/auth/FaceEnroll");
+  return { default: module.FaceEnroll };
+});
+
+const QrEnroll = lazy(async () => {
+  const module = await import("@/components/auth/QrEnroll");
+  return { default: module.QrEnroll };
+});
 
 const Profile = () => {
   const { user } = useAuth();
@@ -161,7 +168,9 @@ const Profile = () => {
                   Enregistrez un descripteur facial lié à votre compte. Une future étape utilisera la webcam
                   pour vous connecter automatiquement depuis l’écran de connexion.
                 </p>
-                <FaceEnroll />
+                <Suspense fallback={<div className="text-xs text-muted-foreground">Chargement Face ID...</div>}>
+                  <FaceEnroll />
+                </Suspense>
               </div>
               <div className="rounded-lg border bg-background/40 p-4">
                 <Label className="mb-1 block">Badge QR personnel</Label>
@@ -169,7 +178,9 @@ const Profile = () => {
                   Générez un QR unique lié à votre compte, téléchargez-le en image puis utilisez-le avec le
                   scanner de l’écran de connexion.
                 </p>
-                <QrEnroll />
+                <Suspense fallback={<div className="text-xs text-muted-foreground">Chargement module QR...</div>}>
+                  <QrEnroll />
+                </Suspense>
               </div>
             </div>
           </div>

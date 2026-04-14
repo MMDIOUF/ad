@@ -1,12 +1,20 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Lock, User, AlertCircle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
-import { FaceLogin } from '@/components/auth/FaceLogin';
-import { QrLogin } from '@/components/auth/QrLogin';
 import { InstitutionalRibbon, ScalesMark } from '@/components/institutional';
+
+const FaceLogin = lazy(async () => {
+  const module = await import('@/components/auth/FaceLogin');
+  return { default: module.FaceLogin };
+});
+
+const QrLogin = lazy(async () => {
+  const module = await import('@/components/auth/QrLogin');
+  return { default: module.QrLogin };
+});
 
 const Login = () => {
   const [identifier, setIdentifier] = useState('');
@@ -188,7 +196,9 @@ const Login = () => {
 
             <div className="space-y-6">
               <div className="overflow-hidden rounded-2xl border border-border bg-card p-1 shadow-sm">
-                <QrLogin autoStart={false} />
+                <Suspense fallback={<div className="px-4 py-6 text-center text-xs text-muted-foreground">Chargement du scanner QR...</div>}>
+                  <QrLogin autoStart={false} />
+                </Suspense>
               </div>
 
               <div className="flex items-center gap-4 px-2">
@@ -199,7 +209,9 @@ const Login = () => {
                 <div className="h-px flex-1 bg-border" />
               </div>
 
-              <FaceLogin />
+              <Suspense fallback={<div className="rounded-2xl border border-border bg-card px-4 py-6 text-center text-xs text-muted-foreground">Chargement de Face ID...</div>}>
+                <FaceLogin />
+              </Suspense>
             </div>
 
             <div className="border-t border-border pt-6">
