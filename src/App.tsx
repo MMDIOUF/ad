@@ -217,7 +217,7 @@ const NavComp: React.FC = () => {
 
     return (
       <header className="fixed top-0 left-0 right-0 z-40 bg-primary text-primary-foreground shadow-sm bg-gradient-to-b from-primary to-primary/90 backdrop-blur supports-[backdrop-filter]:bg-primary/85">
-        <div className="mx-auto flex max-w-screen-2xl flex-col gap-2 px-3 py-3 sm:px-4">
+        <div className="mx-auto flex w-full max-w-screen-2xl items-center gap-3 px-3 py-2 sm:px-4">
           <div className="flex items-center justify-between gap-3 md:hidden">
             <div className="flex min-w-0 items-center gap-2">
               <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
