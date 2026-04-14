@@ -32,6 +32,11 @@ function maskIdentifier(identifier) {
   return `${s.slice(0, 2)}…${s.slice(-1)}`;
 }
 
+function looksLikeBcryptHash(value) {
+  const s = String(value || "").trim();
+  return s.startsWith("$2a$") || s.startsWith("$2b$") || s.startsWith("$2y$");
+}
+
 async function logSecurityEvent(req, eventType, details = {}, userId = null, actorId = null) {
   try {
     await pool.query(
@@ -109,10 +114,25 @@ export function registerAuthPasswordRoutes(app) {
       let passwordOk = false;
 
       if (hash) {
-        try {
-          passwordOk = await bcrypt.compare(String(password), hash);
-        } catch {
-          passwordOk = false;
+        if (looksLikeBcryptHash(hash)) {
+          try {
+            passwordOk = await bcrypt.compare(String(password), hash);
+          } catch {
+            passwordOk = false;
+          }
+        } else {
+          // Migration douce: si un mot de passe legacy (non-bcrypt) est stocké, on l'accepte 1 fois
+          // puis on le remplace immédiatement par un hash bcrypt.
+          passwordOk = String(password) === hash;
+          if (passwordOk) {
+            try {
+              const newHash = await bcrypt.hash(String(password), 12);
+              await pool.query(`UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2`, [newHash, user.id]);
+              await logSecurityEvent(req, "auth.password.migrated_hash", { from: "legacy_non_bcrypt" }, user.id, user.id);
+            } catch {
+              // si la migration échoue, on garde quand même la connexion (éviter de bloquer)
+            }
+          }
         }
       } else {
         passwordOk = isLegacyOk || isRoleCodeOk;
@@ -206,7 +226,11 @@ export function registerAuthPasswordRoutes(app) {
       const hash = user.password_hash ? String(user.password_hash).trim() : "";
       let currentOk = false;
       if (hash) {
-        currentOk = await bcrypt.compare(String(currentPassword), hash);
+        if (looksLikeBcryptHash(hash)) {
+          currentOk = await bcrypt.compare(String(currentPassword), hash);
+        } else {
+          currentOk = String(currentPassword) === hash;
+        }
       } else {
         const legacyPassword = `Init@${user.id}`;
         currentOk = String(currentPassword) === legacyPassword;

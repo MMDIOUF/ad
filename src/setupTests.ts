@@ -1,7 +1,7 @@
 // Configuration de base pour les tests
-import { expect, afterEach } from 'vitest';
+import { expect, afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
-import matchers from '@testing-library/jest-dom/matchers';
+import * as matchers from '@testing-library/jest-dom/matchers';
 
 // Étend les matchers de Jest avec ceux de Testing Library
 expect.extend(matchers);
