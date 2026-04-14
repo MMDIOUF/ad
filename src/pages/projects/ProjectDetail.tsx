@@ -155,13 +155,10 @@ const ProjectDetail = () => {
           <div><span className="text-muted-foreground">Dates:</span> {data.startDate} {data.endDate ? `→ ${data.endDate}` : ''}</div>
           <div><span className="text-muted-foreground">Confidentialité:</span> {data.isPrivate ? 'Privé' : 'Standard'}</div>
           <div><span className="text-muted-foreground">Agences:</span> {(data.agencies || []).join(', ') || '—'}</div>
-          <div><span className="text-muted-foreground">Variable quotas:</span> {data.quotaVariable || '—'}</div>
-          <div><span className="text-muted-foreground">Manager:</span> {data.managerId || '—'}</div>
-          <div><span className="text-muted-foreground">Membres:</span> {(data.members || []).join(', ') || '—'}</div>
           <div><span className="text-muted-foreground">Créé le:</span> {formatDateTime(data.createdAt)}</div>
           <div><span className="text-muted-foreground">Modifié le:</span> {formatDateTime(data.updatedAt)}</div>
           <div className="text-xs text-muted-foreground pt-2">
-            Astuce: « Agences » est utilisée par les filtres. « Variable quotas » est la variable qui alimente le suivi ci‑dessous.
+            Astuce: utilisez les filtres Agence et Période pour affiner la vue opérationnelle.
           </div>
         </CardContent>
       </Card>
@@ -255,7 +252,9 @@ const ProjectDetail = () => {
               <SelectTrigger><SelectValue placeholder="Tous" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="__all__">Tous</SelectItem>
-                <SelectItem value="quotaVar">{data.quotaVariable || 'Variable quota'}</SelectItem>
+                <SelectItem value="operations">Opérations</SelectItem>
+                <SelectItem value="statistiques">Statistiques</SelectItem>
+                <SelectItem value="coordination">Coordination</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -267,7 +266,7 @@ const ProjectDetail = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle>Suivi quotas</CardTitle>
+          <CardTitle>Suivi opérationnel</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {summary.rows.length === 0 ? (
