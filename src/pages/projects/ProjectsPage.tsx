@@ -31,11 +31,13 @@ const ProjectsPage = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<'all' | string>('all');
 
+  const normalizeStatus = (status: unknown) => String(status || "").trim().toLowerCase();
+
   const projectStats = useMemo(() => {
     const rows = data || [];
     const total = rows.length;
-    const active = rows.filter((p: any) => String(p.status || '').toLowerCase().includes('act')).length;
-    const draft = rows.filter((p: any) => String(p.status || '').toLowerCase().includes('draft')).length;
+    const active = rows.filter((p: any) => ["active", "actif", "en_cours", "en cours"].includes(normalizeStatus(p.status))).length;
+    const draft = rows.filter((p: any) => ["draft", "brouillon"].includes(normalizeStatus(p.status))).length;
     return { total, active, draft };
   }, [data]);
 
@@ -44,13 +46,13 @@ const ProjectsPage = () => {
     return rows.filter((p: any) => {
       const q = searchQuery.trim().toLowerCase();
       const matchSearch = !q || String(p.name || '').toLowerCase().includes(q) || String(p.client || '').toLowerCase().includes(q);
-      const matchStatus = statusFilter === 'all' || String(p.status || '') === statusFilter;
+      const matchStatus = statusFilter === 'all' || normalizeStatus(p.status) === statusFilter;
       return matchSearch && matchStatus;
     });
   }, [data, searchQuery, statusFilter]);
 
   const allStatuses = useMemo(() => {
-    const uniq = new Set((data || []).map((p: any) => String(p.status || '')).filter(Boolean));
+    const uniq = new Set((data || []).map((p: any) => normalizeStatus(p.status)).filter(Boolean));
     return Array.from(uniq);
   }, [data]);
 

@@ -8,6 +8,27 @@ import { requireAuth } from "../middleware/auth.js";
 const env = loadEnv();
 const ADMIN_ROLES = new Set(["Super Admin", "Admin"]);
 
+async function logSecurityEvent(req, eventType, details = {}, userId = null, actorId = null) {
+  try {
+    await pool.query(
+      `
+        INSERT INTO security_events (event_type, user_id, actor_id, ip_address, user_agent, details, created_at)
+        VALUES ($1, $2, $3, $4, $5, $6::jsonb, NOW())
+      `,
+      [
+        eventType,
+        userId ? Number(userId) : null,
+        actorId ? Number(actorId) : null,
+        req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "",
+        req.headers["user-agent"] || "",
+        JSON.stringify(details || {}),
+      ]
+    );
+  } catch {
+    // no-op
+  }
+}
+
 async function generateUniqueQrToken() {
   for (let i = 0; i < 6; i += 1) {
     const candidate = `QRT-${crypto.randomBytes(24).toString("base64url")}`;
@@ -107,6 +128,7 @@ export function registerAuthQrRoutes(app) {
     try {
       const { identifier } = req.body;
       if (!identifier) {
+        await logSecurityEvent(req, "auth.qr.enroll_failed", { reason: "missing_identifier" }, null, req.auth?.userId);
         return res.status(400).json({ message: "L'identifiant est requis pour l'enrôlement" });
       }
 
@@ -128,6 +150,7 @@ export function registerAuthQrRoutes(app) {
       );
 
       if (!userRows.length) {
+        await logSecurityEvent(req, "auth.qr.enroll_failed", { reason: "user_not_found", identifier }, null, authUserId);
         return res.status(404).json({
           message: `Utilisateur "${identifier}" non trouvé pour l'enrôlement QR`,
         });
@@ -135,6 +158,7 @@ export function registerAuthQrRoutes(app) {
 
       const user = userRows[0];
       if (!ADMIN_ROLES.has(authRole) && String(user.id) !== authUserId) {
+        await logSecurityEvent(req, "auth.qr.enroll_forbidden", { targetUserId: Number(user.id) }, user.id, authUserId);
         return res.status(403).json({
           message: "Vous ne pouvez enrôler que votre propre badge QR.",
         });
@@ -153,6 +177,7 @@ export function registerAuthQrRoutes(app) {
         `,
         [qrToken, user.id]
       );
+      await logSecurityEvent(req, "auth.qr.enrolled", { targetUserId: Number(user.id) }, user.id, authUserId);
 
       console.log(`[authQr] Successfully enrolled QR for user ${user.id} with unique token`);
 
@@ -167,6 +192,7 @@ export function registerAuthQrRoutes(app) {
       
       // Gérer l'erreur de contrainte d'unicité (badge déjà utilisé par un autre ID improbable avec cette logique mais sécurité conservée)
       if (error.code === '23505') {
+        await logSecurityEvent(req, "auth.qr.enroll_blocked_duplicate", { reason: "unique_violation" }, null, req.auth?.userId);
         return res.status(409).json({
           message: "Ce badge QR est déjà associé à un autre utilisateur.",
           error: "unique_violation"

@@ -1,5 +1,6 @@
 import express from "express";
 import jwt from "jsonwebtoken";
+import crypto from "crypto";
 import { pool } from "../lib/db/pool.js";
 import { loadEnv } from "../lib/config/env.js";
 import { requireAuth } from "../middleware/auth.js";
@@ -7,6 +8,68 @@ import { requireAuth } from "../middleware/auth.js";
 const env = loadEnv();
 const ADMIN_ROLES = new Set(["Super Admin", "Admin"]);
 const FACE_DUPLICATE_THRESHOLD = 0.45;
+const FACE_ENCRYPTION_PREFIX = "enc:v1:";
+
+function getFaceEncryptionKey() {
+  const raw = String(env.FACE_DESCRIPTOR_KEY || env.JWT_SECRET || "");
+  return crypto.createHash("sha256").update(raw).digest();
+}
+
+function encryptDescriptor(descriptorArray) {
+  const iv = crypto.randomBytes(12);
+  const key = getFaceEncryptionKey();
+  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+  const payload = Buffer.from(JSON.stringify(descriptorArray), "utf8");
+  const encrypted = Buffer.concat([cipher.update(payload), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${FACE_ENCRYPTION_PREFIX}${iv.toString("base64url")}.${tag.toString("base64url")}.${encrypted.toString("base64url")}`;
+}
+
+function decodeStoredDescriptor(storedValue) {
+  if (!storedValue) return null;
+  const raw = String(storedValue);
+  if (!raw.startsWith(FACE_ENCRYPTION_PREFIX)) {
+    return JSON.parse(raw);
+  }
+  const data = raw.slice(FACE_ENCRYPTION_PREFIX.length);
+  const [ivB64, tagB64, payloadB64] = data.split(".");
+  if (!ivB64 || !tagB64 || !payloadB64) {
+    throw new Error("Invalid encrypted descriptor format");
+  }
+  const key = getFaceEncryptionKey();
+  const decipher = crypto.createDecipheriv(
+    "aes-256-gcm",
+    key,
+    Buffer.from(ivB64, "base64url")
+  );
+  decipher.setAuthTag(Buffer.from(tagB64, "base64url"));
+  const decrypted = Buffer.concat([
+    decipher.update(Buffer.from(payloadB64, "base64url")),
+    decipher.final(),
+  ]);
+  return JSON.parse(decrypted.toString("utf8"));
+}
+
+async function logSecurityEvent(req, eventType, details = {}, userId = null, actorId = null) {
+  try {
+    await pool.query(
+      `
+        INSERT INTO security_events (event_type, user_id, actor_id, ip_address, user_agent, details, created_at)
+        VALUES ($1, $2, $3, $4, $5, $6::jsonb, NOW())
+      `,
+      [
+        eventType,
+        userId ? Number(userId) : null,
+        actorId ? Number(actorId) : null,
+        req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "",
+        req.headers["user-agent"] || "",
+        JSON.stringify(details || {}),
+      ]
+    );
+  } catch {
+    // no-op
+  }
+}
 
 function parseDescriptor(input) {
   if (!Array.isArray(input)) {
@@ -41,7 +104,7 @@ async function findBestMatch(descriptor, threshold = 0.6) {
 
   for (const row of rows) {
     try {
-      const stored = JSON.parse(row.facial_descriptor);
+      const stored = decodeStoredDescriptor(row.facial_descriptor);
       const d = euclideanDistance(descriptor, stored);
       if (d < bestDistance) {
         bestDistance = d;
@@ -72,7 +135,7 @@ async function findConflictingFaceOwner(descriptor, excludedUserId) {
 
   for (const row of rows) {
     try {
-      const stored = JSON.parse(row.facial_descriptor);
+      const stored = decodeStoredDescriptor(row.facial_descriptor);
       const d = euclideanDistance(descriptor, stored);
       if (d < conflictingDistance) {
         conflictingDistance = d;
@@ -160,6 +223,7 @@ export function registerAuthBioRoutes(app) {
         });
       }
 
+      await logSecurityEvent(req, "auth.face.login_failed", { reason: "no_match" });
       return res.status(401).json({
         needsIdentifier: true,
         mode: "needs_identifier",
@@ -215,21 +279,29 @@ export function registerAuthBioRoutes(app) {
 
       const conflict = await findConflictingFaceOwner(parsed, targetUserId);
       if (conflict) {
+        await logSecurityEvent(
+          req,
+          "auth.face.enroll_blocked_duplicate",
+          { targetUserId: Number(targetUserId), conflictingUserId: Number(conflict.userId), distance: conflict.distance },
+          targetUserId,
+          authUserId
+        );
         return res.status(409).json({
           message: "Ce visage est deja associe a un autre profil.",
           error: "face_already_assigned",
         });
       }
 
-      const jsonDescriptor = JSON.stringify(parsed);
+      const encryptedDescriptor = encryptDescriptor(parsed);
       await pool.query(
         `
           UPDATE users
           SET facial_descriptor = $1
           WHERE id = $2
         `,
-        [jsonDescriptor, targetUserId]
+        [encryptedDescriptor, targetUserId]
       );
+      await logSecurityEvent(req, "auth.face.enrolled", { targetUserId: Number(targetUserId) }, targetUserId, authUserId);
 
       return res.status(200).json({
         userId: Number(targetUserId),

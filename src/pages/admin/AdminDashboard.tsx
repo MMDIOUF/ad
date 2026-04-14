@@ -26,7 +26,7 @@ import TaskManager from "@/components/admin/TaskManager";
 import { Users, MessageSquare, UserPlus, Trash2, Bell, UserX, Check, X, PlusCircle, Edit, CheckCircle, ClipboardCheck, Download } from "lucide-react";
 import mockUserRequestService, { UserCreationRequest } from "@/services/api/mockUserRequestService";
 import activityLogService from "@/services/activityLogService";
-import mockTaskRequestService, { TaskCreationRequest } from "@/services/api/mockTaskRequestService";
+import taskRequestService, { TaskCreationRequest } from "@/services/api/taskRequestService";
 import { userService } from "@/services/api/userService";
 import { taskService } from "@/services/api/taskService";
 import apiClient from "@/services/api/config";
@@ -105,7 +105,7 @@ const AdminDashboard = () => {
         console.warn('Impossible de charger les demandes:', e);
       }
       try {
-        const treqs = await mockTaskRequestService.getRequests();
+        const treqs = await taskRequestService.getRequests();
         if (mounted) setTaskRequests(treqs);
       } catch (e) {
         console.warn('Impossible de charger les demandes de tâches:', e);
@@ -234,7 +234,7 @@ const AdminDashboard = () => {
   const handleApproveTaskRequest = async (requestId: string) => {
     try {
       // Marquer la demande comme approuvée côté service
-      const approved = await mockTaskRequestService.approveRequest(requestId, user?.id || 'ADMIN');
+      const approved = await taskRequestService.approveRequest(requestId, user?.id || 'ADMIN');
 
       // Créer la vraie tâche à partir de la demande approuvée
       await taskService.createTask({
@@ -247,7 +247,7 @@ const AdminDashboard = () => {
       } as any);
 
       // Recharger la liste des demandes
-      const all = await mockTaskRequestService.getRequests();
+      const all = await taskRequestService.getRequests();
       setTaskRequests(all);
       toast({ title: 'Demande approuvée', description: `La tâche "${approved.title}" a été créée.` });
       await refreshLiveOverview();
@@ -259,8 +259,8 @@ const AdminDashboard = () => {
   // Gérer le rejet d'une demande de création de tâche (Master/Admin)
   const handleRejectTaskRequest = async (requestId: string) => {
     try {
-      await mockTaskRequestService.rejectRequest(requestId, user?.id || 'ADMIN', 'Décision administrateur');
-      const all = await mockTaskRequestService.getRequests();
+      await taskRequestService.rejectRequest(requestId, user?.id || 'ADMIN', 'Décision administrateur');
+      const all = await taskRequestService.getRequests();
       setTaskRequests(all);
       toast({ title: 'Demande rejetée', description: 'La demande de création de tâche a été rejetée.' });
     } catch (e: any) {

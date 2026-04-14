@@ -79,6 +79,7 @@ const authLimiter = rateLimit({
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS teleop_code TEXT').catch(() => {});
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS facial_descriptor TEXT').catch(() => {});
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255)').catch(() => {});
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_enabled BOOLEAN DEFAULT FALSE').catch(() => {});
     await pool.query('ALTER TABLE users ADD CONSTRAINT unique_qr_token UNIQUE (qr_token)').catch(() => {});
     
     // Table connection_logs - Création et Colonnes
@@ -219,6 +220,19 @@ const authLimiter = rateLimit({
         target_agent TEXT,
         task_id INTEGER,
         payload JSONB DEFAULT '{}',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `).catch(() => {});
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS security_events (
+        id SERIAL PRIMARY KEY,
+        event_type TEXT NOT NULL,
+        user_id INTEGER,
+        actor_id INTEGER,
+        ip_address TEXT,
+        user_agent TEXT,
+        details JSONB DEFAULT '{}',
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `).catch(() => {});

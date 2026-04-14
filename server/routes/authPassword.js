@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import { pool } from "../lib/db/pool.js";
 import { loadEnv } from "../lib/config/env.js";
+import { requireAuth } from "../middleware/auth.js";
 
 const env = loadEnv();
 
@@ -31,6 +32,27 @@ function maskIdentifier(identifier) {
   return `${s.slice(0, 2)}…${s.slice(-1)}`;
 }
 
+async function logSecurityEvent(req, eventType, details = {}, userId = null, actorId = null) {
+  try {
+    await pool.query(
+      `
+        INSERT INTO security_events (event_type, user_id, actor_id, ip_address, user_agent, details, created_at)
+        VALUES ($1, $2, $3, $4, $5, $6::jsonb, NOW())
+      `,
+      [
+        eventType,
+        userId ? Number(userId) : null,
+        actorId ? Number(actorId) : null,
+        req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "",
+        req.headers["user-agent"] || "",
+        JSON.stringify(details || {}),
+      ]
+    );
+  } catch {
+    // no-op
+  }
+}
+
 export function registerAuthPasswordRoutes(app) {
   const router = express.Router();
 
@@ -49,7 +71,7 @@ export function registerAuthPasswordRoutes(app) {
 
       const { rows } = await pool.query(
         `
-          SELECT id, email, full_name, role, teleop_code, external_id, qr_token, password_hash
+          SELECT id, email, full_name, role, teleop_code, external_id, qr_token, password_hash, mfa_enabled
           FROM users
           WHERE LOWER(CAST(id AS TEXT)) = LOWER($1)
              OR LOWER(COALESCE(external_id, '')) = LOWER($1)
@@ -71,6 +93,7 @@ export function registerAuthPasswordRoutes(app) {
       if (!rows.length) {
         // eslint-disable-next-line no-console
         console.log("[authPassword] aucun utilisateur pour", maskIdentifier(identifier));
+        await logSecurityEvent(req, "auth.password.login_failed", { reason: "user_not_found", identifier: maskIdentifier(identifier) });
         return res.status(401).json({ message: "Identifiant ou mot de passe invalide" });
       }
 
@@ -104,6 +127,7 @@ export function registerAuthPasswordRoutes(app) {
       });
 
       if (!passwordOk) {
+        await logSecurityEvent(req, "auth.password.login_failed", { reason: "invalid_password", userId: user.id }, user.id);
         return res.status(401).json({ message: "Identifiant ou mot de passe invalide" });
       }
 
@@ -150,6 +174,7 @@ export function registerAuthPasswordRoutes(app) {
           role: user.role,
           teleop_code: user.teleop_code,
           qr_token: user.qr_token,
+          mfaEnabled: !!user.mfa_enabled,
         },
       });
     } catch (error) {
@@ -157,6 +182,58 @@ export function registerAuthPasswordRoutes(app) {
         message: error?.message || "Failed to process password login",
         stack: process.env.NODE_ENV === "development" ? error?.stack : undefined,
       });
+    }
+  });
+
+  router.post("/password/change", requireAuth, async (req, res) => {
+    try {
+      const userId = String(req.auth?.userId || "");
+      const { currentPassword, newPassword } = req.body || {};
+      if (!currentPassword || !newPassword) {
+        return res.status(400).json({ message: "Mot de passe actuel et nouveau mot de passe requis." });
+      }
+      if (String(newPassword).length < 8) {
+        return res.status(400).json({ message: "Le nouveau mot de passe doit contenir au moins 8 caractères." });
+      }
+
+      const { rows } = await pool.query(
+        `SELECT id, password_hash FROM users WHERE id = $1 LIMIT 1`,
+        [userId]
+      );
+      if (!rows.length) return res.status(404).json({ message: "Utilisateur introuvable." });
+
+      const user = rows[0];
+      const hash = user.password_hash ? String(user.password_hash).trim() : "";
+      let currentOk = false;
+      if (hash) {
+        currentOk = await bcrypt.compare(String(currentPassword), hash);
+      } else {
+        const legacyPassword = `Init@${user.id}`;
+        currentOk = String(currentPassword) === legacyPassword;
+      }
+      if (!currentOk) {
+        await logSecurityEvent(req, "auth.password.change_failed", { reason: "wrong_current_password" }, userId, userId);
+        return res.status(401).json({ message: "Mot de passe actuel incorrect." });
+      }
+
+      const newHash = await bcrypt.hash(String(newPassword), 12);
+      await pool.query(`UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2`, [newHash, userId]);
+      await logSecurityEvent(req, "auth.password.changed", {}, userId, userId);
+      return res.json({ success: true, message: "Mot de passe mis à jour avec succès." });
+    } catch (error) {
+      return res.status(500).json({ message: error?.message || "Impossible de modifier le mot de passe." });
+    }
+  });
+
+  router.post("/mfa/toggle", requireAuth, async (req, res) => {
+    try {
+      const userId = String(req.auth?.userId || "");
+      const enabled = Boolean(req.body?.enabled);
+      await pool.query(`UPDATE users SET mfa_enabled = $1, updated_at = NOW() WHERE id = $2`, [enabled, userId]);
+      await logSecurityEvent(req, enabled ? "auth.mfa.enabled" : "auth.mfa.disabled", {}, userId, userId);
+      return res.json({ success: true, mfaEnabled: enabled, message: enabled ? "Protection renforcée activée." : "Protection renforcée désactivée." });
+    } catch (error) {
+      return res.status(500).json({ message: error?.message || "Impossible de modifier la protection renforcée." });
     }
   });
 

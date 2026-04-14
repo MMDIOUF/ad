@@ -318,7 +318,7 @@ const NavComp: React.FC = () => {
                           onClick={() => { setMobileNavOpen(false); navigateReal('/settings'); }}
                         >
                           <SettingsIcon className="mr-2 h-4 w-4" />
-                          Reglages
+                          Réglages
                         </Button>
                       </div>
                       <div className="mt-2 grid gap-2">
@@ -328,7 +328,7 @@ const NavComp: React.FC = () => {
                           onClick={toggleTheme}
                         >
                           {isDark ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
-                          Theme {isDark ? 'clair' : 'sombre'}
+                          Thème {isDark ? 'clair' : 'sombre'}
                         </Button>
                         <Button
                           variant="ghost"
@@ -336,7 +336,7 @@ const NavComp: React.FC = () => {
                           onClick={handleLogout}
                         >
                           <LogOut className="mr-2 h-4 w-4" />
-                          Deconnexion
+                          Déconnexion
                         </Button>
                       </div>
                     </div>
@@ -378,11 +378,11 @@ const NavComp: React.FC = () => {
                     <HelpCircle className="h-4 w-4 mr-2" /> Aide
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={toggleTheme}>
-                    {isDark ? <Sun className="h-4 w-4 mr-2" /> : <Moon className="h-4 w-4 mr-2" />} Theme {isDark ? 'clair' : 'sombre'}
+                    {isDark ? <Sun className="h-4 w-4 mr-2" /> : <Moon className="h-4 w-4 mr-2" />} Thème {isDark ? 'clair' : 'sombre'}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout} className="text-red-600">
-                    <LogOut className="h-4 w-4 mr-2" /> Deconnexion
+                    <LogOut className="h-4 w-4 mr-2" /> Déconnexion
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

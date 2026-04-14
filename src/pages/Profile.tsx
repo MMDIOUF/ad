@@ -1,4 +1,4 @@
-import { useMemo, lazy, Suspense } from "react";
+import { useMemo, lazy, Suspense, useState } from "react";
 import { Building2, ShieldCheck, Fingerprint, UserRound, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,6 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import accountSecurityService from "@/services/api/accountSecurityService";
 const FaceEnroll = lazy(async () => {
   const module = await import("@/components/auth/FaceEnroll");
   return { default: module.FaceEnroll };
@@ -18,7 +20,14 @@ const QrEnroll = lazy(async () => {
 
 const Profile = () => {
   const { user } = useAuth();
+  const { toast } = useToast();
   const isTeleop = user?.role === "Téléopérateur";
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [isMfaEnabled, setIsMfaEnabled] = useState(Boolean((user as any)?.mfaEnabled));
+  const [isSavingMfa, setIsSavingMfa] = useState(false);
 
   const pointageLabel = useMemo(() => {
     const base = user?.lastLogin ? new Date(user.lastLogin) : new Date();
@@ -31,6 +40,50 @@ const Profile = () => {
       minute: "2-digit",
     });
   }, [user?.lastLogin]);
+
+  const handlePasswordChange = async () => {
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      toast({ title: "Champs requis", description: "Renseignez les trois champs mot de passe.", variant: "destructive" });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast({ title: "Confirmation invalide", description: "Les nouveaux mots de passe ne correspondent pas.", variant: "destructive" });
+      return;
+    }
+    if (newPassword.length < 8) {
+      toast({ title: "Mot de passe trop court", description: "Utilisez au moins 8 caractères.", variant: "destructive" });
+      return;
+    }
+    setIsChangingPassword(true);
+    try {
+      const result = await accountSecurityService.changePassword(currentPassword, newPassword);
+      toast({ title: "Sécurité mise à jour", description: result?.message || "Mot de passe mis à jour." });
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (error: any) {
+      toast({ title: "Échec de mise à jour", description: error?.message || "Impossible de modifier le mot de passe.", variant: "destructive" });
+    } finally {
+      setIsChangingPassword(false);
+    }
+  };
+
+  const handleToggleProtection = async () => {
+    setIsSavingMfa(true);
+    try {
+      const next = !isMfaEnabled;
+      const result = await accountSecurityService.toggleEnhancedProtection(next);
+      setIsMfaEnabled(Boolean(result?.mfaEnabled));
+      toast({
+        title: result?.mfaEnabled ? "Protection renforcée activée" : "Protection renforcée désactivée",
+        description: result?.message || "Préférence de sécurité enregistrée.",
+      });
+    } catch (error: any) {
+      toast({ title: "Mise à jour impossible", description: error?.message || "Impossible de modifier la protection renforcée.", variant: "destructive" });
+    } finally {
+      setIsSavingMfa(false);
+    }
+  };
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-4 md:py-5">
@@ -137,11 +190,13 @@ const Profile = () => {
                   Changement de mot de passe
                 </Label>
                 <div className="grid gap-2">
-                  <Input type="password" placeholder="Mot de passe actuel" />
-                  <Input type="password" placeholder="Nouveau mot de passe" />
-                  <Input type="password" placeholder="Confirmer le nouveau mot de passe" />
+                  <Input type="password" placeholder="Mot de passe actuel" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
+                  <Input type="password" placeholder="Nouveau mot de passe" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                  <Input type="password" placeholder="Confirmer le nouveau mot de passe" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
                 </div>
-                <Button className="mt-3 w-full">Mettre à jour le mot de passe</Button>
+                <Button className="mt-3 w-full" onClick={handlePasswordChange} disabled={isChangingPassword}>
+                  {isChangingPassword ? "Mise à jour..." : "Mettre à jour le mot de passe"}
+                </Button>
               </div>
 
               {!isTeleop && (
@@ -154,7 +209,9 @@ const Profile = () => {
                     Activez l&apos;authentification renforcée pour les opérations sensibles
                     (gestion utilisateurs, paramètres critiques, supervision).
                   </p>
-                  <Button variant="outline" className="mt-3 w-full">Activer la protection</Button>
+                  <Button variant="outline" className="mt-3 w-full" onClick={handleToggleProtection} disabled={isSavingMfa}>
+                    {isSavingMfa ? "Mise à jour..." : (isMfaEnabled ? "Désactiver la protection" : "Activer la protection")}
+                  </Button>
                 </div>
               )}
             </div>

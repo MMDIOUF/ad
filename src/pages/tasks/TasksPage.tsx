@@ -36,7 +36,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { taskService } from "@/services/api/taskService";
-import mockTaskRequestService from "@/services/api/mockTaskRequestService";
+import taskRequestService from "@/services/api/taskRequestService";
 import { toast } from "@/components/ui/use-toast";
 import { userService } from "@/services/api/userService";
 
@@ -149,7 +149,7 @@ const TasksPage = () => {
       return;
     }
     try {
-      await mockTaskRequestService.submitRequest({
+      await taskRequestService.submitRequest({
         title: requestForm.title,
         description: requestForm.description,
         priority: requestForm.priority as any,
@@ -345,7 +345,7 @@ const TasksPage = () => {
         </div>
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Total</p><p className="text-2xl font-semibold">{stats.total}</p></CardContent></Card>
-          <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">A faire</p><p className="text-2xl font-semibold">{stats.pending}</p></CardContent></Card>
+          <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">À faire</p><p className="text-2xl font-semibold">{stats.pending}</p></CardContent></Card>
           <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">En cours</p><p className="text-2xl font-semibold">{stats.inProgress}</p></CardContent></Card>
           <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Terminées</p><p className="text-2xl font-semibold">{stats.completed}</p></CardContent></Card>
         </div>
@@ -357,7 +357,7 @@ const TasksPage = () => {
             <BriefcaseBusiness className="h-4 w-4 mr-1" /> Toutes
           </Button>
           <Button variant={quickStatus === 'pending' ? 'default' : 'outline'} size="sm" onClick={() => setQuickStatus('pending')}>
-            <Clock3 className="h-4 w-4 mr-1" /> A faire
+            <Clock3 className="h-4 w-4 mr-1" /> À faire
           </Button>
           <Button variant={quickStatus === 'in_progress' ? 'default' : 'outline'} size="sm" onClick={() => setQuickStatus('in_progress')}>
             <Circle className="h-4 w-4 mr-1" /> En cours
