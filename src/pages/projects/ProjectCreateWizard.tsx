@@ -30,7 +30,7 @@ import type { ColumnMapping, ColumnMappingItem, ColumnType, CreateProjectInput, 
 import { createProjectSchema, columnTypeEnum } from '@/validation/project';
 import QuotaTabs from '@/components/projects/QuotaTabs';
 import DateRangePicker from '@/components/ui/date-range';
-import { useProjectCreationStore, setInfo, setStepValidated, getProjectCreationState, addQuota } from '@/store/projectCreationStore';
+import { useProjectCreationStore, setInfo, setStepValidated, getProjectCreationState } from '@/store/projectCreationStore';
 
 const chunkSizeDefault = 5 * 1024 * 1024; // 5 MB
 
@@ -101,7 +101,6 @@ const ProjectCreateWizard = () => {
       if (Array.isArray(s.columns)) setColumns(s.columns);
       if (s.mapping && Array.isArray(s.mapping.items)) setMapping(s.mapping);
       if (s.keyColumn !== undefined) setKeyColumn(s.keyColumn);
-      if (typeof s.selectedQuotaVar === 'string') setSelectedQuotaVar(s.selectedQuotaVar);
       if (typeof s.sessionId === 'string') setSessionId(s.sessionId);
       if (Array.isArray(s.rpExtraIds)) setRpExtraIds(s.rpExtraIds);
       if (Array.isArray(s.qcIds)) setQcIds(s.qcIds);
@@ -117,7 +116,6 @@ const ProjectCreateWizard = () => {
   // Mapping state
   const [mapping, setMapping] = useState<ColumnMapping>({ items: [] });
   const [keyColumn, setKeyColumn] = useState<string | null>(null);
-  const [selectedQuotaVar, setSelectedQuotaVar] = useState<string>('');
   const [colQuery, setColQuery] = useState<string>('');
 
   const setIdColumn = (col: string) => {
@@ -125,7 +123,6 @@ const ProjectCreateWizard = () => {
     setMapping(prev => ({
       items: prev.items.map(it => ({ ...it, isKey: it.source === col }))
     }));
-    syncQuotaVarDebounced();
   };
 
   const toggleQuotaFor = (col: string) => {
@@ -197,7 +194,6 @@ const ProjectCreateWizard = () => {
           columns,
           mapping,
           keyColumn,
-          selectedQuotaVar,
           sessionId,
           rpExtraIds,
           qcIds,
@@ -210,7 +206,7 @@ const ProjectCreateWizard = () => {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       } catch {}
     }, 250);
-  }, [STORAGE_KEY, step, mode, quotas, agenciesText, agenciesSelected, project, columns, mapping, keyColumn, selectedQuotaVar, form, sessionId, rpExtraIds, qcIds, spvIds, legalBasis, missionScope, operationalAxis, detentionContext]);
+  }, [STORAGE_KEY, step, mode, quotas, agenciesText, agenciesSelected, project, columns, mapping, keyColumn, form, sessionId, rpExtraIds, qcIds, spvIds, legalBasis, missionScope, operationalAxis, detentionContext]);
 
   // Catalogs
   const { data: clients } = useQuery({ queryKey: ['catalog-clients'], queryFn: () => projectService.getClients() });
@@ -260,19 +256,8 @@ const ProjectCreateWizard = () => {
         toast({ title: 'Pilotage requis', description: 'Assignez au moins un Responsable de Projet ou un Superviseur.', variant: 'destructive' });
         return;
       }
-      if (!(qcId || qcIds.length > 0)) {
-        toast({ title: 'Contrôle qualité requis', description: 'Assignez au moins un référent Quality Control.', variant: 'destructive' });
-        return;
-      }
-      // Use store quotas
-      const allowNoQuotas = (() => { try { return import.meta.env.DEV && localStorage.getItem('E2E_ALLOW_NO_QUOTAS') === '1'; } catch { return false; } })();
-      if (!allowNoQuotas) {
-        if (!storeQuotas.length || storeQuotas.every(q => Number(q.value) <= 0 || !String(q.label || '').trim())) {
-          toast({ title: 'Quotas requis', description: 'Ajoutez au moins un quota valide.', variant: 'destructive' });
-          return;
-        }
-      }
-      // Construire les quotas initiaux de façon intuitive (sans JSON)
+      // Les quotas et le QC ne sont plus obligatoires à la création.
+      // Construire les quotas initiaux si fournis.
       let quotasInitial: Record<string, number> | undefined = undefined;
       if (storeQuotas.length) {
         // Validation simple: ignorer les lignes vides; refuser nombres invalides
@@ -313,8 +298,8 @@ const ProjectCreateWizard = () => {
       const payload: CreateProjectInput = {
         ...data,
         description: enrichedDescription,
-        quotasInitial,
-        quotasMeta,
+        quotasInitial: quotasInitial || undefined,
+        quotasMeta: quotasMeta || undefined,
         agencies,
         managerId: rpId || undefined,
         members
@@ -358,24 +343,6 @@ const ProjectCreateWizard = () => {
     } catch (e: any) {
       toast({ title: 'Erreur', description: e?.message || 'Création impossible', variant: 'destructive' });
     }
-  };
-
-  const prefillQuotasFromColumn = (src: string) => {
-    if (!src) return;
-    const counts: Record<string, number> = {};
-    rows.forEach(r => {
-      const v = String(r[src] ?? '').trim();
-      if (!v) return;
-      counts[v] = (counts[v] || 0) + 1;
-    });
-    const items = Object.entries(counts).map(([label, count]) => ({ label, target: count }));
-    if (items.length === 0) {
-      toast({ title: 'Aucune modalité détectée', description: 'La colonne choisie semble vide.', variant: 'destructive' });
-      return;
-    }
-    // Inject into store quotas (default category: 'sexe' or 'zone' unknown, so no category)
-    items.forEach(it => addQuota(it.label, Number(it.target), 'custom'));
-    toast({ title: 'Quotas proposés', description: `${items.length} modalités ajoutées à partir du fichier.` });
   };
 
   // Détection automatique des colonnes clés et variables de quotas
@@ -677,44 +644,23 @@ const ProjectCreateWizard = () => {
     if (step === 1) {
       const v = form.getValues();
       const hasPilot = !!(rpId || supervisorId);
-      const hasQc = !!(qcId || qcIds.length > 0);
       return !!(
         v.name &&
         v.startDate &&
         v.endDate &&
         legalBasis.trim() &&
         missionScope.trim() &&
-        storeQuotas.length > 0 &&
-        hasPilot &&
-        hasQc
+        hasPilot
       );
     }
     if (step === 2) return columns.length > 0;
     if (step === 3) return !!keyColumn && mapping.items.length > 0;
     return false;
-  }, [step, form, columns.length, keyColumn, mapping.items.length, rpId, qcId, supervisorId, storeQuotas.length, qcIds.length, legalBasis, missionScope]);
+  }, [step, form, columns.length, keyColumn, mapping.items.length, rpId, supervisorId, legalBasis, missionScope]);
 
   // Persist on key state changes (lightweight)
-  useEffect(() => { scheduleSave(); }, [scheduleSave, step, mode, keyColumn, columns.length, mapping.items.length, quotas.length, agenciesSelected.length, agenciesText, project?.id, selectedQuotaVar]);
+  useEffect(() => { scheduleSave(); }, [scheduleSave, step, mode, keyColumn, columns.length, mapping.items.length, quotas.length, agenciesSelected.length, agenciesText, project?.id]);
   useEffect(() => { const sub = form.watch(() => scheduleSave()); return () => sub.unsubscribe(); }, [form, scheduleSave]);
-
-  // Debounced backend sync of selected quota variable
-  const selectedQuotaVarName = useMemo(() => {
-    const it = mapping.items.find(i => i.isQuotaVar);
-    return it ? (it.target || it.source) : '';
-  }, [mapping.items]);
-  const quotaSyncTimer = useRef<any>(null);
-  useEffect(() => {
-    if (!project?.id) return;
-    if (quotaSyncTimer.current) clearTimeout(quotaSyncTimer.current);
-    quotaSyncTimer.current = setTimeout(async () => {
-      try {
-        const quotaVariable = selectedQuotaVarName || undefined;
-        await projectService.updateProject(project.id, { quotaVariable });
-      } catch {}
-    }, 350);
-    return () => { if (quotaSyncTimer.current) clearTimeout(quotaSyncTimer.current); };
-  }, [project?.id, selectedQuotaVarName]);
 
   // Debounced backend sync of quotasInitial/quotasMeta when quotas change
   const quotasSyncTimer = useRef<any>(null);
@@ -742,6 +688,12 @@ const ProjectCreateWizard = () => {
 
   return (
     <div className="space-y-6">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.25, ease: "easeOut" }}
+        className="rounded-xl border bg-gradient-to-r from-primary/10 via-background to-primary/5 p-4"
+      >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Button variant="ghost" onClick={() => { if (window.history.length > 1) navigate(-1); else navigate('/projects'); }}>
@@ -762,6 +714,10 @@ const ProjectCreateWizard = () => {
           )}
         </div>
       </div>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Parcours guidé DGAP: cadrage institutionnel, structuration des données, validation et mise en production.
+      </p>
+      </motion.div>
 
       {/* Stepper */}
       <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto pb-1">
@@ -1316,23 +1272,6 @@ const ProjectCreateWizard = () => {
               <div>• <span className="font-medium">Variable quota</span>: servira au suivi des quotas (ex: Sexe, Région).</div>
               <div>• <span className="font-medium">Ignorer</span>: exclut cette colonne du traitement.</div>
             </div>
-            {mapping.items.some(it => it.isQuotaVar) && rows.length > 0 && (
-              <div className="rounded-lg border p-3 space-y-2">
-                <div className="flex items-center gap-2">
-                  <Label>Préparer les quotas initiaux à partir d'une variable</Label>
-                  <Select value={selectedQuotaVar} onValueChange={(v) => setSelectedQuotaVar(v)}>
-                    <SelectTrigger className="w-64"><SelectValue placeholder="Choisir une variable" /></SelectTrigger>
-                    <SelectContent>
-                      {mapping.items.filter(it => it.isQuotaVar).map(it => (
-                        <SelectItem key={it.source} value={it.source}>{it.target || it.source}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Button type="button" size="sm" onClick={() => prefillQuotasFromColumn(selectedQuotaVar)} disabled={!selectedQuotaVar}>Remplir</Button>
-                </div>
-                <p className="text-xs text-muted-foreground">Nous remplirons la liste des quotas (étape 1) avec les modalités observées dans cette variable.</p>
-              </div>
-            )}
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setStep(2)}>Retour</Button>
               <Button onClick={onNextMapping}>Continuer</Button>
@@ -1386,7 +1325,7 @@ const ProjectCreateWizard = () => {
             <div className="flex gap-2">
               <Button onClick={() => navigate(`/projects/${project?.id}`)}>Aller au projet</Button>
               <Button variant="outline" onClick={() => {
-                // Générer un pseudo rapport JSON à télécharger (mock)
+                // Générer un rapport JSON à télécharger
                 const blob = new Blob([JSON.stringify({ project, mapping, rowsCount: rows.length }, null, 2)], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
@@ -1404,14 +1343,3 @@ const ProjectCreateWizard = () => {
 };
 
 export default ProjectCreateWizard;
-
-// Debounced sync of project quota variable
-let _syncTimer: any = null;
-function syncQuotaVarDebounced() {
-  if (_syncTimer) clearTimeout(_syncTimer);
-  _syncTimer = setTimeout(async () => {
-    try {
-      // This function is replaced at runtime in component scope if project exists; placeholder to avoid TS error.
-    } catch {}
-  }, 350);
-}

@@ -24,7 +24,7 @@ import TaskManager from "@/components/admin/TaskManager";
 
 // Icons
 import { Users, MessageSquare, UserPlus, Trash2, Bell, UserX, Check, X, PlusCircle, Edit, CheckCircle, ClipboardCheck, Download } from "lucide-react";
-import mockUserRequestService, { UserCreationRequest } from "@/services/api/mockUserRequestService";
+import userRequestService, { UserCreationRequest } from "@/services/api/userRequestService";
 import activityLogService from "@/services/activityLogService";
 import taskRequestService, { TaskCreationRequest } from "@/services/api/taskRequestService";
 import { userService } from "@/services/api/userService";
@@ -129,7 +129,7 @@ const AdminDashboard = () => {
     const load = async () => {
       await refreshLiveOverview();
       try {
-        const reqs = await mockUserRequestService.getRequests();
+        const reqs = await userRequestService.getRequests();
         if (mounted) setUserRequests(reqs);
       } catch (e) {
         console.warn('Impossible de charger les demandes:', e);
@@ -215,7 +215,7 @@ const AdminDashboard = () => {
   // Gérer l'approbation d'une demande d'utilisateur
   const handleApproveUserRequest = async (requestId: string) => {
     try {
-      const approved = await mockUserRequestService.approveRequest(requestId, user?.id || 'ADMIN');
+      const approved = await userRequestService.approveRequest(requestId, user?.id || 'ADMIN');
       // Créer réellement l'utilisateur dans le système (ID unique auto-généré pour Téléopérateur)
       try {
         const created = await userService.createUser({
@@ -239,7 +239,7 @@ const AdminDashboard = () => {
         console.warn('Création utilisateur (mock) échouée:', e);
       }
       // Mettre à jour la liste
-      const all = await mockUserRequestService.getRequests();
+      const all = await userRequestService.getRequests();
       setUserRequests(all);
       toast({ title: "Demande approuvée", description: `L'utilisateur ${approved.firstName} ${approved.lastName} a été créé.` });
       await refreshLiveOverview();
@@ -251,8 +251,8 @@ const AdminDashboard = () => {
   // Gérer le rejet d'une demande d'utilisateur
   const handleRejectUserRequest = async (requestId: string) => {
     try {
-      await mockUserRequestService.rejectRequest(requestId, user?.id || 'ADMIN', 'Décision administrateur');
-      const all = await mockUserRequestService.getRequests();
+      await userRequestService.rejectRequest(requestId, user?.id || 'ADMIN', 'Décision administrateur');
+      const all = await userRequestService.getRequests();
       setUserRequests(all);
       toast({ title: "Demande rejetée", description: "La demande a été rejetée." });
     } catch (e: any) {

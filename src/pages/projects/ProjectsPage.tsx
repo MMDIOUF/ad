@@ -10,6 +10,7 @@ import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@
 import { useAuth } from '@/contexts/AuthContext';
 import { ROLES } from '@/config/roles';
 import { FolderKanban, Search, ShieldCheck } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 const ProjectsPage = () => {
   const navigate = useNavigate();
@@ -58,7 +59,12 @@ const ProjectsPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border bg-card p-4 md:p-5">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: "easeOut" }}
+        className="rounded-xl border bg-card p-4 md:p-5"
+      >
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
             <h1 className="text-2xl font-bold">Pilotage des projets</h1>
@@ -74,7 +80,7 @@ const ProjectsPage = () => {
           <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Actifs</p><p className="text-2xl font-semibold">{projectStats.active}</p></CardContent></Card>
           <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Brouillons</p><p className="text-2xl font-semibold">{projectStats.draft}</p></CardContent></Card>
         </div>
-      </div>
+      </motion.div>
 
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="relative min-w-[260px] flex-1">
@@ -115,8 +121,12 @@ const ProjectsPage = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredProjects.map((p) => (
-                  <TableRow key={p.id}>
+                {filteredProjects.map((p, idx) => (
+                  <TableRow
+                    key={p.id}
+                    className="transition-colors hover:bg-primary/5"
+                    style={{ animationDelay: `${Math.min(idx * 40, 240)}ms` }}
+                  >
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2">
                         <FolderKanban className="h-4 w-4 text-primary" />
