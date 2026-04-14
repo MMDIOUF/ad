@@ -81,13 +81,11 @@ export function registerAuthPasswordRoutes(app) {
           WHERE LOWER(CAST(id AS TEXT)) = LOWER($1)
              OR LOWER(COALESCE(external_id, '')) = LOWER($1)
              OR LOWER(COALESCE(teleop_code, '')) = LOWER($1)
-             OR LOWER(COALESCE(email, '')) = LOWER($1)
           ORDER BY
             CASE
               WHEN LOWER(CAST(id AS TEXT)) = LOWER($1) THEN 0
               WHEN LOWER(COALESCE(external_id, '')) = LOWER($1) THEN 1
               WHEN LOWER(COALESCE(teleop_code, '')) = LOWER($1) THEN 2
-              WHEN LOWER(COALESCE(email, '')) = LOWER($1) THEN 3
               ELSE 9
             END,
             CASE
@@ -112,7 +110,7 @@ export function registerAuthPasswordRoutes(app) {
       if (uniqueIds.length > 1) {
         await logSecurityEvent(req, "auth.password.login_failed", { reason: "ambiguous_identifier", identifier: maskIdentifier(identifier), matches: uniqueIds.slice(0, 5) });
         return res.status(409).json({
-          message: "Identifiant ambigu. Utilisez l'email ou l'ID exact.",
+          message: "Identifiant ambigu. Utilisez l'ID exact.",
           matches: uniqueIds.slice(0, 5),
         });
       }
