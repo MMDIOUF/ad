@@ -237,6 +237,46 @@ const authLimiter = rateLimit({
       )
     `).catch(() => {});
 
+    // Table projects (missions DGAP)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS projects (
+        id SERIAL PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT,
+        client TEXT,
+        start_date DATE,
+        end_date DATE,
+        status TEXT NOT NULL DEFAULT 'active',
+        project_type TEXT DEFAULT 'CATI',
+        approved BOOLEAN NOT NULL DEFAULT FALSE,
+        created_by TEXT,
+        is_private BOOLEAN DEFAULT FALSE,
+        manager_id TEXT,
+        members TEXT[] DEFAULT ARRAY[]::TEXT[],
+        assigned_tas TEXT[] DEFAULT ARRAY[]::TEXT[],
+        agencies TEXT[] DEFAULT ARRAY[]::TEXT[],
+        quotas_initial JSONB,
+        quotas_actuals JSONB,
+        quotas_meta JSONB,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `).catch(() => {});
+
+    // Mission-centric fields (added progressively)
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS reference_code TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS mission_type TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS priority TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS drap TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS establishment TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS submitted_at TIMESTAMPTZ').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS validated_at TIMESTAMPTZ').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS closed_at TIMESTAMPTZ').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS legal_basis TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS mission_scope TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS operational_axis TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS detention_context TEXT').catch(() => {});
+
     console.log('[db] Schéma synchronisé avec succès.');
   } catch (error) {
     console.error('[db] Erreur lors de la synchronisation du schéma:', error);
