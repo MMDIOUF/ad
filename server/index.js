@@ -37,11 +37,15 @@ const PgSession = pgSession(session);
 
 function isCorsOriginAllowed(origin) {
   if (!origin) return true;
-  const allowed = String(env.CORS_ORIGIN || "")
+  const configured = String(env.CORS_ORIGIN || "")
     .split(",")
     .map((o) => o.trim())
     .filter(Boolean);
-  return allowed.includes(origin);
+  const devDefaults = env.NODE_ENV !== "production"
+    ? ["http://localhost:3000", "https://localhost:3000", "http://127.0.0.1:3000", "https://127.0.0.1:3000"]
+    : [];
+  const allowed = new Set([...configured, ...devDefaults]);
+  return allowed.has(origin);
 }
 
 const authLimiter = rateLimit({
