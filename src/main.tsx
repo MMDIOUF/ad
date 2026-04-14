@@ -6,15 +6,9 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/toaster'
 import { Toaster as Sonner } from '@/components/ui/sonner'
 import { AuthProvider } from '@/contexts/AuthContext'
-import { initMocks } from './mocks';
 import App from "./App.tsx";
 import "./index.css";
 import { Analytics } from "@vercel/analytics/react";
-
-// Initialiser les mocks uniquement si activés via VITE_USE_MOCK
-if (import.meta.env.DEV && import.meta.env.VITE_USE_MOCK === 'true') {
-  await initMocks().catch(console.error);
-}
 
 const queryClient = new QueryClient({
   defaultOptions: {

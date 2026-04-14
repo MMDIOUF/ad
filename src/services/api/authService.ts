@@ -1,5 +1,4 @@
 import apiClient from './config';
-import { mockAuthService } from './mockAuthService';
 import activityLogService from '@/services/activityLogService';
 
 // Déterminer si nous sommes en environnement de développement
@@ -23,26 +22,14 @@ export interface AuthResponse {
   };
 }
 
-const USE_MOCK =
-  import.meta.env.DEV && import.meta.env.VITE_USE_MOCK === 'true';
-
 export const authService = {
   async login(credentials: LoginCredentials): Promise<AuthResponse> {
     try {
-      // Choix entre mocks et backend réel
-      let response;
-
-      if (USE_MOCK) {
-        // Service d'authentification simulé (MSW / dev)
-        response = await mockAuthService.login(credentials);
-      } else {
-        // API réelle (backend Node/Express + PostgreSQL)
-        response = await apiClient<AuthResponse>('/auth/login', {
-          method: 'POST',
-          body: credentials,
-          includeAuth: false,
-        });
-      }
+      const response = await apiClient<AuthResponse>('/auth/login', {
+        method: 'POST',
+        body: credentials,
+        includeAuth: false,
+      });
 
       // Stocker les informations de l'utilisateur dans le localStorage ou sessionStorage
       if (credentials.rememberMe) {

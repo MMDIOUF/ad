@@ -32,10 +32,10 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import mockTaskService from "@/services/api/mockTaskService";
+import { taskService } from "@/services/api/taskService";
 import mockTaskRequestService from "@/services/api/mockTaskRequestService";
 import { toast } from "@/components/ui/use-toast";
-import mockUserService from "@/services/api/mockUserService";
+import { userService } from "@/services/api/userService";
 
 // Interface pour les tâches
 interface Task {
@@ -101,7 +101,11 @@ const TasksPage = () => {
     // Charger la liste complète des utilisateurs pour l'assignation
     const loadUsers = async () => {
       try {
-        const users = await mockUserService.getUsers();
+        if (!canAssignTask) {
+          setAllUsers([]);
+          return;
+        }
+        const users = await userService.getUsers();
         setAllUsers(users as any);
       } catch (e) {
         setAllUsers([]);
@@ -112,8 +116,7 @@ const TasksPage = () => {
     const fetchTasks = async () => {
       setIsLoading(true);
       try {
-        // Dans un environnement réel, vous utiliseriez l'ID de l'utilisateur connecté
-        const response = await mockTaskService.getTasks();
+        const response = await taskService.getTasks();
         const mapped = (response.tasks as any[]).map((t: any) => ({
           project: t.project ?? "",
           category: t.category,
@@ -198,7 +201,7 @@ const TasksPage = () => {
     }
 
     try {
-      const createdTask = await mockTaskService.createTask({
+      const createdTask = await taskService.createTask({
         ...newTask,
         priority: newTask.priority as any,
         assignedTo: newTask.assignedTo || undefined,
@@ -247,9 +250,9 @@ const TasksPage = () => {
   // Gérer la mise à jour du statut d'une tâche
   const handleStatusChange = async (taskId: string, newStatus: 'pending' | 'in_progress' | 'completed' | 'cancelled') => {
     try {
-      await mockTaskService.updateTask(taskId, { status: newStatus } as any);
-      setTasks(tasks.map(task => 
-        task.id === taskId ? { ...task, status: newStatus } : task
+      const updatedTask = await taskService.updateTaskStatus(taskId, newStatus);
+      setTasks(tasks.map(task =>
+        task.id === taskId ? { ...task, status: (updatedTask as any).status || newStatus } : task
       ));
       toast({
         title: "Statut mis à jour",
@@ -767,7 +770,7 @@ const TasksPage = () => {
                         variant="secondary"
                         onClick={async () => {
                           try {
-                            const updated = await mockTaskService.assignTask(selectedTask.id, assignUserId.trim());
+                            const updated = await taskService.assignTask(selectedTask.id, assignUserId.trim());
                             setTasks(prev => prev.map(t => t.id === updated.id ? { ...t, assignedTo: updated.assignedTo } as any : t));
                             toast({ title: 'Tâche assignée', description: `La tâche a été assignée à ${assignUserId}.` });
                             setAssignUserId("");

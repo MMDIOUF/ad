@@ -1,6 +1,11 @@
 import express from "express";
 import jwt from "jsonwebtoken";
 import { pool } from "../lib/db/pool.js";
+import { loadEnv } from "../lib/config/env.js";
+import { requireAuth } from "../middleware/auth.js";
+
+const env = loadEnv();
+const ADMIN_ROLES = new Set(["Super Admin", "Admin"]);
 
 function parseDescriptor(input) {
   if (!Array.isArray(input)) {
@@ -75,7 +80,7 @@ export function registerAuthBioRoutes(app) {
           return res.status(404).json({ message: "Matched user not found" });
         }
 
-        const secret = process.env.JWT_SECRET || "dev-secret-change-me";
+        const secret = env.JWT_SECRET;
         const token = jwt.sign(
           {
             userId: existingUser.id,
@@ -151,7 +156,7 @@ export function registerAuthBioRoutes(app) {
       }
 
       const user = rows[0];
-      const secret = process.env.JWT_SECRET || "dev-secret-change-me";
+      const secret = env.JWT_SECRET;
       const token = jwt.sign(
         {
           userId: user.id,
@@ -204,10 +209,13 @@ export function registerAuthBioRoutes(app) {
   });
 
   // Enrôlement explicite du visage pour un utilisateur connu (profil / sécurité)
-  router.post("/face/enroll", async (req, res) => {
+  router.post("/face/enroll", requireAuth, async (req, res) => {
     try {
       const { descriptor, identifier } = req.body || {};
       const parsed = parseDescriptor(descriptor);
+
+      const authUserId = String(req.auth?.userId || "");
+      const authRole = String(req.auth?.role || "");
 
       if (!identifier) {
         return res.status(400).json({ message: "identifier is required to enroll face" });
@@ -231,6 +239,12 @@ export function registerAuthBioRoutes(app) {
       if (!rows.length) {
         return res.status(404).json({
           message: "No user found for identifier to enroll facial descriptor",
+        });
+      }
+
+      if (!ADMIN_ROLES.has(authRole) && String(rows[0].id) !== authUserId) {
+        return res.status(403).json({
+          message: "You can only enroll face data for your own account",
         });
       }
 

@@ -2,6 +2,9 @@ import express from "express";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import { pool } from "../lib/db/pool.js";
+import { loadEnv } from "../lib/config/env.js";
+
+const env = loadEnv();
 
 function mapRoleToPasswordCode(role) {
   if (!role) return "2";
@@ -104,7 +107,7 @@ export function registerAuthPasswordRoutes(app) {
         return res.status(401).json({ message: "Identifiant ou mot de passe invalide" });
       }
 
-      const secret = process.env.JWT_SECRET || "dev-secret-change-me";
+      const secret = env.JWT_SECRET;
       const token = jwt.sign(
         {
           userId: user.id,
@@ -113,7 +116,7 @@ export function registerAuthPasswordRoutes(app) {
         },
         secret,
         {
-          expiresIn: process.env.ACCESS_TOKEN_TTL || "8h",
+          expiresIn: env.ACCESS_TOKEN_TTL,
         }
       );
 

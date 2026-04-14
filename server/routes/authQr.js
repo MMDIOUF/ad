@@ -1,6 +1,11 @@
 import express from "express";
 import jwt from "jsonwebtoken";
 import { pool } from "../lib/db/pool.js";
+import { loadEnv } from "../lib/config/env.js";
+import { requireAuth } from "../middleware/auth.js";
+
+const env = loadEnv();
+const ADMIN_ROLES = new Set(["Super Admin", "Admin"]);
 
 export function registerAuthQrRoutes(app) {
   const router = express.Router();
@@ -27,7 +32,7 @@ export function registerAuthQrRoutes(app) {
 
       if (rows.length) {
         const user = rows[0];
-        const secret = process.env.JWT_SECRET || "dev-secret-change-me";
+        const secret = env.JWT_SECRET;
         const tokenJwt = jwt.sign(
           { userId: user.id, role: user.role, email: user.email },
           secret,
@@ -85,12 +90,15 @@ export function registerAuthQrRoutes(app) {
 
   // Enrôlement explicite d'un QR (Profil -> Sauvegarde en BD)
   // Plus robuste : accepte ID, Email, Teleop Code ou External ID
-  router.post("/qr/enroll", async (req, res) => {
+  router.post("/qr/enroll", requireAuth, async (req, res) => {
     try {
       const { identifier } = req.body;
       if (!identifier) {
         return res.status(400).json({ message: "L'identifiant est requis pour l'enrôlement" });
       }
+
+      const authUserId = String(req.auth?.userId || "");
+      const authRole = String(req.auth?.role || "");
 
       // 1. Trouver l'utilisateur pour récupérer ses infos réelles
       const { rows: userRows } = await pool.query(
@@ -113,6 +121,11 @@ export function registerAuthQrRoutes(app) {
       }
 
       const user = userRows[0];
+      if (!ADMIN_ROLES.has(authRole) && String(user.id) !== authUserId) {
+        return res.status(403).json({
+          message: "Vous ne pouvez enrôler que votre propre badge QR.",
+        });
+      }
       
       // 2. Générer un jeton QR TOUJOURS unique basé sur l'ID de l'utilisateur
       const qrToken = `${user.id}|${user.full_name || 'User'}|${user.role || 'TA'}|QR`;

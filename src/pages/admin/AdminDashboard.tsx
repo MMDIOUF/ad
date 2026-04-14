@@ -27,9 +27,9 @@ import { Users, MessageSquare, UserPlus, Trash2, Bell, UserX, Check, X, PlusCirc
 import mockUserRequestService, { UserCreationRequest } from "@/services/api/mockUserRequestService";
 import activityLogService from "@/services/activityLogService";
 import mockTaskRequestService, { TaskCreationRequest } from "@/services/api/mockTaskRequestService";
-import mockTaskService from "@/services/api/mockTaskService";
 import { userService } from "@/services/api/userService";
-import mockUserService from "@/services/api/mockUserService";
+import { taskService } from "@/services/api/taskService";
+import apiClient from "@/services/api/config";
 import ProjectKPIs from "@/components/projects/ProjectKPIs";
 import TAPerformanceBoard from "@/components/admin/TAPerformanceBoard";
 
@@ -61,11 +61,43 @@ const AdminDashboard = () => {
   const [userRequests, setUserRequests] = useState<UserCreationRequest[]>([]);
   const [logs, setLogs] = useState<any[]>([]);
   const [taskRequests, setTaskRequests] = useState<TaskCreationRequest[]>([]);
+  const [liveStats, setLiveStats] = useState({
+    usersTotal: 0,
+    taCount: 0,
+    loginsToday: 0,
+    loginsLast7Days: 0,
+  });
+
+  const refreshLiveOverview = async () => {
+    try {
+      const realUsers = await userService.getUsers();
+      setUsers(realUsers as any[]);
+    } catch (e) {
+      console.warn("Impossible de charger les utilisateurs (live):", e);
+    }
+    try {
+      const stats = await apiClient<{
+        usersTotal: number;
+        taCount: number;
+        loginsToday: number;
+        loginsLast7Days: number;
+      }>("/stats/dashboard");
+      setLiveStats({
+        usersTotal: Number(stats.usersTotal || 0),
+        taCount: Number(stats.taCount || 0),
+        loginsToday: Number(stats.loginsToday || 0),
+        loginsLast7Days: Number(stats.loginsLast7Days || 0),
+      });
+    } catch (e) {
+      console.warn("Impossible de charger les stats live:", e);
+    }
+  };
 
   // Charger demandes et journaux
   useEffect(() => {
     let mounted = true;
     const load = async () => {
+      await refreshLiveOverview();
       try {
         const reqs = await mockUserRequestService.getRequests();
         if (mounted) setUserRequests(reqs);
@@ -130,14 +162,24 @@ const AdminDashboard = () => {
   };
 
   // Gérer la suppression d'un utilisateur
-  const handleDeleteUser = (userId) => {
-    setUsers((users || []).filter(u => u.id !== userId));
-    toast({
-      title: "Utilisateur supprimé",
-      description: "L'utilisateur a été supprimé avec succès."
-    });
-    setDeleteDialogOpen(false);
-    setUserToDelete(null);
+  const handleDeleteUser = async (userId: string) => {
+    try {
+      await userService.deleteUser(userId);
+      setUsers((users || []).filter(u => u.id !== userId));
+      toast({
+        title: "Utilisateur supprimé",
+        description: "L'utilisateur a été supprimé avec succès."
+      });
+    } catch (e: any) {
+      toast({
+        title: "Erreur",
+        description: e?.message || "Impossible de supprimer l'utilisateur",
+        variant: "destructive"
+      });
+    } finally {
+      setDeleteDialogOpen(false);
+      setUserToDelete(null);
+    }
   };
 
   // Gérer l'approbation d'une demande d'utilisateur
@@ -170,8 +212,7 @@ const AdminDashboard = () => {
       const all = await mockUserRequestService.getRequests();
       setUserRequests(all);
       toast({ title: "Demande approuvée", description: `L'utilisateur ${approved.firstName} ${approved.lastName} a été créé.` });
-      // Auto-refresh seulement après modification terminée
-      try { window.location.reload(); } catch {}
+      await refreshLiveOverview();
     } catch (e: any) {
       toast({ title: "Erreur", description: e?.message || 'Impossible d\'approuver', variant: 'destructive' });
     }
@@ -184,8 +225,6 @@ const AdminDashboard = () => {
       const all = await mockUserRequestService.getRequests();
       setUserRequests(all);
       toast({ title: "Demande rejetée", description: "La demande a été rejetée." });
-      // Auto-refresh seulement après modification terminée
-      try { window.location.reload(); } catch {}
     } catch (e: any) {
       toast({ title: "Erreur", description: e?.message || 'Impossible de rejeter', variant: 'destructive' });
     }
@@ -198,13 +237,12 @@ const AdminDashboard = () => {
       const approved = await mockTaskRequestService.approveRequest(requestId, user?.id || 'ADMIN');
 
       // Créer la vraie tâche à partir de la demande approuvée
-      await mockTaskService.createTask({
+      await taskService.createTask({
         title: approved.title,
         description: approved.description || '',
         priority: (approved.priority || 'medium') as any,
         dueDate: approved.dueDate || undefined,
         assignedTo: approved.assignedTo || undefined,
-        project: '',
         category: 'Administration'
       } as any);
 
@@ -212,8 +250,7 @@ const AdminDashboard = () => {
       const all = await mockTaskRequestService.getRequests();
       setTaskRequests(all);
       toast({ title: 'Demande approuvée', description: `La tâche "${approved.title}" a été créée.` });
-      // Auto-refresh seulement après modification terminée
-      try { window.location.reload(); } catch {}
+      await refreshLiveOverview();
     } catch (e: any) {
       toast({ title: 'Erreur', description: e?.message || "Impossible d'approuver la demande.", variant: 'destructive' });
     }
@@ -226,8 +263,6 @@ const AdminDashboard = () => {
       const all = await mockTaskRequestService.getRequests();
       setTaskRequests(all);
       toast({ title: 'Demande rejetée', description: 'La demande de création de tâche a été rejetée.' });
-      // Auto-refresh seulement après modification terminée
-      try { window.location.reload(); } catch {}
     } catch (e: any) {
       toast({ title: 'Erreur', description: e?.message || "Impossible de rejeter la demande.", variant: 'destructive' });
     }
@@ -380,7 +415,7 @@ const AdminDashboard = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-extrabold tracking-tight text-emerald-700">{(users || []).filter(u => (u.role === "TA" || u.role === "T?l?op?rateur") && u.status === "active").length}</div>
+                <div className="text-3xl font-extrabold tracking-tight text-emerald-700">{liveStats.taCount}</div>
                 <p className="text-xs text-muted-foreground">TA en activité</p>
               </CardContent>
             </Card>
@@ -393,8 +428,8 @@ const AdminDashboard = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-extrabold tracking-tight text-amber-700">{(userRequests || []).filter(r => r.status === "pending").length}</div>
-                <p className="text-xs text-muted-foreground">Demandes en attente</p>
+                <div className="text-3xl font-extrabold tracking-tight text-amber-700">{liveStats.loginsToday}</div>
+                <p className="text-xs text-muted-foreground">Connexions aujourd&apos;hui</p>
               </CardContent>
             </Card>
 
@@ -406,8 +441,8 @@ const AdminDashboard = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-extrabold tracking-tight text-violet-700">{(systemMessages || []).length}</div>
-                <p className="text-xs text-muted-foreground">Messages envoyés</p>
+                <div className="text-3xl font-extrabold tracking-tight text-violet-700">{liveStats.loginsLast7Days}</div>
+                <p className="text-xs text-muted-foreground">Connexions 7 jours</p>
               </CardContent>
             </Card>
           </div>
@@ -522,7 +557,7 @@ const AdminDashboard = () => {
                   {(users || []).map((u) => (
                     <TableRow key={u.id}>
                       <TableCell className="font-mono">{u.id}</TableCell>
-                      <TableCell className="font-medium">{u.name}</TableCell>
+                      <TableCell className="font-medium">{u.fullName || u.full_name || u.name}</TableCell>
                       <TableCell>{u.email}</TableCell>
                       <TableCell>{u.role}</TableCell>
                       <TableCell>{getStatusBadge(u.status)}</TableCell>

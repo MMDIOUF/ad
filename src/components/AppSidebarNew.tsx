@@ -36,6 +36,7 @@ import {
   Bell,
   User,
 } from "lucide-react";
+import { ScalesMark } from "@/components/institutional";
 
 // Types pour les éléments de menu
 type MenuItem = {
@@ -74,7 +75,7 @@ const menuItems: MenuItem[] = [
     title: "Calendrier",
     url: "/calendar",
     icon: Calendar,
-    roles: ['Super Admin', 'Admin'],
+    roles: ['Super Admin', 'Admin', 'Superviseur', 'Quality Control', 'TA', 'Téléopérateur', 'Chef de projet', 'MSU', 'Field', 'DP/Scripting'],
     category: 'Général'
   },
   {
@@ -85,9 +86,9 @@ const menuItems: MenuItem[] = [
     category: 'Général'
   },
   {
-    title: "Documents",
-    url: "/documents",
-    icon: FileText,
+    title: "Projets",
+    url: "/projects",
+    icon: FileBarChart2,
     roles: ['Super Admin', 'Admin', 'Superviseur', 'Quality Control', 'TA', 'Téléopérateur', 'Chef de projet', 'MSU', 'Field', 'DP/Scripting'],
     category: 'Général'
   },
@@ -223,8 +224,9 @@ export function AppSidebarNew({ onCloseMobile }: AppSidebarNewProps = {}) {
   };
 
   // Filtrer les éléments de menu en fonction du rôle et grouper par catégories
+  const coreTitles = new Set(["Accueil", "Calendrier", "Tâches", "Projets"]);
   const filteredMenuItems = menuItems.filter(
-    (item) => item.roles?.includes(user?.role || '') && !item.disabled
+    (item) => item.roles?.includes(user?.role || '') && !item.disabled && coreTitles.has(item.title)
   );
 
   const categories: Array<{ key: MenuItem['category']; label: string }> = [
@@ -255,8 +257,10 @@ export function AppSidebarNew({ onCloseMobile }: AppSidebarNewProps = {}) {
           {!isCollapsed ? (
             <div className="flex justify-between items-center w-full">
                <div className="flex items-center gap-2">
-                 <img src="/image.png" alt="Ministère de la Justice" className="h-8 w-auto opacity-95" />
-                 <h1 className="text-lg font-bold text-white">Pointage MJ</h1>
+                 <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/15">
+                   <ScalesMark className="h-4 w-4 text-white" />
+                 </span>
+                 <h1 className="truncate text-base font-bold text-white">Pointage MJ</h1>
                </div>
                {/* Bouton fermer — mobile uniquement */}
                <button
