@@ -30,32 +30,53 @@ const ProjectsPage = () => {
     return [...ROLES.ADMIN, ...ROLES.SUPERVISOR, ...ROLES.CHEF_PROJET, ...ROLES.QUALITY_CONTROL].includes(r as any);
   })();
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<'all' | string>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'pending_validation' | 'in_execution' | 'on_hold' | 'archived'>('all');
 
   const normalizeStatus = (status: unknown) => String(status || "").trim().toLowerCase();
+  const isArchived = (p: any) => normalizeStatus(p?.status) === 'archived';
+  const isOnHold = (p: any) => normalizeStatus(p?.status) === 'on_hold';
+  const isActive = (p: any) => normalizeStatus(p?.status) === 'active';
+  const isApproved = (p: any) => !!p?.approved;
+  const statusKey = (p: any): 'pending_validation' | 'in_execution' | 'on_hold' | 'archived' => {
+    if (isArchived(p)) return 'archived';
+    if (isOnHold(p)) return 'on_hold';
+    if (!isApproved(p)) return 'pending_validation';
+    return 'in_execution';
+  };
 
   const projectStats = useMemo(() => {
     const rows = data || [];
     const total = rows.length;
-    const active = rows.filter((p: any) => ["active", "actif", "en_cours", "en cours"].includes(normalizeStatus(p.status))).length;
-    const draft = rows.filter((p: any) => ["draft", "brouillon"].includes(normalizeStatus(p.status))).length;
-    return { total, active, draft };
+    const pendingValidation = rows.filter((p: any) => statusKey(p) === 'pending_validation').length;
+    const inExecution = rows.filter((p: any) => statusKey(p) === 'in_execution').length;
+    const onHold = rows.filter((p: any) => statusKey(p) === 'on_hold').length;
+    const archived = rows.filter((p: any) => statusKey(p) === 'archived').length;
+    return { total, pendingValidation, inExecution, onHold, archived };
   }, [data]);
 
   const filteredProjects = useMemo(() => {
     const rows = data || [];
     return rows.filter((p: any) => {
       const q = searchQuery.trim().toLowerCase();
-      const matchSearch = !q || String(p.name || '').toLowerCase().includes(q) || String(p.client || '').toLowerCase().includes(q);
-      const matchStatus = statusFilter === 'all' || normalizeStatus(p.status) === statusFilter;
+      const matchSearch =
+        !q ||
+        String(p.name || '').toLowerCase().includes(q) ||
+        String(p.client || '').toLowerCase().includes(q) ||
+        (Array.isArray(p.agencies) ? p.agencies.join(' ').toLowerCase().includes(q) : false);
+      const matchStatus = statusFilter === 'all' || statusKey(p) === statusFilter;
       return matchSearch && matchStatus;
     });
   }, [data, searchQuery, statusFilter]);
 
-  const allStatuses = useMemo(() => {
-    const uniq = new Set((data || []).map((p: any) => normalizeStatus(p.status)).filter(Boolean));
-    return Array.from(uniq);
-  }, [data]);
+  const filterChips = useMemo(() => {
+    return [
+      { key: 'all' as const, label: 'Toutes' },
+      { key: 'pending_validation' as const, label: 'En attente de validation' },
+      { key: 'in_execution' as const, label: 'En exécution' },
+      { key: 'on_hold' as const, label: 'En pause' },
+      { key: 'archived' as const, label: 'Archivées' },
+    ];
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -67,42 +88,50 @@ const ProjectsPage = () => {
       >
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
-            <h1 className="text-2xl font-bold">Pilotage des projets</h1>
-            <p className="text-muted-foreground">Suivi des dossiers, statuts d'avancement et documentation opérationnelle.</p>
+            <h1 className="text-2xl font-bold">Pilotage des missions</h1>
+            <p className="text-muted-foreground">
+              Suivi des missions, circuit de validation, exécution et traçabilité — DGAP.
+            </p>
           </div>
           <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
             <ShieldCheck className="h-3.5 w-3.5" />
             DGAP — Coordination des projets
           </div>
         </div>
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-5 gap-3">
           <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Total</p><p className="text-2xl font-semibold">{projectStats.total}</p></CardContent></Card>
-          <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Actifs</p><p className="text-2xl font-semibold">{projectStats.active}</p></CardContent></Card>
-          <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Brouillons</p><p className="text-2xl font-semibold">{projectStats.draft}</p></CardContent></Card>
+          <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">À valider</p><p className="text-2xl font-semibold">{projectStats.pendingValidation}</p></CardContent></Card>
+          <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">En exécution</p><p className="text-2xl font-semibold">{projectStats.inExecution}</p></CardContent></Card>
+          <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">En pause</p><p className="text-2xl font-semibold">{projectStats.onHold}</p></CardContent></Card>
+          <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Archivées</p><p className="text-2xl font-semibold">{projectStats.archived}</p></CardContent></Card>
         </div>
       </motion.div>
 
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="relative min-w-[260px] flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Rechercher un projet ou client..." className="pl-9" />
+          <Input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Rechercher une mission (intitulé, établissement, référence)..." className="pl-9" />
         </div>
         <div className="flex gap-2 flex-wrap">
-          <Button variant={statusFilter === 'all' ? 'default' : 'outline'} size="sm" onClick={() => setStatusFilter('all')}>Tous</Button>
-          {allStatuses.map((status) => (
-            <Button key={status} variant={statusFilter === status ? 'default' : 'outline'} size="sm" onClick={() => setStatusFilter(status)}>
-              {status}
+          {filterChips.map((c) => (
+            <Button
+              key={c.key}
+              variant={statusFilter === c.key ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setStatusFilter(c.key)}
+            >
+              {c.label}
             </Button>
           ))}
         </div>
         {canCreate && (
-          <Button onClick={() => navigate('/projects/new')}>Nouveau projet</Button>
+          <Button onClick={() => navigate('/projects/new')}>Nouvelle mission</Button>
         )}
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Liste des projets</CardTitle>
+          <CardTitle>Liste des missions</CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -113,10 +142,10 @@ const ProjectsPage = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Nom</TableHead>
-                  <TableHead>Client</TableHead>
+                  <TableHead>Mission</TableHead>
+                  <TableHead>Établissement / Ressort</TableHead>
                   <TableHead>Statut</TableHead>
-                  <TableHead>Dates</TableHead>
+                  <TableHead>Période</TableHead>
                   <TableHead></TableHead>
                 </TableRow>
               </TableHeader>
@@ -133,8 +162,20 @@ const ProjectsPage = () => {
                         {p.name}
                       </div>
                     </TableCell>
-                    <TableCell>{p.client || '—'}</TableCell>
-                    <TableCell><Badge variant="outline">{p.status}</Badge></TableCell>
+                    <TableCell>
+                      {(Array.isArray(p.agencies) && p.agencies.length > 0) ? p.agencies.join(', ') : (p.client || '—')}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline">
+                        {statusKey(p) === 'pending_validation'
+                          ? 'En attente de validation'
+                          : statusKey(p) === 'in_execution'
+                          ? 'En exécution'
+                          : statusKey(p) === 'on_hold'
+                          ? 'En pause'
+                          : 'Archivée'}
+                      </Badge>
+                    </TableCell>
                     <TableCell>
                       {p.startDate} {p.endDate ? `→ ${p.endDate}` : ''}
                     </TableCell>
