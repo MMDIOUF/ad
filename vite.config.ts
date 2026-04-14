@@ -7,6 +7,7 @@ import basicSsl from "@vitejs/plugin-basic-ssl";
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const isDev = mode === 'development';
+  const backendPort = Number(process.env.VITE_BACKEND_PORT || process.env.BACKEND_PORT || 10000);
   
   return {
     server: {
@@ -15,12 +16,12 @@ export default defineConfig(({ mode }) => {
       https: {}, // Requis pour caméra sur réseau local
       proxy: {
         '/api': {
-          target: 'http://127.0.0.1:3007',
+          target: `http://127.0.0.1:${backendPort}`,
           changeOrigin: true,
           secure: false,
         },
         '/socket.io': {
-          target: 'http://127.0.0.1:3007',
+          target: `http://127.0.0.1:${backendPort}`,
           ws: true,
           changeOrigin: true,
           secure: false,
