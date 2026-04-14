@@ -67,12 +67,10 @@ export default function CoreHome() {
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-3">
-                <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">
+                <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary">
                   <ScalesMark className="h-4 w-4" />
-                  Insigne institutionnel
                 </div>
-                <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-card px-2.5 py-1.5">
-                  <span className="text-[11px] font-semibold text-muted-foreground">Drapeau du Sénégal</span>
+                <div className="inline-flex items-center rounded-full border border-primary/25 bg-card px-2.5 py-1.5">
                   <span className="relative inline-flex overflow-hidden rounded-sm border">
                     <span className="h-3 w-2.5 bg-[#00853f]" />
                     <span className="h-3 w-2.5 bg-[#fcd116]" />

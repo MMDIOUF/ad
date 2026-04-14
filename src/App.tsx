@@ -175,7 +175,7 @@ const NavComp: React.FC = () => {
     useEffect(() => {
       const active = topNavItems.find(i => isActive(i.to));
       const page = active?.label;
-      document.title = page ? `${appName} — ${page} | Ipsos` : `${appName} | Ipsos`;
+      document.title = page ? `${appName} — ${page} | DGAP` : `${appName} | DGAP`;
     }, [location.pathname, appName]);
 
     // Init theme from localStorage
@@ -748,6 +748,27 @@ const AppRouter = () => {
         <Route path="/projects/:id" element={
           <ProtectedRoute roles={[...ROLES.ADMIN, ...ROLES.CHEF_PROJET, ...ROLES.SUPERVISOR, ...ROLES.QUALITY_CONTROL, 'Téléopérateur','MSU','Field','DP/Scripting']} feature={'nav.projects'}>
             <ProjectDetail />
+          </ProtectedRoute>
+        } />
+
+        <Route path="/profile" element={
+          <ProtectedRoute roles={ROLES.ALL}>
+            <Profile />
+          </ProtectedRoute>
+        } />
+        <Route path="/user/profile" element={
+          <ProtectedRoute roles={ROLES.ALL}>
+            <Profile />
+          </ProtectedRoute>
+        } />
+        <Route path="/settings" element={
+          <ProtectedRoute roles={ROLES.ALL}>
+            <UserSettings />
+          </ProtectedRoute>
+        } />
+        <Route path="/help" element={
+          <ProtectedRoute roles={ROLES.ALL}>
+            <Help />
           </ProtectedRoute>
         } />
 
