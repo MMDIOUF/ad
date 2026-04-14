@@ -1,11 +1,24 @@
 import express from "express";
 import jwt from "jsonwebtoken";
+import crypto from "crypto";
 import { pool } from "../lib/db/pool.js";
 import { loadEnv } from "../lib/config/env.js";
 import { requireAuth } from "../middleware/auth.js";
 
 const env = loadEnv();
 const ADMIN_ROLES = new Set(["Super Admin", "Admin"]);
+
+async function generateUniqueQrToken() {
+  for (let i = 0; i < 6; i += 1) {
+    const candidate = `QRT-${crypto.randomBytes(24).toString("base64url")}`;
+    const { rows } = await pool.query(
+      "SELECT id FROM users WHERE qr_token = $1 LIMIT 1",
+      [candidate]
+    );
+    if (!rows.length) return candidate;
+  }
+  throw new Error("Unable to generate unique QR token");
+}
 
 export function registerAuthQrRoutes(app) {
   const router = express.Router();
@@ -127,8 +140,8 @@ export function registerAuthQrRoutes(app) {
         });
       }
       
-      // 2. Générer un jeton QR TOUJOURS unique basé sur l'ID de l'utilisateur
-      const qrToken = `${user.id}|${user.full_name || 'User'}|${user.role || 'TA'}|QR`;
+      // 2. Générer un jeton QR cryptographiquement unique (pas de données perso embarquées)
+      const qrToken = await generateUniqueQrToken();
 
       // 3. Mettre à jour l'utilisateur avec ce jeton unique
       const { rows: updatedRows } = await pool.query(

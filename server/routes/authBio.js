@@ -6,6 +6,7 @@ import { requireAuth } from "../middleware/auth.js";
 
 const env = loadEnv();
 const ADMIN_ROLES = new Set(["Super Admin", "Admin"]);
+const FACE_DUPLICATE_THRESHOLD = 0.45;
 
 function parseDescriptor(input) {
   if (!Array.isArray(input)) {
@@ -55,13 +56,46 @@ async function findBestMatch(descriptor, threshold = 0.6) {
   return { userId: best.id, distance: bestDistance };
 }
 
+async function findConflictingFaceOwner(descriptor, excludedUserId) {
+  const { rows } = await pool.query(
+    `
+      SELECT id, facial_descriptor
+      FROM users
+      WHERE facial_descriptor IS NOT NULL
+        AND id <> $1
+    `,
+    [Number(excludedUserId)]
+  );
+
+  let conflictingUserId = null;
+  let conflictingDistance = Number.POSITIVE_INFINITY;
+
+  for (const row of rows) {
+    try {
+      const stored = JSON.parse(row.facial_descriptor);
+      const d = euclideanDistance(descriptor, stored);
+      if (d < conflictingDistance) {
+        conflictingDistance = d;
+        conflictingUserId = row.id;
+      }
+    } catch {
+      // ignore malformed descriptors
+    }
+  }
+
+  if (!conflictingUserId || conflictingDistance > FACE_DUPLICATE_THRESHOLD) {
+    return null;
+  }
+  return { userId: conflictingUserId, distance: conflictingDistance };
+}
+
 export function registerAuthBioRoutes(app) {
   const router = express.Router();
 
-  // Connexion par visage (login + auto-onboarding si identifiant fourni)
+  // Connexion par visage (login only - no implicit onboarding)
   router.post("/face/login-or-onboard", async (req, res) => {
     try {
-      const { descriptor, identifier } = req.body || {};
+      const { descriptor } = req.body || {};
       const parsed = parseDescriptor(descriptor);
 
       const match = await findBestMatch(parsed);
@@ -126,79 +160,11 @@ export function registerAuthBioRoutes(app) {
         });
       }
 
-      if (!identifier) {
-        return res.status(400).json({
-          message:
-            "No matching user and no identifier provided for onboarding",
-        });
-      }
-
-      const jsonDescriptor = JSON.stringify(parsed);
-
-      const { rows } = await pool.query(
-        `
-          UPDATE users
-          SET facial_descriptor = $1
-          WHERE LOWER(CAST(id AS TEXT)) = LOWER($2)
-             OR LOWER(COALESCE(email, '')) = LOWER($2)
-             OR LOWER(COALESCE(teleop_code, '')) = LOWER($2)
-             OR LOWER(COALESCE(external_id, '')) = LOWER($2)
-          RETURNING id, email, full_name, role, teleop_code
-        `,
-        [jsonDescriptor, identifier]
-      );
-
-      if (!rows.length) {
-        return res.status(404).json({
-          message:
-            "No user found for identifier to onboard facial descriptor",
-        });
-      }
-
-      const user = rows[0];
-      const secret = env.JWT_SECRET;
-      const token = jwt.sign(
-        {
-          userId: user.id,
-          role: user.role,
-          email: user.email,
-        },
-        secret,
-        {
-          expiresIn: process.env.ACCESS_TOKEN_TTL || "8h",
-        }
-      );
-
-      // Logger chaque connexion en DB avec détails unifiés
-      await pool.query(
-        `INSERT INTO connection_logs 
-         (user_id, user_name, user_role, ip_address, device, method, action, login_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
-         ON CONFLICT DO NOTHING`,
-        [
-          user.id,
-          user.full_name || '',
-          user.role || '',
-          req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '',
-          req.headers['user-agent'] || '',
-          'face',
-          'login'
-        ]
-      );
-
-      return res.status(201).json({
-        success: true,
-        mode: "onboard",
-        token,
-        user: {
-          id: user.id,
-          email: user.email,
-          fullName: user.full_name,
-          full_name: user.full_name,
-          role: user.role,
-          teleop_code: user.teleop_code,
-          face_registered: true,
-        },
+      return res.status(401).json({
+        needsIdentifier: true,
+        mode: "needs_identifier",
+        message:
+          "Visage non reconnu. Enregistrez votre Face ID depuis votre profil.",
       });
     } catch (error) {
       res.status(500).json({
@@ -244,6 +210,14 @@ export function registerAuthBioRoutes(app) {
       if (!ADMIN_ROLES.has(authRole) && targetUserId !== authUserId) {
         return res.status(403).json({
           message: "You can only enroll face data for your own account",
+        });
+      }
+
+      const conflict = await findConflictingFaceOwner(parsed, targetUserId);
+      if (conflict) {
+        return res.status(409).json({
+          message: "Ce visage est deja associe a un autre profil.",
+          error: "face_already_assigned",
         });
       }
 
