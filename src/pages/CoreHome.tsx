@@ -67,14 +67,15 @@ export default function CoreHome() {
             <div className="space-y-3">
               <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
                 <Sparkles className="h-3.5 w-3.5" />
-                Aksil ak jàmm dans votre espace
+                Ministère de la Justice — République du Sénégal
               </div>
               <h1 className="text-2xl font-bold leading-tight text-foreground md:text-3xl">
-                {greeting} {displayName}, bienvenue dans votre espace propre.
+                {greeting} {displayName}, bienvenue dans l'espace institutionnel de pointage.
               </h1>
               <p className="text-sm text-muted-foreground md:text-base">
-                Nous sommes le {fullDate}. Votre journée commence ici: suivez votre rythme,
-                avancez sur vos tâches et gardez le cap sur vos projets.
+                En ce {fullDate}, votre prise de service est enregistrée pour garantir la
+                continuité du service public, la traçabilité des opérations et le suivi
+                rigoureux des activités des équipes du Ministère de la Justice.
               </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:min-w-[360px]">
