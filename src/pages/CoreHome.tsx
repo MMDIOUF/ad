@@ -79,17 +79,23 @@ export default function CoreHome() {
               </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:min-w-[360px]">
-              <div className="rounded-xl border bg-card px-4 py-3">
+              <Link to="/tasks" className="group">
+                <div className="rounded-xl border bg-card px-4 py-3 transition-colors hover:border-primary/40 hover:bg-primary/5">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Pointage enregistré</p>
                 <p className="mt-1 flex items-center gap-2 text-lg font-semibold text-foreground">
                   <Clock3 className="h-4 w-4 text-primary" />
                   {pointageTime}
                 </p>
+                <p className="mt-1 text-xs font-medium text-primary/90">Consulter mes tâches du jour</p>
               </div>
-              <div className="rounded-xl border bg-card px-4 py-3">
+              </Link>
+              <Link to="/calendar" className="group">
+                <div className="rounded-xl border bg-card px-4 py-3 transition-colors hover:border-primary/40 hover:bg-primary/5">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Profil actif</p>
                 <p className="mt-1 text-lg font-semibold text-foreground">{user?.role || "Utilisateur"}</p>
+                <p className="mt-1 text-xs font-medium text-primary/90">Voir la planification du service</p>
               </div>
+              </Link>
             </div>
           </div>
         </CardContent>
