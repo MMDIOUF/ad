@@ -28,12 +28,20 @@ const ProjectDetail = () => {
 
   const canEdit = !!user && ['Super Admin','Admin','Chef de projet'].includes(user.role);
   const isAdmin = !!user && ['Super Admin','Admin'].includes(user.role);
+  const canApprove = !!user && ['Super Admin','Admin','Superviseur'].includes(user.role);
+  const canHoldClose = !!user && ['Super Admin','Admin','Superviseur','Chef de projet'].includes(user.role);
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState('');
   const [editStatus, setEditStatus] = useState<Project['status']>('active');
   const [editStart, setEditStart] = useState('');
   const [editEnd, setEditEnd] = useState('');
   const [editAgencies, setEditAgencies] = useState('');
+  const [editReferenceCode, setEditReferenceCode] = useState('');
+  const [editMissionType, setEditMissionType] = useState('');
+  const [editPriority, setEditPriority] = useState('');
+  const [editDrap, setEditDrap] = useState('');
+  const [editEstablishment, setEditEstablishment] = useState('');
+  const [editLegalBasis, setEditLegalBasis] = useState('');
 
   // Filters state
   const [fltAgency, setFltAgency] = useState<string>('');
@@ -79,6 +87,12 @@ const ProjectDetail = () => {
       setEditStart(data.startDate || '');
       setEditEnd(data.endDate || '');
       setEditAgencies((data.agencies || []).join(', '));
+      setEditReferenceCode(data.referenceCode || '');
+      setEditMissionType(data.missionType || '');
+      setEditPriority(data.priority || '');
+      setEditDrap(data.drap || '');
+      setEditEstablishment(data.establishment || '');
+      setEditLegalBasis(data.legalBasis || '');
     }
     const p = data as Project | undefined;
     if (!p) return;
@@ -119,37 +133,134 @@ const ProjectDetail = () => {
         </div>
       </div>
 
-      {isAdmin && (
+      {(isAdmin || canApprove || canHoldClose) && (
         <Card>
           <CardHeader>
-            <CardTitle>Actions administrateur</CardTitle>
+            <CardTitle>Workflow mission</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {!data.approved && (
-              <div className="flex items-center gap-2">
-                <Button onClick={async () => {
-                  try {
-                    await projectService.approveProject(data.id);
-                    toast({ title: 'Projet validé' });
-                    await refetch();
-                  } catch (e: any) {
-                    toast({ title: 'Erreur', description: e?.message || 'Validation impossible', variant: 'destructive' });
-                  }
-                }}>Valider</Button>
-                <div className="text-xs text-muted-foreground">Valide le projet pour autoriser l'upload et l'import.</div>
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="rounded-lg border p-3 space-y-1 text-sm">
+                <div className="font-medium">État</div>
+                <div><span className="text-muted-foreground">Soumission:</span> {data.submittedAt ? formatDateTime(data.submittedAt) : '—'}</div>
+                <div><span className="text-muted-foreground">Validation:</span> {data.validatedAt ? formatDateTime(data.validatedAt) : '—'}</div>
+                <div><span className="text-muted-foreground">Clôture:</span> {data.closedAt ? formatDateTime(data.closedAt) : '—'}</div>
+                <div><span className="text-muted-foreground">Statut:</span> {data.status}</div>
               </div>
-            )}
 
-            <AssignTASection project={data} onChanged={refetch} />
+              <div className="rounded-lg border p-3 space-y-2">
+                <div className="text-sm font-medium">Actions</div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="secondary"
+                    disabled={!!data.submittedAt}
+                    onClick={async () => {
+                      try {
+                        await projectService.submitProject(data.id);
+                        toast({ title: 'Mission soumise' });
+                        await refetch();
+                      } catch (e: any) {
+                        toast({ title: 'Erreur', description: e?.message || 'Soumission impossible', variant: 'destructive' });
+                      }
+                    }}
+                  >
+                    Soumettre
+                  </Button>
+
+                  {canApprove && (
+                    <Button
+                      disabled={!!data.approved}
+                      onClick={async () => {
+                        try {
+                          await projectService.approveProject(data.id);
+                          toast({ title: 'Mission validée' });
+                          await refetch();
+                        } catch (e: any) {
+                          toast({ title: 'Erreur', description: e?.message || 'Validation impossible', variant: 'destructive' });
+                        }
+                      }}
+                    >
+                      Valider
+                    </Button>
+                  )}
+
+                  {canHoldClose && (
+                    <Button
+                      variant="outline"
+                      disabled={data.status === 'on_hold' || data.status === 'archived'}
+                      onClick={async () => {
+                        try {
+                          await projectService.holdProject(data.id);
+                          toast({ title: 'Mission mise en pause' });
+                          await refetch();
+                        } catch (e: any) {
+                          toast({ title: 'Erreur', description: e?.message || 'Action impossible', variant: 'destructive' });
+                        }
+                      }}
+                    >
+                      Mettre en pause
+                    </Button>
+                  )}
+
+                  {canHoldClose && (
+                    <Button
+                      variant="outline"
+                      disabled={!!data.closedAt}
+                      onClick={async () => {
+                        try {
+                          await projectService.closeProject(data.id);
+                          toast({ title: 'Mission clôturée' });
+                          await refetch();
+                        } catch (e: any) {
+                          toast({ title: 'Erreur', description: e?.message || 'Clôture impossible', variant: 'destructive' });
+                        }
+                      }}
+                    >
+                      Clôturer
+                    </Button>
+                  )}
+
+                  {canApprove && (
+                    <Button
+                      variant="destructive"
+                      disabled={data.status === 'archived'}
+                      onClick={async () => {
+                        if (!confirm('Archiver cette mission ?')) return;
+                        try {
+                          await projectService.archiveProject(data.id);
+                          toast({ title: 'Mission archivée' });
+                          await refetch();
+                        } catch (e: any) {
+                          toast({ title: 'Erreur', description: e?.message || 'Archivage impossible', variant: 'destructive' });
+                        }
+                      }}
+                    >
+                      Archiver
+                    </Button>
+                  )}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  Les boutons apparaissent selon vos habilitations. Chaque action est tracée côté serveur.
+                </div>
+              </div>
+            </div>
+
+            {isAdmin && <AssignTASection project={data} onChanged={refetch} />}
           </CardContent>
         </Card>
       )}
 
       <Card>
         <CardHeader>
-          <CardTitle>Informations</CardTitle>
+          <CardTitle>Informations mission</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
+          <div><span className="text-muted-foreground">Référence:</span> {data.referenceCode || '—'}</div>
+          <div><span className="text-muted-foreground">Type:</span> {data.missionType || '—'}</div>
+          <div><span className="text-muted-foreground">Priorité:</span> {data.priority || '—'}</div>
+          <div><span className="text-muted-foreground">DRAP:</span> {data.drap || '—'}</div>
+          <div><span className="text-muted-foreground">Établissement:</span> {data.establishment || '—'}</div>
+          <div><span className="text-muted-foreground">Base légale:</span> {data.legalBasis || '—'}</div>
           <div><span className="text-muted-foreground">Client:</span> {data.client || '—'}</div>
           <div><span className="text-muted-foreground">Statut:</span> {data.status}</div>
           <div><span className="text-muted-foreground">Dates:</span> {data.startDate} {data.endDate ? `→ ${data.endDate}` : ''}</div>
@@ -166,16 +277,44 @@ const ProjectDetail = () => {
       {canEdit && (
         <Card>
           <CardHeader>
-            <CardTitle>Modifier projet</CardTitle>
+            <CardTitle>Modifier mission</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {!editing ? (
-              <Button onClick={() => setEditing(true)}>Modifier projet</Button>
+              <Button onClick={() => setEditing(true)}>Modifier mission</Button>
             ) : (
               <>
+                <div className="grid gap-3 md:grid-cols-3">
+                  <div>
+                    <div className="text-xs text-muted-foreground mb-1">Référence</div>
+                    <Input value={editReferenceCode} onChange={(e) => setEditReferenceCode(e.target.value)} />
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground mb-1">Type</div>
+                    <Input value={editMissionType} onChange={(e) => setEditMissionType(e.target.value)} placeholder="Ex: surveillance" />
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground mb-1">Priorité</div>
+                    <Input value={editPriority} onChange={(e) => setEditPriority(e.target.value)} placeholder="Ex: urgente" />
+                  </div>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div>
+                    <div className="text-xs text-muted-foreground mb-1">DRAP</div>
+                    <Input value={editDrap} onChange={(e) => setEditDrap(e.target.value)} />
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground mb-1">Établissement</div>
+                    <Input value={editEstablishment} onChange={(e) => setEditEstablishment(e.target.value)} />
+                  </div>
+                </div>
                 <div>
                   <div className="text-xs text-muted-foreground mb-1">Nom</div>
                   <Input value={editName} onChange={(e) => setEditName(e.target.value)} />
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground mb-1">Base légale</div>
+                  <Input value={editLegalBasis} onChange={(e) => setEditLegalBasis(e.target.value)} />
                 </div>
                 <div className="grid gap-3 md:grid-cols-3">
                   <div>
@@ -211,10 +350,16 @@ const ProjectDetail = () => {
                       startDate: editStart,
                       endDate: editEnd || undefined,
                       agencies,
+                      referenceCode: editReferenceCode.trim() || undefined,
+                      missionType: editMissionType.trim() || undefined,
+                      priority: editPriority.trim() || undefined,
+                      drap: editDrap.trim() || undefined,
+                      establishment: editEstablishment.trim() || undefined,
+                      legalBasis: editLegalBasis.trim() || undefined,
                     });
                     await refetch();
                     setEditing(false);
-                    toast({ title: 'Projet modifié' });
+                    toast({ title: 'Mission modifiée' });
                   }}>Enregistrer</Button>
                   <Button variant="outline" onClick={() => setEditing(false)}>Annuler</Button>
                 </div>

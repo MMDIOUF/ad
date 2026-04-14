@@ -109,6 +109,11 @@ const ProjectCreateWizard = () => {
       if (typeof s.missionScope === 'string') setMissionScope(s.missionScope);
       if (typeof s.operationalAxis === 'string') setOperationalAxis(s.operationalAxis);
       if (typeof s.detentionContext === 'string') setDetentionContext(s.detentionContext);
+      if (typeof s.referenceCode === 'string') setReferenceCode(s.referenceCode);
+      if (typeof s.missionType === 'string') setMissionType(s.missionType);
+      if (typeof s.priority === 'string') setPriority(s.priority);
+      if (typeof s.drap === 'string') setDrap(s.drap);
+      if (typeof s.establishment === 'string') setEstablishment(s.establishment);
     } catch {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -154,6 +159,12 @@ const ProjectCreateWizard = () => {
   const [agenciesSelected, setAgenciesSelected] = useState<string[]>([]);
   const [newClient, setNewClient] = useState<string>('');
   const [newAgency, setNewAgency] = useState<string>('');
+  // Mission identifiers (DGAP)
+  const [referenceCode, setReferenceCode] = useState<string>('');
+  const [missionType, setMissionType] = useState<string>('surveillance');
+  const [priority, setPriority] = useState<string>('normale');
+  const [drap, setDrap] = useState<string>('');
+  const [establishment, setEstablishment] = useState<string>('');
   // Roles (RP, QC, Superviseur)
   const [rpId, setRpId] = useState<string>('');
   const [qcId, setQcId] = useState<string>('');
@@ -202,11 +213,16 @@ const ProjectCreateWizard = () => {
           missionScope,
           operationalAxis,
           detentionContext,
+          referenceCode,
+          missionType,
+          priority,
+          drap,
+          establishment,
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       } catch {}
     }, 250);
-  }, [STORAGE_KEY, step, mode, quotas, agenciesText, agenciesSelected, project, columns, mapping, keyColumn, form, sessionId, rpExtraIds, qcIds, spvIds, legalBasis, missionScope, operationalAxis, detentionContext]);
+  }, [STORAGE_KEY, step, mode, quotas, agenciesText, agenciesSelected, project, columns, mapping, keyColumn, form, sessionId, rpExtraIds, qcIds, spvIds, legalBasis, missionScope, operationalAxis, detentionContext, referenceCode, missionType, priority, drap, establishment]);
 
   // Catalogs
   const { data: clients } = useQuery({ queryKey: ['catalog-clients'], queryFn: () => projectService.getClients() });
@@ -302,11 +318,20 @@ const ProjectCreateWizard = () => {
         quotasMeta: quotasMeta || undefined,
         agencies,
         managerId: rpId || undefined,
-        members
+        members,
+        referenceCode: referenceCode.trim() || undefined,
+        missionType: missionType || undefined,
+        priority: priority || undefined,
+        drap: drap.trim() || undefined,
+        establishment: establishment.trim() || undefined,
+        legalBasis: legalBasis.trim(),
+        missionScope: missionScope.trim(),
+        operationalAxis,
+        detentionContext,
       };
       const created = await projectService.createProject(payload);
       setProject(created);
-      toast({ title: 'Projet créé', description: `« ${created.name} »` });
+      toast({ title: 'Mission créée', description: `« ${created.name} »` });
       // Si non approuvé: notifier administrateur/maître et bloquer la suite tant qu'en attente
       if (!created.approved) {
         try {
@@ -326,8 +351,8 @@ const ProjectCreateWizard = () => {
           createNotificationsOnceForUsers(
             receivers.filter(r => r !== (user?.id || '')),
             `project-created-${created.id}`,
-            'Nouveau projet',
-            `Le projet « ${created.name} » a été créé.`
+            'Nouvelle mission',
+            `La mission « ${created.name} » a été créée.`
           );
         }
       } catch {}
@@ -699,7 +724,7 @@ const ProjectCreateWizard = () => {
           <Button variant="ghost" onClick={() => { if (window.history.length > 1) navigate(-1); else navigate('/projects'); }}>
             <ArrowLeft className="h-4 w-4 mr-1" /> Précédent
           </Button>
-          <h1 className="text-2xl font-bold">Nouveau projet</h1>
+          <h1 className="text-2xl font-bold">Nouvelle mission</h1>
         </div>
         <div className="flex items-center gap-3">
           <div className="hidden sm:block text-sm text-muted-foreground">Étape {step} / {stepCount}</div>
@@ -743,7 +768,7 @@ const ProjectCreateWizard = () => {
         <motion.div key="step1" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
         <Card>
           <CardHeader>
-            <CardTitle>Métadonnées</CardTitle>
+            <CardTitle>Métadonnées de mission</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex gap-3 items-center">
@@ -760,6 +785,61 @@ const ProjectCreateWizard = () => {
             <form className="space-y-4" onSubmit={form.handleSubmit(onSubmitStep1)}>
               <div className="rounded-lg border bg-muted/30 p-3 space-y-3">
                 <p className="text-sm font-medium">Cadre institutionnel DGAP</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <div>
+                    <Label>Référence / Code mission</Label>
+                    <Input
+                      value={referenceCode}
+                      onChange={(e) => setReferenceCode(e.target.value)}
+                      placeholder="Ex: DGAP-DRAP-DK-2026-0007"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">Optionnel, mais recommandé pour la traçabilité.</p>
+                  </div>
+                  <div>
+                    <Label>Type de mission</Label>
+                    <Select value={missionType} onValueChange={setMissionType}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="surveillance">Surveillance / garde</SelectItem>
+                        <SelectItem value="reinsertion">Réinsertion / accompagnement</SelectItem>
+                        <SelectItem value="inspection">Inspection / contrôle</SelectItem>
+                        <SelectItem value="transferement">Transfèrement / transfert</SelectItem>
+                        <SelectItem value="support_sante">Action médicale & sociale</SelectItem>
+                        <SelectItem value="logistique">Logistique / matériel</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Priorité</Label>
+                    <Select value={priority} onValueChange={setPriority}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="basse">Basse</SelectItem>
+                        <SelectItem value="normale">Normale</SelectItem>
+                        <SelectItem value="haute">Haute</SelectItem>
+                        <SelectItem value="urgente">Urgente</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <Label>DRAP (direction régionale)</Label>
+                    <Input
+                      value={drap}
+                      onChange={(e) => setDrap(e.target.value)}
+                      placeholder="Ex: DRAP Dakar"
+                    />
+                  </div>
+                  <div>
+                    <Label>Établissement</Label>
+                    <Input
+                      value={establishment}
+                      onChange={(e) => setEstablishment(e.target.value)}
+                      placeholder="Ex: Maison d'arrêt et de correction de ..."
+                    />
+                  </div>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label>Base juridique / réglementaire *</Label>
