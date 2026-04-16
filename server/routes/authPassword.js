@@ -171,16 +171,20 @@ export function registerAuthPasswordRoutes(app) {
 
       const { rows } = await pool.query(
         `
-          SELECT id, email, full_name, role, teleop_code, external_id, qr_token, password_hash, mfa_enabled
+          SELECT id, email, full_name, role, login_id, teleop_code, external_id, qr_token, password_hash, mfa_enabled
           FROM users
           WHERE LOWER(CAST(id AS TEXT)) = LOWER($1)
+             OR LOWER(COALESCE(login_id, '')) = LOWER($1)
+             OR LOWER(COALESCE(email, '')) = LOWER($1)
              OR LOWER(COALESCE(external_id, '')) = LOWER($1)
              OR LOWER(COALESCE(teleop_code, '')) = LOWER($1)
           ORDER BY
             CASE
               WHEN LOWER(CAST(id AS TEXT)) = LOWER($1) THEN 0
-              WHEN LOWER(COALESCE(external_id, '')) = LOWER($1) THEN 1
-              WHEN LOWER(COALESCE(teleop_code, '')) = LOWER($1) THEN 2
+              WHEN LOWER(COALESCE(login_id, '')) = LOWER($1) THEN 1
+              WHEN LOWER(COALESCE(email, '')) = LOWER($1) THEN 2
+              WHEN LOWER(COALESCE(external_id, '')) = LOWER($1) THEN 3
+              WHEN LOWER(COALESCE(teleop_code, '')) = LOWER($1) THEN 4
               ELSE 9
             END,
             CASE
@@ -301,6 +305,7 @@ export function registerAuthPasswordRoutes(app) {
           fullName: user.full_name,
           full_name: user.full_name,
           role: user.role,
+          login_id: user.login_id,
           teleop_code: user.teleop_code,
           external_id: professionalMatricule || user.external_id,
           qr_token: user.qr_token,

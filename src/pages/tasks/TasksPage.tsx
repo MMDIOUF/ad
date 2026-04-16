@@ -39,6 +39,12 @@ import { taskService } from "@/services/api/taskService";
 import taskRequestService from "@/services/api/taskRequestService";
 import { toast } from "@/components/ui/use-toast";
 import { userService } from "@/services/api/userService";
+import {
+  canAssignTasksRole,
+  canDirectCreateTask,
+  canRequestTaskCreation,
+} from "@/config/dgapReference";
+import { formatRoleLabel } from "@/lib/roleLabels";
 
 // Interface pour les tâches
 interface Task {
@@ -55,13 +61,9 @@ interface Task {
 
 const TasksPage = () => {
   const { user } = useAuth();
-  const canCreateTask = user && (
-    user.role === 'Super Admin' ||
-    user.role === 'Admin' ||
-    user.role === 'Superviseur' ||
-    user.role === 'Quality Control'
-  );
-  const canAssignTask = user && (user.role === 'Superviseur' || user.role === 'Quality Control');
+  const canCreateTask = user && canDirectCreateTask(user.role);
+  const canAssignTask = user && canAssignTasksRole(user.role);
+  const canShowTaskRequest = user && canRequestTaskCreation(user.role);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -71,7 +73,7 @@ const TasksPage = () => {
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [assignUserId, setAssignUserId] = useState("");
   const [allUsers, setAllUsers] = useState<{ id: string; fullName: string; email?: string; role?: string }[]>([]);
-  const assignableUsers = useMemo(() => allUsers.filter(u => ['Téléopérateur','Superviseur','Quality Control'].includes(u.role || '')), [allUsers]);
+  const assignableUsers = useMemo(() => allUsers, [allUsers]);
 
   // Nouveau formulaire de tâche
   const [newTask, setNewTask] = useState({
@@ -109,7 +111,7 @@ const TasksPage = () => {
           setAllUsers([]);
           return;
         }
-        const users = await userService.getUsers();
+        const users = await userService.getAssignableUsers();
         setAllUsers(users as any);
       } catch (e) {
         setAllUsers([]);
@@ -140,7 +142,7 @@ const TasksPage = () => {
     };
 
     fetchTasks();
-  }, []);
+  }, [canAssignTask]);
 
   // Soumettre une demande de création de tâche (Superviseur)
   const handleSubmitTaskRequest = async () => {
@@ -373,7 +375,7 @@ const TasksPage = () => {
               Nouvelle tâche
             </Button>
           )}
-          {(user?.role === 'Superviseur' || user?.role === 'Quality Control') && (
+          {canShowTaskRequest && (
             <Button onClick={() => setShowRequestDialog(true)}>
               <Plus className="h-4 w-4 mr-2" /> Demander création tâche
             </Button>
@@ -474,7 +476,7 @@ const TasksPage = () => {
                         <Calendar className="h-3.5 w-3.5" />
                         <span>Échéance: {task.dueDate || 'Non définie'}</span>
                       </div>
-                      <div>Projet: {task.project || 'Non défini'}</div>
+                      <div>Mission: {task.project || 'Non définie'}</div>
                     </div>
                   </div>
                 </div>
@@ -543,12 +545,12 @@ const TasksPage = () => {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="project">Projet</Label>
+                <Label htmlFor="project">Mission (libellé)</Label>
                 <Input
                   id="project"
                   value={newTask.project}
                   onChange={(e) => setNewTask({ ...newTask, project: e.target.value })}
-                  placeholder="Nom du projet"
+                  placeholder="Référence ou nom de mission"
                 />
               </div>
               <div className="grid gap-2">
@@ -580,8 +582,8 @@ const TasksPage = () => {
       </Dialog>
       )}
 
-      {/* Dialogue demande de création de tâche (Superviseur) */}
-      {(user?.role === 'Superviseur' || user?.role === 'Quality Control') && (
+      {/* Dialogue demande de création de tâche (encadrement) */}
+      {canShowTaskRequest && (
       <Dialog open={showRequestDialog} onOpenChange={setShowRequestDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -627,9 +629,9 @@ const TasksPage = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Non assigné</SelectItem>
-                  {assignableUsers.map((user) => (
-                    <SelectItem key={user.id} value={user.id}>
-                      {user.fullName} ({user.role})
+                  {assignableUsers.map((u) => (
+                    <SelectItem key={u.id} value={u.id}>
+                      {u.fullName} ({formatRoleLabel(u.role)})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -772,8 +774,8 @@ const TasksPage = () => {
                   <p className="mt-1">{selectedTask.dueDate || "Non définie"}</p>
                 </div>
                 <div>
-                  <span className="text-sm font-medium text-muted-foreground">Projet</span>
-                  <p className="mt-1">{selectedTask.project || "Non défini"}</p>
+                  <span className="text-sm font-medium text-muted-foreground">Mission</span>
+                  <p className="mt-1">{selectedTask.project || "Non définie"}</p>
                 </div>
               </div>
               

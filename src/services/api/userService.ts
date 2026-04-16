@@ -4,7 +4,7 @@ export interface User {
   id: string;
   email: string;
   fullName: string;
-  role: 'Super Admin' | 'Admin' | 'Superviseur' | 'TA';
+  role: string;
   status: 'active' | 'inactive' | 'pending';
   lastLogin?: string;
   createdAt: string;
@@ -87,6 +87,11 @@ export const userService = {
   // Récupérer les utilisateurs par rôle
   async getUsersByRole(role: string): Promise<User[]> {
     return apiClient<User[]>(`/users/role/${role}`);
+  },
+
+  // Récupérer les utilisateurs assignables pour création mission DGAP
+  async getAssignableUsers(): Promise<User[]> {
+    return apiClient<User[]>(`/users/assignable`);
   },
 
   // Rechercher des utilisateurs

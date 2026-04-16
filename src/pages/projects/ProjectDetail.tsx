@@ -15,6 +15,17 @@ import { ArrowLeft } from 'lucide-react';
 import { Badge } from "@/components/ui/badge";
 import { formatDateTime } from "@/lib/utils";
 import userService from '@/services/api/userService';
+import {
+  ADMIN_UI_ROLES,
+  DGAP_CONTROL_ROLES,
+  DGAP_OPERATIONAL_AXES,
+  DGAP_PROJECT_LEAD_ROLES,
+  DGAP_SUPERVISION_ROLES,
+  DGAP_MISSION_TYPES,
+  DRAP_LIST,
+  ESTABLISHMENT_CAPACITY_OPTIONS,
+  ESTABLISHMENT_TYPE_OPTIONS,
+} from '@/config/dgapReference';
 
 const ProjectDetail = () => {
   const { id = '' } = useParams();
@@ -26,10 +37,11 @@ const ProjectDetail = () => {
     enabled: !!id,
   });
 
-  const canEdit = !!user && ['Super Admin','Admin','Chef de projet'].includes(user.role);
-  const isAdmin = !!user && ['Super Admin','Admin'].includes(user.role);
-  const canApprove = !!user && ['Super Admin','Admin','Superviseur'].includes(user.role);
-  const canHoldClose = !!user && ['Super Admin','Admin','Superviseur','Chef de projet'].includes(user.role);
+  const roleNow = String(user?.role || '');
+  const canEdit = !!user && [...ADMIN_UI_ROLES, ...DGAP_PROJECT_LEAD_ROLES].includes(roleNow);
+  const isAdmin = !!user && ADMIN_UI_ROLES.includes(roleNow);
+  const canApprove = !!user && [...ADMIN_UI_ROLES, ...DGAP_CONTROL_ROLES, "DRAP-DIR"].includes(roleNow);
+  const canHoldClose = !!user && [...ADMIN_UI_ROLES, ...DGAP_PROJECT_LEAD_ROLES, ...DGAP_SUPERVISION_ROLES].includes(roleNow);
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState('');
   const [editStatus, setEditStatus] = useState<Project['status']>('active');
@@ -41,6 +53,8 @@ const ProjectDetail = () => {
   const [editPriority, setEditPriority] = useState('');
   const [editDrap, setEditDrap] = useState('');
   const [editEstablishment, setEditEstablishment] = useState('');
+  const [editEstablishmentType, setEditEstablishmentType] = useState('');
+  const [editEstablishmentCapacity, setEditEstablishmentCapacity] = useState('');
   const [editLegalBasis, setEditLegalBasis] = useState('');
 
   // Filters state
@@ -92,6 +106,8 @@ const ProjectDetail = () => {
       setEditPriority(data.priority || '');
       setEditDrap(data.drap || '');
       setEditEstablishment(data.establishment || '');
+      setEditEstablishmentType(data.establishmentType || '');
+      setEditEstablishmentCapacity(data.establishmentCapacity || '');
       setEditLegalBasis(data.legalBasis || '');
     }
     const p = data as Project | undefined;
@@ -102,17 +118,17 @@ const ProjectDetail = () => {
       toast({ title, description });
       try {
         if (p.managerId) {
-          createNotificationsForUsers([p.managerId], title, `${description} (Projet: ${p.name})`);
+          createNotificationsForUsers([p.managerId], title, `${description} (Mission: ${p.name})`);
         }
       } catch {}
       localStorage.setItem(k, '1');
     };
     if (summary.exceeded.length) notifyOnce('quota-exceeded', 'Quota dépassé', summary.exceeded.join(', '));
-    if (p.endDate && new Date(p.endDate) < new Date()) notifyOnce('project-ended', 'Date de fin dépassée', 'La date de fin du projet est passée.');
+    if (p.endDate && new Date(p.endDate) < new Date()) notifyOnce('project-ended', 'Date de clôture dépassée', 'La date de clôture prévisionnelle de la mission est passée.');
   }, [data, summary.exceeded]);
 
   if (isLoading) return <div className="text-sm text-muted-foreground">Chargement…</div>;
-  if (error || !data) return <div className="text-sm text-red-600">Projet introuvable.</div>;
+  if (error || !data) return <div className="text-sm text-red-600">Mission introuvable.</div>;
 
   return (
     <div className="space-y-6">
@@ -256,12 +272,15 @@ const ProjectDetail = () => {
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           <div><span className="text-muted-foreground">Référence:</span> {data.referenceCode || '—'}</div>
-          <div><span className="text-muted-foreground">Type:</span> {data.missionType || '—'}</div>
+          <div><span className="text-muted-foreground">Type:</span> {DGAP_MISSION_TYPES.find(m => m.value === data.missionType)?.label || data.missionType || '—'}</div>
           <div><span className="text-muted-foreground">Priorité:</span> {data.priority || '—'}</div>
-          <div><span className="text-muted-foreground">DRAP:</span> {data.drap || '—'}</div>
+          <div><span className="text-muted-foreground">DRAP:</span> {DRAP_LIST.find(d => d.code === data.drap)?.label || data.drap || '—'}</div>
           <div><span className="text-muted-foreground">Établissement:</span> {data.establishment || '—'}</div>
+          <div><span className="text-muted-foreground">Typologie établissement:</span> {ESTABLISHMENT_TYPE_OPTIONS.find(e => e.value === data.establishmentType)?.label || data.establishmentType || '—'}</div>
+          <div><span className="text-muted-foreground">Capacité établissement:</span> {ESTABLISHMENT_CAPACITY_OPTIONS.find(e => e.value === data.establishmentCapacity)?.label || data.establishmentCapacity || '—'}</div>
+          <div><span className="text-muted-foreground">Axe opérationnel:</span> {DGAP_OPERATIONAL_AXES.find(a => a.value === data.operationalAxis)?.label || data.operationalAxis || '—'}</div>
           <div><span className="text-muted-foreground">Base légale:</span> {data.legalBasis || '—'}</div>
-          <div><span className="text-muted-foreground">Client:</span> {data.client || '—'}</div>
+          <div><span className="text-muted-foreground">Commanditaire:</span> {data.client || '—'}</div>
           <div><span className="text-muted-foreground">Statut:</span> {data.status}</div>
           <div><span className="text-muted-foreground">Dates:</span> {data.startDate} {data.endDate ? `→ ${data.endDate}` : ''}</div>
           <div><span className="text-muted-foreground">Confidentialité:</span> {data.isPrivate ? 'Privé' : 'Standard'}</div>
@@ -306,6 +325,32 @@ const ProjectDetail = () => {
                   <div>
                     <div className="text-xs text-muted-foreground mb-1">Établissement</div>
                     <Input value={editEstablishment} onChange={(e) => setEditEstablishment(e.target.value)} />
+                  </div>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div>
+                    <div className="text-xs text-muted-foreground mb-1">Typologie établissement</div>
+                    <Select value={(editEstablishmentType || '__none__') as any} onValueChange={(v) => setEditEstablishmentType(v === '__none__' ? '' : v)}>
+                      <SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none__">— Non renseigné —</SelectItem>
+                        {ESTABLISHMENT_TYPE_OPTIONS.map((e) => (
+                          <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <div className="text-xs text-muted-foreground mb-1">Capacité établissement</div>
+                    <Select value={(editEstablishmentCapacity || '__none__') as any} onValueChange={(v) => setEditEstablishmentCapacity(v === '__none__' ? '' : v)}>
+                      <SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none__">— Non renseigné —</SelectItem>
+                        {ESTABLISHMENT_CAPACITY_OPTIONS.map((e) => (
+                          <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
                 <div>
@@ -355,6 +400,8 @@ const ProjectDetail = () => {
                       priority: editPriority.trim() || undefined,
                       drap: editDrap.trim() || undefined,
                       establishment: editEstablishment.trim() || undefined,
+                      establishmentType: editEstablishmentType || undefined,
+                      establishmentCapacity: editEstablishmentCapacity || undefined,
                       legalBasis: editLegalBasis.trim() || undefined,
                     });
                     await refetch();
@@ -404,7 +451,7 @@ const ProjectDetail = () => {
             </Select>
           </div>
           <div className="md:col-span-3">
-            <p className="text-xs text-muted-foreground">Ces filtres ajustent la synthèse ci‑dessous. Sans sélection, les totaux globaux du projet sont affichés.</p>
+            <p className="text-xs text-muted-foreground">Ces filtres ajustent la synthèse ci‑dessous. Sans sélection, les totaux globaux de la mission sont affichés.</p>
           </div>
         </CardContent>
       </Card>
@@ -509,10 +556,10 @@ const ProjectDetail = () => {
             <Button variant="outline" onClick={() => exportPdf(summary.rows)}>Exporter PDF</Button>
             {canEdit && (
               <Button variant="destructive" onClick={async () => {
-                if (!confirm('Supprimer ce projet ?')) return;
+                if (!confirm('Supprimer cette mission ?')) return;
                 await projectService.deleteProject(data.id);
                 window.location.href = '/projects';
-              }}>Supprimer projet</Button>
+              }}>Supprimer mission</Button>
             )}
           </div>
         </CardContent>
@@ -525,16 +572,16 @@ export default ProjectDetail;
 
 const AssignTASection = ({ project, onChanged }: { project: Project; onChanged: () => Promise<any> | void }) => {
   const { user } = useAuth();
-  const isAdmin = !!user && ['Super Admin','Admin'].includes(user.role);
-  const { data: allUsers } = useQuery({ queryKey: ['all-users-ta'], queryFn: () => userService.getUsers() });
-  const taList = useMemo(() => (allUsers || []).filter((u: any) => (u.role === 'TA' || u.role === 'Téléopérateur')), [allUsers]);
+  const isAdmin = !!user && ADMIN_UI_ROLES.includes(String(user.role || ''));
+  const { data: allUsers } = useQuery({ queryKey: ['assignable-users-project-detail'], queryFn: () => userService.getAssignableUsers() });
+  const taList = useMemo(() => (allUsers || []).filter((u: any) => DGAP_SUPERVISION_ROLES.includes(String(u.role || ''))), [allUsers]);
   const [selected, setSelected] = useState<string[]>([]);
 
   if (!isAdmin) return null;
 
   return (
     <div className="space-y-3">
-      <div className="font-medium">Assigner des TA au projet</div>
+      <div className="font-medium">Assigner des agents opérationnels à la mission</div>
       <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
         {taList.map((u: any) => {
           const checked = (project.assignedTAs || []).includes(u.id) || selected.includes(u.id);
@@ -562,17 +609,17 @@ const AssignTASection = ({ project, onChanged }: { project: Project; onChanged: 
             for (const taId of unique) {
               await projectService.assignTA(project.id, taId, project.projectType);
             }
-            toast({ title: 'TA assignés', description: unique.length ? `${unique.length} TA ajoutés` : 'Aucune modification' });
+            toast({ title: 'Agents assignés', description: unique.length ? `${unique.length} agent(s) ajouté(s)` : 'Aucune modification' });
             setSelected([]);
             await onChanged();
           } catch (e: any) {
             toast({ title: 'Erreur', description: e?.message || 'Assignation impossible', variant: 'destructive' });
           }
-        }}>Assigner TA</Button>
+        }}>Assigner</Button>
       </div>
       {(project.assignedTAs || []).length > 0 && (
         <div className="text-sm">
-          <div className="mb-1 text-xs text-muted-foreground">TA assignés:</div>
+          <div className="mb-1 text-xs text-muted-foreground">Agents assignés :</div>
           <div className="flex flex-wrap gap-2">
             {(project.assignedTAs || []).map(id => (
               <div key={id} className="flex items-center gap-1 border rounded px-2 py-0.5">
@@ -630,7 +677,7 @@ const AddQuotaInline = ({ onAdded }: { onAdded: (label: string, target: number, 
 };
 
 function exportCsv(p: Project, rows: ProjectQuotaRow[]) {
-  const header = 'Projet,Libellé,Quota,Réalisation,RAF\n';
+  const header = 'Mission,Libellé,Quota,Réalisation,RAF\n';
   const lines = rows.map(r => [p.name, escapeCsv(r.label), r.target, r.actual, r.raf].join(','));
   const csv = header + lines.join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });

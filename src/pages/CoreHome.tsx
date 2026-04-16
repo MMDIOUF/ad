@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar, ListChecks, FolderKanban, Home, Clock3, Sparkles, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { formatRoleLabel } from "@/lib/roleLabels";
 
 const items = [
   {
@@ -93,7 +94,7 @@ export default function CoreHome() {
               <Link to="/calendar" className="group">
                 <div className="rounded-xl border bg-card px-4 py-3 transition-colors hover:border-primary/40 hover:bg-primary/5">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Profil actif</p>
-                <p className="mt-1 text-lg font-semibold text-foreground">{user?.role || "Utilisateur"}</p>
+                <p className="mt-1 text-lg font-semibold text-foreground">{formatRoleLabel(user?.role || "Utilisateur")}</p>
                 <p className="mt-1 text-xs font-medium text-primary/90">Voir la planification du service</p>
               </div>
               </Link>

@@ -31,6 +31,22 @@ import { createProjectSchema, columnTypeEnum } from '@/validation/project';
 import QuotaTabs from '@/components/projects/QuotaTabs';
 import DateRangePicker from '@/components/ui/date-range';
 import { useProjectCreationStore, setInfo, setStepValidated, getProjectCreationState } from '@/store/projectCreationStore';
+import {
+  ADMIN_UI_ROLES,
+  DGAP_CONTROL_ROLES,
+  DRAP_LIST,
+  DGAP_MISSION_TYPES,
+  DGAP_OPERATIONAL_AXES,
+  DGAP_PROJECT_LEAD_ROLES,
+  DGAP_SUPERVISION_ROLES,
+  ESTABLISHMENT_CAPACITY_OPTIONS,
+  ESTABLISHMENT_EXAMPLES_BY_DRAP,
+  ESTABLISHMENT_TYPE_OPTIONS,
+  normalizeMissionType,
+  normalizeOperationalAxis,
+  type DrapCode,
+} from '@/config/dgapReference';
+import { formatRoleLabel } from '@/lib/roleLabels';
 
 const chunkSizeDefault = 5 * 1024 * 1024; // 5 MB
 
@@ -60,7 +76,7 @@ const ProjectCreateWizard = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const isAdmin = ['Super Admin','Admin'].includes(((user?.role) || '') as string);
+  const isAdmin = ADMIN_UI_ROLES.includes(((user?.role) || '') as string);
 
   // Step state
   const [step, setStep] = useState<1|2|3|4|5>(1);
@@ -107,13 +123,15 @@ const ProjectCreateWizard = () => {
       if (Array.isArray(s.spvIds)) setSpvIds(s.spvIds);
       if (typeof s.legalBasis === 'string') setLegalBasis(s.legalBasis);
       if (typeof s.missionScope === 'string') setMissionScope(s.missionScope);
-      if (typeof s.operationalAxis === 'string') setOperationalAxis(s.operationalAxis);
       if (typeof s.detentionContext === 'string') setDetentionContext(s.detentionContext);
       if (typeof s.referenceCode === 'string') setReferenceCode(s.referenceCode);
-      if (typeof s.missionType === 'string') setMissionType(s.missionType);
+      if (typeof s.missionType === 'string') setMissionType(normalizeMissionType(s.missionType));
       if (typeof s.priority === 'string') setPriority(s.priority);
       if (typeof s.drap === 'string') setDrap(s.drap);
       if (typeof s.establishment === 'string') setEstablishment(s.establishment);
+      if (typeof s.establishmentType === 'string') setEstablishmentType(s.establishmentType);
+      if (typeof s.establishmentCapacity === 'string') setEstablishmentCapacity(s.establishmentCapacity);
+      if (typeof s.operationalAxis === 'string') setOperationalAxis(normalizeOperationalAxis(s.operationalAxis));
     } catch {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -161,10 +179,12 @@ const ProjectCreateWizard = () => {
   const [newAgency, setNewAgency] = useState<string>('');
   // Mission identifiers (DGAP)
   const [referenceCode, setReferenceCode] = useState<string>('');
-  const [missionType, setMissionType] = useState<string>('surveillance');
+  const [missionType, setMissionType] = useState<string>(() => DGAP_MISSION_TYPES[0].value);
   const [priority, setPriority] = useState<string>('normale');
   const [drap, setDrap] = useState<string>('');
   const [establishment, setEstablishment] = useState<string>('');
+  const [establishmentType, setEstablishmentType] = useState<string>('');
+  const [establishmentCapacity, setEstablishmentCapacity] = useState<string>('');
   // Roles (RP, QC, Superviseur)
   const [rpId, setRpId] = useState<string>('');
   const [qcId, setQcId] = useState<string>('');
@@ -176,7 +196,7 @@ const ProjectCreateWizard = () => {
   // Institutional context for DGAP
   const [legalBasis, setLegalBasis] = useState('');
   const [missionScope, setMissionScope] = useState('');
-  const [operationalAxis, setOperationalAxis] = useState('execution_peines');
+  const [operationalAxis, setOperationalAxis] = useState(() => DGAP_OPERATIONAL_AXES[0].value);
   const [detentionContext, setDetentionContext] = useState('detention_provisoire');
 
   // Store-backed state (modular step 1)
@@ -218,37 +238,44 @@ const ProjectCreateWizard = () => {
           priority,
           drap,
           establishment,
+          establishmentType,
+          establishmentCapacity,
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       } catch {}
     }, 250);
-  }, [STORAGE_KEY, step, mode, quotas, agenciesText, agenciesSelected, project, columns, mapping, keyColumn, form, sessionId, rpExtraIds, qcIds, spvIds, legalBasis, missionScope, operationalAxis, detentionContext, referenceCode, missionType, priority, drap, establishment]);
+  }, [STORAGE_KEY, step, mode, quotas, agenciesText, agenciesSelected, project, columns, mapping, keyColumn, form, sessionId, rpExtraIds, qcIds, spvIds, legalBasis, missionScope, operationalAxis, detentionContext, referenceCode, missionType, priority, drap, establishment, establishmentType, establishmentCapacity]);
 
   // Catalogs
   const { data: clients } = useQuery({ queryKey: ['catalog-clients'], queryFn: () => projectService.getClients() });
   const { data: agenciesCatalog } = useQuery({ queryKey: ['catalog-agencies'], queryFn: () => projectService.getAgencies() });
   const { data: socialGroups } = useQuery({ queryKey: ['catalog-social-groups'], queryFn: () => projectService.getSocialGroups() });
   const { data: socialCategories } = useQuery({ queryKey: ['catalog-social-categories'], queryFn: () => projectService.getSocialCategories() });
-  // Users by roles
-  const { data: rpUsers } = useQuery({ queryKey: ['users-role-rp'], queryFn: () => userService.getUsersByRole('Chef de projet') });
-  const { data: qcUsers } = useQuery({ queryKey: ['users-role-qc'], queryFn: () => userService.getUsersByRole('Quality Control') });
-  const { data: spvUsers } = useQuery({ queryKey: ['users-role-superviseur'], queryFn: () => userService.getUsersByRole('Superviseur') });
+  // Users by DGAP functional pools
+  const { data: allUsers } = useQuery({
+    queryKey: ['users-all-for-dgap-assignment'],
+    queryFn: () => userService.getAssignableUsers(),
+  });
+  const activeUsers = useMemo(() => (allUsers || []).filter((u) => u.status === 'active'), [allUsers]);
+  const rpUsers = useMemo(
+    () => activeUsers.filter((u) => DGAP_PROJECT_LEAD_ROLES.includes(u.role as string)),
+    [activeUsers]
+  );
+  const qcUsers = useMemo(
+    () => activeUsers.filter((u) => DGAP_CONTROL_ROLES.includes(u.role as string)),
+    [activeUsers]
+  );
+  const spvUsers = useMemo(
+    () => activeUsers.filter((u) => DGAP_SUPERVISION_ROLES.includes(u.role as string)),
+    [activeUsers]
+  );
 
   // Define scheduleSave later (after quotas/agencies state) to avoid TDZ
 
   const onSubmitStep1 = async (data: CreateProjectInput) => {
     try {
-      // Règle de type autorisé (hors Admin)
       const roleNow = (user?.role || '') as string;
-      if (!['Super Admin','Admin'].includes(roleNow)) {
-        const allowed = (() => {
-          try { return ((localStorage.getItem(`allowed_type_${user?.id}`) || 'CATI') as 'CATI'|'F2F'); } catch { return 'CATI'; }
-        })();
-        if ((data.projectType || 'CATI') !== allowed) {
-          toast({ title: 'Type non autorisé', description: `Votre type autorisé est « ${allowed} ».`, variant: 'destructive' });
-          return;
-        }
-      }
+      const isAdminScope = ADMIN_UI_ROLES.includes(roleNow);
       // Validations additionnelles (description, dates, responsables, quotas)
       if (!data.description || !data.description.trim()) {
         toast({ title: 'Description requise', variant: 'destructive' });
@@ -268,8 +295,20 @@ const ProjectCreateWizard = () => {
         toast({ title: 'Périmètre opérationnel requis', description: 'Décrivez le périmètre de mise en oeuvre.', variant: 'destructive' });
         return;
       }
+      if (!drap) {
+        toast({ title: 'DRAP requise', description: 'Sélectionnez la direction régionale concernée.', variant: 'destructive' });
+        return;
+      }
+      if (!establishmentType) {
+        toast({ title: 'Typologie requise', description: 'Précisez MA, MAC, MC ou camp pénal.', variant: 'destructive' });
+        return;
+      }
+      if (!establishmentCapacity) {
+        toast({ title: 'Capacité requise', description: 'Précisez le seuil de capacité (<100 ou >=100).', variant: 'destructive' });
+        return;
+      }
       if (!(rpId || supervisorId)) {
-        toast({ title: 'Pilotage requis', description: 'Assignez au moins un Responsable de Projet ou un Superviseur.', variant: 'destructive' });
+        toast({ title: 'Pilotage requis', description: 'Assignez au moins un pilote mission (direction/DRAP/établissement) ou un superviseur opérationnel.', variant: 'destructive' });
         return;
       }
       // Les quotas et le QC ne sont plus obligatoires à la création.
@@ -302,17 +341,32 @@ const ProjectCreateWizard = () => {
       }
 
       const members = Array.from(new Set([...qcAll, ...spvAll, ...rpExtraIds]));
+      const missionTypeLabel = DGAP_MISSION_TYPES.find((m) => m.value === missionType)?.label ?? missionType;
+      const axisLabel = DGAP_OPERATIONAL_AXES.find((a) => a.value === operationalAxis)?.label ?? operationalAxis;
+      const drapLabel = drap ? (DRAP_LIST.find((d) => d.code === drap)?.label ?? drap) : '';
+      const estTypeLabel = establishmentType
+        ? ESTABLISHMENT_TYPE_OPTIONS.find((e) => e.value === establishmentType)?.label
+        : '';
+      const capLabel = establishmentCapacity
+        ? ESTABLISHMENT_CAPACITY_OPTIONS.find((c) => c.value === establishmentCapacity)?.label
+        : '';
       const dgapContext = [
         '[CADRE_DGAP]',
         `Base juridique: ${legalBasis.trim()}`,
-        `Axe opérationnel: ${operationalAxis}`,
+        `Type de mission: ${missionTypeLabel}`,
+        `Axe opérationnel: ${axisLabel}`,
         `Contexte de détention: ${detentionContext}`,
         `Périmètre: ${missionScope.trim()}`,
-      ].join('\n');
+        drapLabel && `DRAP: ${drapLabel}`,
+        establishment.trim() && `Établissement (libellé): ${establishment.trim()}`,
+        estTypeLabel && `Typologie d'établissement: ${estTypeLabel}`,
+        capLabel && `Capacité: ${capLabel}`,
+      ].filter(Boolean).join('\n');
       const enrichedDescription = [dgapContext, data.description || ''].filter(Boolean).join('\n\n');
 
       const payload: CreateProjectInput = {
         ...data,
+        projectType: isAdminScope ? data.projectType : 'CATI',
         description: enrichedDescription,
         quotasInitial: quotasInitial || undefined,
         quotasMeta: quotasMeta || undefined,
@@ -324,6 +378,8 @@ const ProjectCreateWizard = () => {
         priority: priority || undefined,
         drap: drap.trim() || undefined,
         establishment: establishment.trim() || undefined,
+        establishmentType: establishmentType || undefined,
+        establishmentCapacity: establishmentCapacity || undefined,
         legalBasis: legalBasis.trim(),
         missionScope: missionScope.trim(),
         operationalAxis,
@@ -673,6 +729,9 @@ const ProjectCreateWizard = () => {
         v.name &&
         v.startDate &&
         v.endDate &&
+        drap &&
+        establishmentType &&
+        establishmentCapacity &&
         legalBasis.trim() &&
         missionScope.trim() &&
         hasPilot
@@ -681,7 +740,7 @@ const ProjectCreateWizard = () => {
     if (step === 2) return columns.length > 0;
     if (step === 3) return !!keyColumn && mapping.items.length > 0;
     return false;
-  }, [step, form, columns.length, keyColumn, mapping.items.length, rpId, supervisorId, legalBasis, missionScope]);
+  }, [step, form, columns.length, keyColumn, mapping.items.length, rpId, supervisorId, legalBasis, missionScope, drap, establishmentType, establishmentCapacity]);
 
   // Persist on key state changes (lightweight)
   useEffect(() => { scheduleSave(); }, [scheduleSave, step, mode, keyColumn, columns.length, mapping.items.length, quotas.length, agenciesSelected.length, agenciesText, project?.id]);
@@ -768,56 +827,53 @@ const ProjectCreateWizard = () => {
         <motion.div key="step1" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
         <Card>
           <CardHeader>
-            <CardTitle>Métadonnées de mission</CardTitle>
+            <CardTitle>Fiche de mission DGAP</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex gap-3 items-center">
-              <Label>Mode</Label>
+              <Label>Mode de création</Label>
               <Select value={mode} onValueChange={(v) => setMode(v as CreateMode)}>
-                <SelectTrigger className="w-64" data-testid="pcw-mode"><SelectValue placeholder="Choisir" /></SelectTrigger>
+                <SelectTrigger className="w-64" data-testid="pcw-mode"><SelectValue placeholder="Choisir un mode" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="with-import">Créer et importer un fichier</SelectItem>
-                  <SelectItem value="without-import">Créer sans import</SelectItem>
+                  <SelectItem value="with-import">Créer la mission et importer la base nominative</SelectItem>
+                  <SelectItem value="without-import">Créer la mission sans import (saisie cadrage uniquement)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <p className="text-xs text-muted-foreground -mt-2">Choisissez « Créer et importer » si vous avez un CSV/Excel à mapper maintenant. « Créer sans import » permet d'enregistrer le projet et d'importer plus tard.</p>
+            <p className="text-xs text-muted-foreground -mt-2">Utilisez l'import immédiat si la base de travail est prête (CSV/Excel). Sinon, enregistrez d'abord le cadrage institutionnel, puis importez ultérieurement.</p>
             <form className="space-y-4" onSubmit={form.handleSubmit(onSubmitStep1)}>
               <div className="rounded-lg border bg-muted/30 p-3 space-y-3">
                 <p className="text-sm font-medium">Cadre institutionnel DGAP</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   <div>
-                    <Label>Référence / Code mission</Label>
+                    <Label>Référence administrative de mission</Label>
                     <Input
                       value={referenceCode}
                       onChange={(e) => setReferenceCode(e.target.value)}
-                      placeholder="Ex: DGAP-DRAP-DK-2026-0007"
+                      placeholder="Ex: DGAP/DRAP-DKR/MIS-2026-0007"
                     />
-                    <p className="text-xs text-muted-foreground mt-1">Optionnel, mais recommandé pour la traçabilité.</p>
+                    <p className="text-xs text-muted-foreground mt-1">Recommandé pour la traçabilité des notes de service et comptes rendus.</p>
                   </div>
                   <div>
                     <Label>Type de mission</Label>
                     <Select value={missionType} onValueChange={setMissionType}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="surveillance">Surveillance / garde</SelectItem>
-                        <SelectItem value="reinsertion">Réinsertion / accompagnement</SelectItem>
-                        <SelectItem value="inspection">Inspection / contrôle</SelectItem>
-                        <SelectItem value="transferement">Transfèrement / transfert</SelectItem>
-                        <SelectItem value="support_sante">Action médicale & sociale</SelectItem>
-                        <SelectItem value="logistique">Logistique / matériel</SelectItem>
+                        {DGAP_MISSION_TYPES.map((m) => (
+                          <SelectItem key={m.value} value={m.value}>{m.label}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
                   <div>
-                    <Label>Priorité</Label>
+                    <Label>Niveau de priorité opérationnelle</Label>
                     <Select value={priority} onValueChange={setPriority}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="basse">Basse</SelectItem>
-                        <SelectItem value="normale">Normale</SelectItem>
-                        <SelectItem value="haute">Haute</SelectItem>
-                        <SelectItem value="urgente">Urgente</SelectItem>
+                        <SelectItem value="basse">Planifiée (routine)</SelectItem>
+                        <SelectItem value="normale">Normale (programmée)</SelectItem>
+                        <SelectItem value="haute">Sensible (suivi renforcé)</SelectItem>
+                        <SelectItem value="urgente">Urgente (traitement immédiat)</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -825,19 +881,55 @@ const ProjectCreateWizard = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Label>DRAP (direction régionale)</Label>
-                    <Input
-                      value={drap}
-                      onChange={(e) => setDrap(e.target.value)}
-                      placeholder="Ex: DRAP Dakar"
-                    />
+                    <Select value={drap || '__none'} onValueChange={(v) => setDrap(v === '__none' ? '' : v)}>
+                      <SelectTrigger><SelectValue placeholder="Sélectionner une DRAP" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none">— Non renseigné —</SelectItem>
+                        {DRAP_LIST.map((d) => (
+                          <SelectItem key={d.code} value={d.code}>{d.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground mt-1">Les 6 DRAP officielles (répartition nationale).</p>
                   </div>
                   <div>
-                    <Label>Établissement</Label>
+                    <Label>Établissement (libellé)</Label>
                     <Input
                       value={establishment}
                       onChange={(e) => setEstablishment(e.target.value)}
-                      placeholder="Ex: Maison d'arrêt et de correction de ..."
+                      placeholder="Ex: MAC de Rufisque, camp pénal de …"
                     />
+                    {drap && ESTABLISHMENT_EXAMPLES_BY_DRAP[drap as DrapCode]?.length ? (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Exemples: {ESTABLISHMENT_EXAMPLES_BY_DRAP[drap as DrapCode].slice(0, 4).join(' · ')}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <Label>Typologie d&apos;établissement</Label>
+                    <Select value={establishmentType || '__none'} onValueChange={(v) => setEstablishmentType(v === '__none' ? '' : v)}>
+                      <SelectTrigger><SelectValue placeholder="MA, MAC, MC, camp pénal…" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none">— Non renseigné —</SelectItem>
+                        {ESTABLISHMENT_TYPE_OPTIONS.map((e) => (
+                          <SelectItem key={e.value} value={e.value}>{e.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Capacité (effectif détenus)</Label>
+                    <Select value={establishmentCapacity || '__none'} onValueChange={(v) => setEstablishmentCapacity(v === '__none' ? '' : v)}>
+                      <SelectTrigger><SelectValue placeholder="Seuil organisationnel" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none">— Non renseigné —</SelectItem>
+                        {ESTABLISHMENT_CAPACITY_OPTIONS.map((c) => (
+                          <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -854,51 +946,51 @@ const ProjectCreateWizard = () => {
                     <Select value={operationalAxis} onValueChange={setOperationalAxis}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="execution_peines">Exécution des peines privatives de liberté</SelectItem>
-                        <SelectItem value="detention_provisoire">Gestion de la détention provisoire</SelectItem>
-                        <SelectItem value="reinsertion_sociale">Insertion et réinsertion sociale</SelectItem>
-                        <SelectItem value="controle_services">Contrôle des services extérieurs</SelectItem>
+                        {DGAP_OPERATIONAL_AXES.map((a) => (
+                          <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
+                    <p className="text-xs text-muted-foreground mt-1">Aligné sur les directions centrales et missions DGAP.</p>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Label>Contexte de détention</Label>
+                    <Label>Régime de détention concerné</Label>
                     <Select value={detentionContext} onValueChange={setDetentionContext}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="detention_provisoire">Détention provisoire</SelectItem>
                         <SelectItem value="peine_definitive">Peine définitive</SelectItem>
-                        <SelectItem value="mixte">Mixte</SelectItem>
+                        <SelectItem value="mixte">Mixte (provisoire et condamnés)</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div>
-                    <Label>Périmètre opérationnel *</Label>
+                    <Label>Périmètre opérationnel DGAP *</Label>
                     <Input
                       value={missionScope}
                       onChange={(e) => setMissionScope(e.target.value)}
-                      placeholder="Ex: établissements concernés, direction pilote, durée..."
+                      placeholder="Ex: DRAP concernée, établissements ciblés, effectif, période, livrables attendus..."
                     />
                   </div>
                 </div>
               </div>
 
               <div>
-                <Label htmlFor="name">Nom *</Label>
+                <Label htmlFor="name">Intitulé de la mission *</Label>
                 <Input id="name" data-testid="pcw-name" {...form.register('name')} />
                 {form.formState.errors.name && (<p className="text-sm text-red-600">{form.formState.errors.name.message as any}</p>)}
               </div>
               <div>
-                <Label htmlFor="description">Description</Label>
+                <Label htmlFor="description">Objet / consignes</Label>
                 <Textarea id="description" data-testid="pcw-description" rows={3} {...form.register('description')} />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="client">Client</Label>
+                  <Label htmlFor="client">Direction / service commanditaire</Label>
                   <Select value={(form.watch('client') || '__pick__') as any} onValueChange={(v) => form.setValue('client', v === '__pick__' ? '' : v)}>
-                    <SelectTrigger><SelectValue placeholder="Sélectionner un client" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Sélectionner un commanditaire interne" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="__pick__" disabled>— Sélectionner —</SelectItem>
                       {(clients || []).map(c => (
@@ -906,10 +998,10 @@ const ProjectCreateWizard = () => {
                       ))}
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-muted-foreground mt-1">Liste fournie par la base. Contactez l'admin pour modifier.</p>
+                  <p className="text-xs text-muted-foreground mt-1">Liste institutionnelle interne (DGAP, directions centrales, DRAP).</p>
                   {isAdmin && (
                     <div className="mt-2 flex items-center gap-2">
-                      <Input placeholder="Ajouter un client" value={newClient} onChange={(e) => setNewClient(e.target.value)} />
+                      <Input placeholder="Ajouter un commanditaire interne" value={newClient} onChange={(e) => setNewClient(e.target.value)} />
                       <Button type="button" variant="outline" onClick={async () => {
                         const name = newClient.trim(); if (!name) return;
                         try {
@@ -924,55 +1016,61 @@ const ProjectCreateWizard = () => {
                   )}
                 </div>
                 <div>
-                  <Label htmlFor="status">Statut</Label>
+                  <Label htmlFor="status">Statut initial de mission</Label>
                   <Select defaultValue={form.getValues('status')} onValueChange={(v) => form.setValue('status', v as any)}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="active">Actif</SelectItem>
-                      <SelectItem value="on_hold">En pause</SelectItem>
-                      <SelectItem value="archived">Archivé</SelectItem>
+                      <SelectItem value="active">En préparation / actif</SelectItem>
+                      <SelectItem value="on_hold">Suspendu temporairement</SelectItem>
+                      <SelectItem value="archived">Classé / archivé</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="projectType">Type de projet</Label>
-                  <Select value={(form.watch('projectType') || 'CATI') as any} onValueChange={(v) => form.setValue('projectType', v as any)}>
-                    <SelectTrigger><SelectValue placeholder="Choisir un type" /></SelectTrigger>
+                  <Label htmlFor="projectType">Modalité de collecte</Label>
+                  <Select
+                    value={(form.watch('projectType') || 'CATI') as any}
+                    onValueChange={(v) => form.setValue('projectType', v as any)}
+                    disabled={!isAdmin}
+                  >
+                    <SelectTrigger><SelectValue placeholder="Choisir une modalité" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="CATI">CATI</SelectItem>
-                      <SelectItem value="F2F">Face to Face</SelectItem>
+                      <SelectItem value="F2F">Terrain (Face to Face)</SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-muted-foreground mt-1">Défini par le superviseur: un projet est CATI ou Face to Face.</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    En contexte DGAP interne, la modalité est verrouillée sur CATI pour les profils hors administration centrale.
+                  </p>
                 </div>
               </div>
 
               {/* Responsables */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <Label>Responsable de Projet (RP)</Label>
+                  <Label>Pilote mission (DGAP/DRAP/Établissement)</Label>
                   <Select value={(rpId || '__pick__') as any} onValueChange={(v) => setRpId(v === '__pick__' ? '' : v)}>
-                    <SelectTrigger><SelectValue placeholder="Choisir RP" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Choisir un pilote" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="__pick__" disabled>— Choisir —</SelectItem>
-                      {(rpUsers || []).filter(u => u.status === 'active').map(u => (
-                        <SelectItem key={u.id} value={u.id}>{u.fullName} ({u.id})</SelectItem>
+                      {(rpUsers || []).map(u => (
+                        <SelectItem key={u.id} value={u.id}>{u.fullName} ({formatRoleLabel(u.role)})</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                   <div className="mt-2">
                     <Popover>
                       <PopoverTrigger asChild>
-                        <Button variant="outline" className="w-full justify-between">RPs supplémentaires (optionnel)<ChevronsUpDown className="h-4 w-4 opacity-60" /></Button>
+                        <Button variant="outline" className="w-full justify-between">Pilotes supplémentaires (optionnel)<ChevronsUpDown className="h-4 w-4 opacity-60" /></Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-72 p-2">
                         <div className="max-h-64 overflow-auto space-y-1">
-                          {(rpUsers || []).filter(u => u.status === 'active').map(u => {
+                          {(rpUsers || []).map(u => {
                             const checked = rpExtraIds.includes(u.id);
                             return (
                               <label key={u.id} className="flex items-center gap-2 text-sm">
                                 <Checkbox checked={checked} onCheckedChange={(v) => setRpExtraIds(prev => v ? Array.from(new Set([...prev, u.id])) : prev.filter(x => x !== u.id))} />
-                                {u.fullName} ({u.id})
+                                {u.fullName} ({formatRoleLabel(u.role)})
                               </label>
                             );
                           })}
@@ -985,30 +1083,30 @@ const ProjectCreateWizard = () => {
                   </div>
                 </div>
                 <div>
-                  <Label>Quality Control (QC)</Label>
+                  <Label>Contrôle / inspection</Label>
                   <Select value={(qcId || '__pick__') as any} onValueChange={(v) => setQcId(v === '__pick__' ? '' : v)}>
-                    <SelectTrigger><SelectValue placeholder="Choisir QC" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Choisir contrôle" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="__pick__" disabled>— Choisir —</SelectItem>
-                      {(qcUsers || []).filter(u => u.status === 'active').map(u => (
-                        <SelectItem key={u.id} value={u.id}>{u.fullName} ({u.id})</SelectItem>
+                      {(qcUsers || []).map(u => (
+                        <SelectItem key={u.id} value={u.id}>{u.fullName} ({formatRoleLabel(u.role)})</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                   <div className="mt-2">
                     <Popover>
                       <PopoverTrigger asChild>
-                        <Button variant="outline" className="w-full justify-between">Ajouter d'autres QC<ChevronsUpDown className="h-4 w-4 opacity-60" /></Button>
+                        <Button variant="outline" className="w-full justify-between">Ajouter d'autres contrôleurs<ChevronsUpDown className="h-4 w-4 opacity-60" /></Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-72 p-2">
                         <div className="max-h-64 overflow-auto space-y-1">
-                          {(qcUsers || []).filter(u => u.status === 'active').map(u => {
+                          {(qcUsers || []).map(u => {
                             const base = qcId;
                             const checked = qcIds.includes(u.id) || u.id === base;
                             return (
                               <label key={u.id} className="flex items-center gap-2 text-sm">
                                 <Checkbox disabled={u.id === base} checked={checked} onCheckedChange={(v) => setQcIds(prev => v ? Array.from(new Set([...prev, u.id])) : prev.filter(x => x !== u.id))} />
-                                {u.fullName} ({u.id})
+                                {u.fullName} ({formatRoleLabel(u.role)})
                               </label>
                             );
                           })}
@@ -1021,30 +1119,30 @@ const ProjectCreateWizard = () => {
                   </div>
                 </div>
                 <div>
-                  <Label>Superviseur</Label>
+                  <Label>Supervision opérationnelle</Label>
                   <Select value={(supervisorId || '__pick__') as any} onValueChange={(v) => setSupervisorId(v === '__pick__' ? '' : v)}>
-                    <SelectTrigger><SelectValue placeholder="Choisir Superviseur" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Choisir supervision" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="__pick__" disabled>— Choisir —</SelectItem>
-                      {(spvUsers || []).filter(u => u.status === 'active').map(u => (
-                        <SelectItem key={u.id} value={u.id}>{u.fullName} ({u.id})</SelectItem>
+                      {(spvUsers || []).map(u => (
+                        <SelectItem key={u.id} value={u.id}>{u.fullName} ({formatRoleLabel(u.role)})</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                   <div className="mt-2">
                     <Popover>
                       <PopoverTrigger asChild>
-                        <Button variant="outline" className="w-full justify-between">Ajouter d'autres Superviseurs<ChevronsUpDown className="h-4 w-4 opacity-60" /></Button>
+                        <Button variant="outline" className="w-full justify-between">Ajouter d'autres profils supervision<ChevronsUpDown className="h-4 w-4 opacity-60" /></Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-72 p-2">
                         <div className="max-h-64 overflow-auto space-y-1">
-                          {(spvUsers || []).filter(u => u.status === 'active').map(u => {
+                          {(spvUsers || []).map(u => {
                             const base = supervisorId;
                             const checked = spvIds.includes(u.id) || u.id === base;
                             return (
                               <label key={u.id} className="flex items-center gap-2 text-sm">
                                 <Checkbox disabled={u.id === base} checked={checked} onCheckedChange={(v) => setSpvIds(prev => v ? Array.from(new Set([...prev, u.id])) : prev.filter(x => x !== u.id))} />
-                                {u.fullName} ({u.id})
+                                {u.fullName} ({formatRoleLabel(u.role)})
                               </label>
                             );
                           })}
@@ -1058,7 +1156,7 @@ const ProjectCreateWizard = () => {
                 </div>
               </div>
               <div>
-                <Label htmlFor="agencies">Agences concernées</Label>
+                <Label htmlFor="agencies">Structures / unités concernées</Label>
                 <div className="flex flex-wrap gap-2">
                   {agenciesSelected.map(a => (
                     <Badge key={a} variant="secondary">{a}</Badge>
@@ -1068,7 +1166,7 @@ const ProjectCreateWizard = () => {
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button variant="outline" type="button" className="w-full justify-between">
-                        {agenciesSelected.length ? `${agenciesSelected.length} sélectionnée(s)` : 'Sélectionner des agences'}
+                        {agenciesSelected.length ? `${agenciesSelected.length} sélectionnée(s)` : 'Sélectionner des structures'}
                         <ChevronsUpDown className="h-4 w-4 opacity-60" />
                       </Button>
                     </PopoverTrigger>
@@ -1096,15 +1194,15 @@ const ProjectCreateWizard = () => {
                 <div className="mt-2">
                   {isAdmin && (
                     <>
-                      <Input id="agencies" value={agenciesText} onChange={(e) => setAgenciesText(e.target.value)} placeholder="Saisie libre (facultatif)" />
-                      <p className="text-xs text-muted-foreground mt-1">Vous pouvez saisir manuellement si une agence n'apparaît pas dans la liste.</p>
+                      <Input id="agencies" value={agenciesText} onChange={(e) => setAgenciesText(e.target.value)} placeholder="Saisie libre (facultatif) : service, brigade, unité..." />
+                      <p className="text-xs text-muted-foreground mt-1">Saisissez manuellement si la structure interne n'apparaît pas dans la liste.</p>
                     </>
                   )}
                 </div>
                 <div className="mt-2 flex items-center gap-2">
                   {isAdmin && (
                     <>
-                      <Input placeholder="Ajouter une agence" value={newAgency} onChange={(e) => setNewAgency(e.target.value)} />
+                      <Input placeholder="Ajouter une structure interne" value={newAgency} onChange={(e) => setNewAgency(e.target.value)} />
                       <Button type="button" variant="outline" onClick={async () => {
                         const name = newAgency.trim(); if (!name) return;
                         try {
@@ -1118,25 +1216,25 @@ const ProjectCreateWizard = () => {
                     </>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground">Ces agences seront proposées dans les filtres et servent à ventiler les indicateurs.</p>
+                <p className="text-xs text-muted-foreground">Ces structures servent au filtrage et au suivi des indicateurs opérationnels.</p>
               </div>
               <div className="flex items-center gap-3">
                 <Switch checked={!!form.watch('isPrivate')} onCheckedChange={(v) => form.setValue('isPrivate', v)} id="isPrivate" />
-                <Label htmlFor="isPrivate">Projet privé</Label>
+                <Label htmlFor="isPrivate">Diffusion restreinte (accès limité)</Label>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="startDate">Date de début *</Label>
+                  <Label htmlFor="startDate">Date de lancement *</Label>
                   <Input id="startDate" type="date" data-testid="pcw-start-date" {...form.register('startDate')} />
                 </div>
                 <div>
-                  <Label htmlFor="endDate">Date de fin</Label>
+                  <Label htmlFor="endDate">Date de clôture prévisionnelle</Label>
                   <Input id="endDate" type="date" data-testid="pcw-end-date" {...form.register('endDate')} />
                 </div>
               </div>
               {/* Quotas par catégories */}
               <div className="space-y-2">
-                <Label>Quotas initiaux</Label>
+                <Label>Cibles opérationnelles initiales</Label>
                 <QuotaTabs />
                 <div className="pt-2 text-sm">
                   <span className="text-muted-foreground">Total des quotas:</span>{' '}
@@ -1158,7 +1256,7 @@ const ProjectCreateWizard = () => {
       {step === 2 && (
         <motion.div key="step2" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
         <Card>
-          <CardHeader><CardTitle>Upload de fichier (CSV/Excel)</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Import de base opérationnelle (CSV/Excel)</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             {/* Drag-and-drop zone */}
             <div
@@ -1167,18 +1265,18 @@ const ProjectCreateWizard = () => {
               onDrop={onDrop}
               className={`rounded-lg border-2 border-dashed p-6 text-center transition-colors ${isDragging ? 'border-primary bg-primary/5' : 'border-muted-foreground/30 hover:bg-muted/30'}`}
             >
-              <div className="text-sm mb-2">Glissez-déposez un fichier CSV/Excel ici</div>
-              <div className="text-xs text-muted-foreground">ou utilisez le sélecteur ci-dessous</div>
-              <div className="text-xs text-muted-foreground mt-3">Formats acceptés: .csv, .xlsx, .xls • Taille maximale: 3 Go</div>
-              <div className="text-xs text-muted-foreground">Pour des raisons de performance et de confidentialité, nous détectons uniquement les noms de colonnes (pas les données).</div>
+              <div className="text-sm mb-2">Glissez-déposez la base mission (CSV/Excel) ici</div>
+              <div className="text-xs text-muted-foreground">ou sélectionnez un fichier depuis votre poste</div>
+              <div className="text-xs text-muted-foreground mt-3">Formats acceptés : .csv, .xlsx, .xls • Taille maximale : 3 Go</div>
+              <div className="text-xs text-muted-foreground">Conformité confidentialité : seules les en-têtes sont analysées côté interface (pas les données).</div>
               {file && (
                 <div className="mt-3 text-xs text-foreground/90">Sélectionné: <span className="font-medium">{file.name}</span> ({Math.round(file.size/1024)} ko)</div>
               )}
             </div>
 
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" type="button" onClick={downloadTemplate}>Télécharger un modèle CSV</Button>
-              <span className="text-xs text-muted-foreground">Modèle simple avec colonnes: id, sexe, age, region</span>
+              <Button variant="outline" size="sm" type="button" onClick={downloadTemplate}>Télécharger un modèle DGAP CSV</Button>
+              <span className="text-xs text-muted-foreground">Exemple minimal de structure : id, sexe, age, region</span>
             </div>
 
             <Input type="file" accept=".csv,.xlsx,.xls" data-testid="pcw-file-input" onChange={async (e) => {
@@ -1227,15 +1325,15 @@ const ProjectCreateWizard = () => {
       {step === 3 && (
         <motion.div key="step3" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
         <Card>
-          <CardHeader><CardTitle>Mapping des colonnes</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Correspondance des colonnes (cadrage données)</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             {/* Puzzle-like grid for quick selection */}
             {!!columns.length && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-sm font-medium">Grille de colonnes</div>
+                  <div className="text-sm font-medium">Grille de variables importées</div>
                   <div className="flex items-center gap-2">
-                    <Input placeholder="Rechercher une colonne" value={colQuery} onChange={(e) => setColQuery(e.target.value)} className="h-8 w-56" />
+                    <Input placeholder="Rechercher une variable" value={colQuery} onChange={(e) => setColQuery(e.target.value)} className="h-8 w-56" />
                   </div>
                 </div>
                 <TooltipProvider delayDuration={150}>
@@ -1290,7 +1388,7 @@ const ProjectCreateWizard = () => {
                     })}
                   </div>
                 </TooltipProvider>
-                <div className="text-xs text-muted-foreground">Conseil: utilisez la grille ci‑dessus comme un "puzzle" pour choisir rapidement l’ID et les variables de quotas. Le tableau ci‑dessous permet les renommages et types.</div>
+                <div className="text-xs text-muted-foreground">Conseil : utilisez la grille pour définir l'identifiant unique et les variables de suivi. Le tableau permet ensuite les renommages et types.</div>
               </div>
             )}
             <div className="flex items-center justify-between gap-2">
@@ -1364,9 +1462,9 @@ const ProjectCreateWizard = () => {
       {step === 4 && (
         <motion.div key="step4" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
         <Card>
-          <CardHeader><CardTitle>Validation finale et lancement</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Validation finale et lancement du traitement</CardTitle></CardHeader>
           <CardContent className="space-y-4">
-            <div className="text-sm text-muted-foreground">Contrôlez une dernière fois la structure et lancez l'import opérationnel.</div>
+            <div className="text-sm text-muted-foreground">Vérifiez la structure une dernière fois puis lancez le traitement opérationnel DGAP.</div>
             <p className="text-xs text-muted-foreground -mt-2">États possibles: pending → running → processing → success → completed. Vous pouvez annuler ou réessayer si nécessaire.</p>
             <div className="flex gap-2">
               <Button onClick={startImport} disabled={polling || !!job}>Démarrer l'import</Button>
@@ -1390,9 +1488,9 @@ const ProjectCreateWizard = () => {
       {step === 5 && (
         <motion.div key="step5" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
         <Card>
-          <CardHeader><CardTitle>Terminé</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Traitement terminé</CardTitle></CardHeader>
           <CardContent className="space-y-4">
-            <div className="text-sm">L'import est terminé avec succès.</div>
+            <div className="text-sm">Le traitement de la base mission est terminé avec succès.</div>
             <div className="rounded-lg border p-3 text-sm">
               <div className="font-medium mb-1">Résumé</div>
               <div>Nom: <span className="font-medium">{project?.name}</span></div>

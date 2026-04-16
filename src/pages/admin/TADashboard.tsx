@@ -78,9 +78,9 @@ export default function TADashboard() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Tableau de bord TA</h2>
+          <h2 className="text-2xl font-bold tracking-tight">Tableau de bord — agents opérationnels (DGAP)</h2>
           <p className="text-muted-foreground">
-            Suivi et gestion des TA
+            Suivi et gestion des agents opérationnels
           </p>
         </div>
         <div className="flex items-center space-x-2">
@@ -97,7 +97,7 @@ export default function TADashboard() {
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
-            placeholder="Rechercher un TA..."
+            placeholder="Rechercher un agent..."
             className="w-full pl-8"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -144,7 +144,7 @@ export default function TADashboard() {
       <div className="grid gap-4 md:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">TA Actifs</CardTitle>
+            <CardTitle className="text-sm font-medium">Agents actifs</CardTitle>
             <User className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -187,11 +187,11 @@ export default function TADashboard() {
         </Card>
       </div>
 
-      {/* Tableau des TA */}
+      {/* Tableau des agents */}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle>Liste des TA</CardTitle>
+            <CardTitle>Liste des agents</CardTitle>
             <div className="flex space-x-2">
               <Button variant="outline" size="sm" onClick={exportToExcel}>
                 <Download className="mr-2 h-4 w-4" />

@@ -35,8 +35,18 @@ import {
   Sliders,
   Bell,
   User,
+  Clock,
 } from "lucide-react";
 import { ScalesMark } from "@/components/institutional";
+import { formatRoleLabel } from "@/lib/roleLabels";
+import {
+  ADMIN_UI_ROLES,
+  ALL_APP_ROLES,
+  HELP_NAV_ROLES,
+  PROFILE_NAV_ROLES,
+  REPORTS_NAV_ROLES,
+  SUPERVISION_REQUESTS_NAV_ROLES,
+} from "@/config/dgapReference";
 
 // Types pour les éléments de menu
 type MenuItem = {
@@ -61,42 +71,42 @@ const menuItems: MenuItem[] = [
     title: "Accueil",
     url: "/",
     icon: BarChart2,
-    roles: ['Super Admin', 'Admin', 'Superviseur', 'Chef de projet', 'Téléopérateur', 'Quality Control', 'MSU', 'Field', 'DP/Scripting'],
+    roles: ALL_APP_ROLES,
     category: 'Général'
   },
   {
     title: "Messages",
     url: "/messages",
     icon: MessageSquare,
-    roles: ['Super Admin', 'Admin', 'Superviseur', 'Quality Control', 'TA', 'Téléopérateur', 'Chef de projet', 'MSU', 'Field', 'DP/Scripting'],
+    roles: ALL_APP_ROLES,
     category: 'Général'
   },
   {
     title: "Calendrier",
     url: "/calendar",
     icon: Calendar,
-    roles: ['Super Admin', 'Admin', 'Superviseur', 'Quality Control', 'TA', 'Téléopérateur', 'Chef de projet', 'MSU', 'Field', 'DP/Scripting'],
+    roles: ALL_APP_ROLES,
     category: 'Général'
   },
   {
     title: "Tâches",
     url: "/tasks",
     icon: ListChecks,
-    roles: ['Super Admin', 'Admin', 'Superviseur', 'Quality Control', 'TA', 'Téléopérateur', 'Chef de projet', 'MSU', 'Field', 'DP/Scripting'],
+    roles: ALL_APP_ROLES,
     category: 'Général'
   },
   {
     title: "Projets",
     url: "/projects",
     icon: FileBarChart2,
-    roles: ['Super Admin', 'Admin', 'Superviseur', 'Quality Control', 'TA', 'Téléopérateur', 'Chef de projet', 'MSU', 'Field', 'DP/Scripting'],
+    roles: ALL_APP_ROLES,
     category: 'Général'
   },
   {
     title: "Rapports",
     url: "/reports",
     icon: FileBarChart2,
-    roles: ['Super Admin', 'Admin', 'Superviseur', 'Quality Control'],
+    roles: REPORTS_NAV_ROLES,
     category: 'Général'
   },
   // Administration (top-level, plus de sous-menu)
@@ -104,63 +114,63 @@ const menuItems: MenuItem[] = [
     title: "Utilisateurs",
     url: "/admin/user-management",
     icon: Users,
-    roles: ['Super Admin', 'Admin'],
+    roles: ADMIN_UI_ROLES,
     category: 'Administration'
   },
   {
     title: "Rôles",
     url: "/admin/roles",
     icon: UserCog,
-    roles: ['Super Admin', 'Admin'],
+    roles: ADMIN_UI_ROLES,
     category: 'Administration'
   },
   {
     title: "Permissions",
     url: "/admin/permissions",
     icon: Lock,
-    roles: ['Super Admin', 'Admin'],
+    roles: ADMIN_UI_ROLES,
     category: 'Administration'
   },
   {
     title: "Système",
     url: "/admin/settings",
     icon: Sliders,
-    roles: ['Super Admin', 'Admin'],
+    roles: ADMIN_UI_ROLES,
     category: 'Administration'
   },
   {
     title: "Demandes",
     url: "/supervisor/requests",
     icon: UserCog,
-    roles: ['Superviseur', 'Quality Control'],
+    roles: SUPERVISION_REQUESTS_NAV_ROLES,
     category: 'Supervision'
   },
   {
     title: "Paramètres",
     url: "/settings",
     icon: Settings,
-    roles: ['Super Admin', 'Admin', 'Superviseur', 'Quality Control', 'TA', 'Téléopérateur', 'Chef de projet', 'MSU', 'Field', 'DP/Scripting'],
+    roles: ALL_APP_ROLES,
     category: 'Compte'
   },
   {
     title: "Aide",
     url: "/help",
     icon: HelpCircle,
-    roles: ['Super Admin', 'Admin', 'Superviseur', 'Quality Control'],
+    roles: HELP_NAV_ROLES,
     category: 'Compte'
   },
   {
     title: "Mon Profil",
     url: "/user/profile",
     icon: User,
-    roles: ['TA', 'Téléopérateur', 'Chef de projet', 'Quality Control', 'MSU', 'Field', 'DP/Scripting'],
+    roles: PROFILE_NAV_ROLES,
     category: 'Compte'
   },
   {
     title: "Déconnexion",
     url: "#",
     icon: LogOutIcon,
-    roles: ['Super Admin', 'Admin', 'Superviseur', 'TA', 'Téléopérateur', 'Chef de projet', 'MSU', 'Field', 'DP/Scripting'],
+    roles: ALL_APP_ROLES,
     category: 'Compte',
     onClick: undefined // Géré par handleLogout dans le composant
   }
@@ -380,7 +390,7 @@ export function AppSidebarNew({ onCloseMobile }: AppSidebarNewProps = {}) {
               <div
                 className={cn(
                   "w-10 h-10 rounded-full flex items-center justify-center text-lg font-semibold",
-                  user.role === 'Super Admin' || user.role === 'Admin'
+                  user.role === 'Super Admin' || user.role === 'Admin' || user.role === 'DGAP-DIR'
                     ? "bg-amber-500/25 text-amber-50"
                     : user.role === 'Superviseur'
                     ? "bg-emerald-400/25 text-emerald-50"
@@ -396,8 +406,8 @@ export function AppSidebarNew({ onCloseMobile }: AppSidebarNewProps = {}) {
                 <p className="text-sm font-medium text-white truncate">
                   {user.fullName || user.email}
                 </p>
-                <p className="text-xs text-emerald-200/80 truncate">
-                  {user.role}
+                <p className="text-xs text-emerald-200/80 truncate" title={user.role}>
+                  {formatRoleLabel(user.role)}
                 </p>
                <div className="mt-2 text-xs text-muted-foreground flex items-center">
                 <Clock className="h-3 w-3 mr-1" />

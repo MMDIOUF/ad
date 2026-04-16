@@ -152,22 +152,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   // Normaliser les rôles provenant de l'API/mock vers les rôles internes
   const normalizeRole = (role?: string): UserRole => {
-    switch (role) {
-      case 'Super Admin':
-      case 'Admin':
-      case 'Superviseur':
-      case 'Téléopérateur':
-      case 'Quality Control':
-      case 'Chef de projet':
-      case 'MSU':
-      case 'Field':
-      case 'DP/Scripting':
-        return role as UserRole;
-      case 'TA':
-        return 'Téléopérateur';
-      default:
-        return 'Téléopérateur';
-    }
+    const raw = String(role || "").trim();
+    if (!raw) return "Téléopérateur";
+    // Compat legacy
+    if (raw === "TA") return "Téléopérateur";
+    // DGAP codes + legacy labels are stored as strings; accept them as-is.
+    return raw as UserRole;
   };
 
   // Fonction utilitaire pour obtenir le chemin du tableau de bord en fonction du rôle

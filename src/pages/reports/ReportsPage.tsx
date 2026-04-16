@@ -61,6 +61,7 @@ import {
 } from "lucide-react";
 import EmptyStateCard from "@/components/user/EmptyStateCard";
 import { userService } from "@/services/api/userService";
+import { ADMIN_UI_ROLES } from "@/config/dgapReference";
 
 interface Report {
   id: string;
@@ -95,7 +96,7 @@ const ReportsPage = () => {
   useEffect(() => {
     const loadUsers = async () => {
       try {
-        const all = await userService.getUsers();
+        const all = await userService.getAssignableUsers();
         setShareUsers(Array.isArray(all) ? all : []);
       } catch {
         setShareUsers([]);
@@ -200,8 +201,8 @@ const ReportsPage = () => {
     <div className="container mx-auto p-6">
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-3xl font-bold">Rapports</h1>
-          <p className="text-muted-foreground">Gérez et visualisez vos rapports</p>
+          <h1 className="text-3xl font-bold">Rapports opérationnels DGAP</h1>
+          <p className="text-muted-foreground">Consolidez, partagez et exploitez les rapports de suivi des missions</p>
         </div>
         <Button onClick={() => setShowCreateDialog(true)}>
           <Plus className="h-4 w-4 mr-2" />
@@ -213,15 +214,15 @@ const ReportsPage = () => {
         <div className="flex justify-between items-center">
           <TabsList>
             <TabsTrigger value="all">Tous les rapports</TabsTrigger>
-            <TabsTrigger value="my">Mes rapports</TabsTrigger>
-            <TabsTrigger value="shared">Partagés</TabsTrigger>
+            <TabsTrigger value="my">Mes rapports DGAP</TabsTrigger>
+            <TabsTrigger value="shared">Partages actifs</TabsTrigger>
             <TabsTrigger value="drafts">Brouillons</TabsTrigger>
           </TabsList>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               className="pl-10 w-[300px]"
-              placeholder="Rechercher un rapport..."
+              placeholder="Rechercher un rapport (mission, type, auteur)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -320,7 +321,7 @@ const ReportsPage = () => {
                               <Download className="h-4 w-4 mr-2" />
                               Télécharger
                             </DropdownMenuItem>
-                            {(report.author === user?.fullName || user?.role === 'Admin' || user?.role === 'Super Admin') && (
+                            {(report.author === user?.fullName || ADMIN_UI_ROLES.includes(String(user?.role || ''))) && (
                               <DropdownMenuItem 
                                 className="cursor-pointer flex items-center"
                                 onClick={() => {
@@ -349,19 +350,19 @@ const ReportsPage = () => {
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Créer un nouveau rapport</DialogTitle>
+            <DialogTitle>Créer un nouveau rapport DGAP</DialogTitle>
             <DialogDescription>
-              Remplissez les informations pour créer un nouveau rapport.
+              Renseignez les paramètres du rapport opérationnel à produire.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
-              <Label htmlFor="title">Titre du rapport*</Label>
+              <Label htmlFor="title">Intitulé du rapport*</Label>
               <Input
                 id="title"
                 value={newReportFormData.title}
                 onChange={(e) => setNewReportFormData({ ...newReportFormData, title: e.target.value })}
-                placeholder="Ex: Rapport de performance mensuel"
+                placeholder="Ex: Suivi mensuel des missions DRAP Dakar"
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -375,17 +376,17 @@ const ReportsPage = () => {
                     <SelectValue placeholder="Sélectionner" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="data">Données brutes</SelectItem>
-                    <SelectItem value="performance">Performance</SelectItem>
+                    <SelectItem value="data">Données opérationnelles</SelectItem>
+                    <SelectItem value="performance">Performance mission</SelectItem>
                     <SelectItem value="analytics">Analytique</SelectItem>
-                    <SelectItem value="statistics">Statistiques</SelectItem>
-                    <SelectItem value="kpi">KPI</SelectItem>
-                    <SelectItem value="activity">Activité</SelectItem>
+                    <SelectItem value="statistics">Statistiques institutionnelles</SelectItem>
+                    <SelectItem value="kpi">Indicateurs clés (KPI)</SelectItem>
+                    <SelectItem value="activity">Activité terrain</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="category">Catégorie</Label>
+                <Label htmlFor="category">Catégorie DGAP</Label>
                 <Select
                   value={newReportFormData.category}
                   onValueChange={(value) => setNewReportFormData({ ...newReportFormData, category: value })}
@@ -395,17 +396,17 @@ const ReportsPage = () => {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="performance">Performance</SelectItem>
-                    <SelectItem value="quality">Qualité</SelectItem>
-                    <SelectItem value="technical">Technique</SelectItem>
-                    <SelectItem value="monthly">Mensuel</SelectItem>
-                    <SelectItem value="quarterly">Trimestriel</SelectItem>
-                    <SelectItem value="yearly">Annuel</SelectItem>
+                    <SelectItem value="quality">Qualité de service</SelectItem>
+                    <SelectItem value="technical">Technique / systèmes</SelectItem>
+                    <SelectItem value="monthly">Suivi mensuel</SelectItem>
+                    <SelectItem value="quarterly">Suivi trimestriel</SelectItem>
+                    <SelectItem value="yearly">Bilan annuel</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="period">Période</Label>
+              <Label htmlFor="period">Période de reporting</Label>
               <Select
                 value={newReportFormData.period}
                 onValueChange={(value) => setNewReportFormData({ ...newReportFormData, period: value })}
@@ -434,16 +435,16 @@ const ReportsPage = () => {
       <Dialog open={showShareDialog} onOpenChange={setShowShareDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Partager le rapport</DialogTitle>
+            <DialogTitle>Partager le rapport DGAP</DialogTitle>
             <DialogDescription>
-              Choisissez avec qui partager "{selectedReport?.title}".
+              Choisissez les destinataires autorisés pour "{selectedReport?.title}".
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="space-y-2">
-              <Label>Partager avec des groupes</Label>
+              <Label>Partager avec des groupes DGAP</Label>
               <div className="flex flex-wrap gap-2">
-                {['Équipe Direction', 'Superviseurs', 'Quality Control', 'Téléopérateurs'].map((group) => (
+                {['Direction centrale', 'Inspection/Contrôle', 'DRAP', 'Établissements'].map((group) => (
                   <Badge
                     key={group}
                     variant={selectedReport?.sharedWith.includes(group) ? "default" : "outline"}
@@ -474,7 +475,7 @@ const ReportsPage = () => {
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Options de partage</Label>
+              <Label>Habilitations de partage</Label>
               <div className="space-y-1">
                 <div className="flex items-center space-x-2">
                   <input type="checkbox" id="can-view" defaultChecked className="rounded" />

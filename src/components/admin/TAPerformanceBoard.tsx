@@ -60,7 +60,7 @@ const TAPerformanceBoard = () => {
   }, [data, projectId, typeFilter, q]);
 
   const exportCsv = () => {
-    const header = 'TA ID;Type;Projet;Heures;Unités;Logs;Cibles H;Cibles U;Cibles Tâches;Tâches Fait;En cours;Taux H%;Taux U%;Taux T%\n';
+    const header = "Agent ID;Type;Mission;Heures;Unités;Logs;Cibles H;Cibles U;Cibles Tâches;Tâches Fait;En cours;Taux H%;Taux U%;Taux T%\n";
     const lines = list.map(x => [
       x.taId,
       x.projectType || '',
@@ -89,7 +89,7 @@ const TAPerformanceBoard = () => {
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle>Performance TA par projet</CardTitle>
+          <CardTitle>Performance agents par mission</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-6">
           <div>
@@ -101,7 +101,7 @@ const TAPerformanceBoard = () => {
             <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
           </div>
           <div>
-            <div className="text-xs text-muted-foreground mb-1">Projet</div>
+            <div className="text-xs text-muted-foreground mb-1">Mission</div>
             <Select value={(projectId || '__all__') as any} onValueChange={(v) => setProjectId(v)}>
               <SelectTrigger><SelectValue placeholder="Tous" /></SelectTrigger>
               <SelectContent>
@@ -113,7 +113,7 @@ const TAPerformanceBoard = () => {
             </Select>
           </div>
           <div>
-            <div className="text-xs text-muted-foreground mb-1">Type de projet</div>
+            <div className="text-xs text-muted-foreground mb-1">Type de mission</div>
             <Select value={(typeFilter || '__all__') as any} onValueChange={(v) => setTypeFilter(v)}>
               <SelectTrigger><SelectValue placeholder="Tous" /></SelectTrigger>
               <SelectContent>
@@ -124,7 +124,7 @@ const TAPerformanceBoard = () => {
             </Select>
           </div>
           <div className="md:col-span-2">
-            <div className="text-xs text-muted-foreground mb-1">Recherche (TA, projet)</div>
+            <div className="text-xs text-muted-foreground mb-1">Recherche (agent, mission)</div>
             <Input placeholder="Rechercher..." value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
           <div className="md:col-span-6 flex gap-2">
@@ -136,13 +136,13 @@ const TAPerformanceBoard = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle>Créer un objectif (TA × Projet)</CardTitle>
+          <CardTitle>Créer un objectif (agent × mission)</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-5">
           <div>
-            <div className="text-xs text-muted-foreground mb-1">TA</div>
+            <div className="text-xs text-muted-foreground mb-1">Agent</div>
             <Select value={(objTaId || '') as any} onValueChange={setObjTaId}>
-              <SelectTrigger><SelectValue placeholder="Choisir un TA" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder="Choisir un agent" /></SelectTrigger>
               <SelectContent>
                 {(tas || []).map((u: any) => (
                   <SelectItem key={u.id} value={u.id}>{u.fullName || u.email || u.id}</SelectItem>
@@ -151,9 +151,9 @@ const TAPerformanceBoard = () => {
             </Select>
           </div>
           <div>
-            <div className="text-xs text-muted-foreground mb-1">Projet</div>
+            <div className="text-xs text-muted-foreground mb-1">Mission</div>
             <Select value={(objProjectId || '') as any} onValueChange={setObjProjectId}>
-              <SelectTrigger><SelectValue placeholder="Choisir un projet" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder="Choisir une mission" /></SelectTrigger>
               <SelectContent>
                 {(projects || []).map((p: any) => (
                   <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
@@ -197,8 +197,8 @@ const TAPerformanceBoard = () => {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>TA</TableHead>
-              <TableHead>Projet</TableHead>
+              <TableHead>Agent</TableHead>
+              <TableHead>Mission</TableHead>
               <TableHead>Type</TableHead>
               <TableHead className="text-right">Heures</TableHead>
               <TableHead className="text-right">Unités</TableHead>

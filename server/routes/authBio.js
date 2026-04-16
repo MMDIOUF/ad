@@ -165,7 +165,7 @@ export function registerAuthBioRoutes(app) {
       if (match) {
         const { rows } = await pool.query(
           `
-            SELECT id, email, full_name, role, teleop_code
+            SELECT id, email, full_name, role, login_id, teleop_code
             FROM users
             WHERE id = $1
           `,
@@ -217,6 +217,7 @@ export function registerAuthBioRoutes(app) {
             fullName: existingUser.full_name,
             full_name: existingUser.full_name,
             role: existingUser.role,
+            login_id: existingUser.login_id,
             teleop_code: existingUser.teleop_code,
             face_registered: true,
           },
@@ -256,6 +257,7 @@ export function registerAuthBioRoutes(app) {
           SELECT id
           FROM users
           WHERE LOWER(CAST(id AS TEXT)) = LOWER($1)
+             OR LOWER(COALESCE(login_id, '')) = LOWER($1)
              OR LOWER(COALESCE(email, '')) = LOWER($1)
              OR LOWER(COALESCE(teleop_code, '')) = LOWER($1)
              OR LOWER(COALESCE(external_id, '')) = LOWER($1)

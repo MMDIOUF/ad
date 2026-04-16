@@ -174,7 +174,7 @@ const TADashboard = () => {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8">
         <div>
           <h1 className="text-3xl font-bold">Bienvenue {user?.fullName}</h1>
-          <p className="text-muted-foreground">Tableau de bord Téléopérateur</p>
+          <p className="text-muted-foreground">Espace agent — missions et tâches (DGAP)</p>
         </div>
       </div>
 
@@ -235,9 +235,9 @@ const TADashboard = () => {
             <Input type="date" value={logDate} onChange={(e) => setLogDate(e.target.value)} />
           </div>
           <div className="md:col-span-2">
-            <div className="text-xs text-muted-foreground mb-1">Projet</div>
+            <div className="text-xs text-muted-foreground mb-1">Mission</div>
             <Select value={(logProjectId || '') as any} onValueChange={setLogProjectId}>
-              <SelectTrigger><SelectValue placeholder="Choisir un projet" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder="Choisir une mission" /></SelectTrigger>
               <SelectContent>
                 {(projects || []).map((p: any) => (
                   <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>

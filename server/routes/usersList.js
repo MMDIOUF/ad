@@ -3,7 +3,31 @@ import bcrypt from "bcrypt";
 import { pool } from "../lib/db/pool.js";
 import { requireAuth, requireRoles } from "../middleware/auth.js";
 
-const ADMIN_ROLES = ["Super Admin", "Admin"];
+const ADMIN_ROLES = ["Super Admin", "Admin", "DGAP-DIR", "DGAP-DC-AJ", "DGAP-DC-RH", "DGAP-DC-SEC", "DGAP-DC-RS", "DGAP-DC-FIN"];
+const PROJECT_ASSIGNMENT_ROLES = [
+  ...ADMIN_ROLES,
+  "DGAP-INS",
+  "DGAP-CON",
+  "DGAP-SUR",
+  "DRAP-DIR",
+  "DRAP-OFF",
+  "ETS-DIR",
+  "ETS-ADJ",
+];
+
+const DGAP_PROJECT_LEAD_ROLES = [
+  "DGAP-DIR",
+  "DGAP-DC-AJ",
+  "DGAP-DC-RH",
+  "DGAP-DC-SEC",
+  "DGAP-DC-RS",
+  "DGAP-DC-FIN",
+  "DRAP-DIR",
+  "ETS-DIR",
+  "ETS-ADJ",
+];
+const DGAP_CONTROL_ROLES = ["DGAP-INS", "DGAP-CON", "DGAP-SUR", "DRAP-OFF", "ETS-CC"];
+const DGAP_SUPERVISION_ROLES = ["DGAP-SUR", "DRAP-DIR", "DRAP-OFF", "ETS-DIR", "ETS-ADJ"];
 
 function stripAccents(s) {
   try {
@@ -55,6 +79,7 @@ async function generateUniqueExternalId({ id, fullName, role }) {
 function mapUserRow(r) {
   return {
     id: String(r.id),
+    loginId: r.loginId || r.login_id || `dgap-${String(r.id).toLowerCase()}`,
     email: r.email || "",
     fullName: r.fullName || "",
     full_name: r.fullName || "",
@@ -69,11 +94,30 @@ function mapUserRow(r) {
 export function registerUsersListRoutes(app) {
   const router = express.Router();
 
+  router.get("/assignable", requireAuth, requireRoles(PROJECT_ASSIGNMENT_ROLES), async (_req, res) => {
+    try {
+      const roleSet = new Set([...DGAP_PROJECT_LEAD_ROLES, ...DGAP_CONTROL_ROLES, ...DGAP_SUPERVISION_ROLES]);
+      const { rows } = await pool.query(
+        `
+          SELECT id::text AS id, login_id AS "loginId", email, full_name AS "fullName", role, created_at AS "createdAt", updated_at AS "updatedAt"
+          FROM users
+          WHERE role = ANY($1::text[])
+          ORDER BY full_name ASC, created_at DESC NULLS LAST
+          LIMIT 2000
+        `,
+        [Array.from(roleSet)]
+      );
+      return res.json(rows.map(mapUserRow));
+    } catch (e) {
+      return res.status(500).json({ message: e?.message || "assignable users error" });
+    }
+  });
+
   router.get("/", requireAuth, requireRoles(ADMIN_ROLES), async (_req, res) => {
     try {
       const { rows } = await pool.query(
         `
-        SELECT id::text AS id, email, full_name AS "fullName", role, created_at AS "createdAt", updated_at AS "updatedAt"
+        SELECT id::text AS id, login_id AS "loginId", email, full_name AS "fullName", role, created_at AS "createdAt", updated_at AS "updatedAt"
         FROM users
         ORDER BY created_at DESC NULLS LAST, id DESC
         LIMIT 1000
@@ -91,7 +135,7 @@ export function registerUsersListRoutes(app) {
       if (!q) return res.json([]);
       const { rows } = await pool.query(
         `
-          SELECT id::text AS id, email, full_name AS "fullName", role, created_at AS "createdAt", updated_at AS "updatedAt"
+          SELECT id::text AS id, login_id AS "loginId", email, full_name AS "fullName", role, created_at AS "createdAt", updated_at AS "updatedAt"
           FROM users
           WHERE LOWER(COALESCE(email, '')) LIKE LOWER($1)
              OR LOWER(COALESCE(full_name, '')) LIKE LOWER($1)
@@ -112,7 +156,7 @@ export function registerUsersListRoutes(app) {
       const { role } = req.params;
       const { rows } = await pool.query(
         `
-          SELECT id::text AS id, email, full_name AS "fullName", role, created_at AS "createdAt", updated_at AS "updatedAt"
+          SELECT id::text AS id, login_id AS "loginId", email, full_name AS "fullName", role, created_at AS "createdAt", updated_at AS "updatedAt"
           FROM users
           WHERE LOWER(COALESCE(role, '')) = LOWER($1)
           ORDER BY created_at DESC NULLS LAST
@@ -130,7 +174,7 @@ export function registerUsersListRoutes(app) {
       const { id } = req.params;
       const { rows } = await pool.query(
         `
-          SELECT id::text AS id, email, full_name AS "fullName", role, created_at AS "createdAt", updated_at AS "updatedAt"
+          SELECT id::text AS id, login_id AS "loginId", email, full_name AS "fullName", role, created_at AS "createdAt", updated_at AS "updatedAt"
           FROM users
           WHERE CAST(id AS TEXT) = $1
           LIMIT 1
@@ -157,7 +201,7 @@ export function registerUsersListRoutes(app) {
         `
           INSERT INTO users (email, full_name, role, teleop_code, external_id, password_hash, created_at, updated_at)
           VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())
-          RETURNING id::text AS id, email, full_name AS "fullName", role, created_at AS "createdAt", updated_at AS "updatedAt"
+          RETURNING id::text AS id, login_id AS "loginId", email, full_name AS "fullName", role, created_at AS "createdAt", updated_at AS "updatedAt"
         `,
         [email || null, fullName, role, teleopCode || null, externalId || null, passwordHash]
       );
@@ -171,9 +215,20 @@ export function registerUsersListRoutes(app) {
           await pool.query(`UPDATE users SET external_id = $1, updated_at = NOW() WHERE CAST(id AS TEXT) = $2`, [newExternalId, id]);
         }
       } catch {}
+      // Assigner un login_id DGAP = "dgap-<teleop_code>" (fallback sur id numérique)
+      try {
+        if (created?.id) {
+          const slug = teleopCode ? String(teleopCode).toLowerCase().trim() : String(created.id).toLowerCase();
+          const computedLoginId = `dgap-${slug}`;
+          await pool.query(
+            `UPDATE users SET login_id = COALESCE(NULLIF(login_id, ''), $1), updated_at = NOW() WHERE CAST(id AS TEXT) = $2`,
+            [computedLoginId, String(created.id)]
+          );
+        }
+      } catch {}
       // Re-lire la ligne complète
       const reread = await pool.query(
-        `SELECT id::text AS id, email, full_name AS "fullName", role, created_at AS "createdAt", updated_at AS "updatedAt" FROM users WHERE CAST(id AS TEXT) = $1 LIMIT 1`,
+        `SELECT id::text AS id, login_id AS "loginId", email, full_name AS "fullName", role, created_at AS "createdAt", updated_at AS "updatedAt" FROM users WHERE CAST(id AS TEXT) = $1 LIMIT 1`,
         [created.id]
       );
       return res.status(201).json(mapUserRow(reread.rows[0] || created));
@@ -195,7 +250,7 @@ export function registerUsersListRoutes(app) {
               role = COALESCE($3, role),
               updated_at = NOW()
           WHERE CAST(id AS TEXT) = $4
-          RETURNING id::text AS id, email, full_name AS "fullName", role, created_at AS "createdAt", updated_at AS "updatedAt"
+          RETURNING id::text AS id, login_id AS "loginId", email, full_name AS "fullName", role, created_at AS "createdAt", updated_at AS "updatedAt"
         `,
         [email || null, fullName || null, role || null, id]
       );

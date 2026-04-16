@@ -49,26 +49,14 @@ export function splitFullName(fullName: string): { firstName: string; lastName: 
   return { firstName, lastName };
 }
 
+import { formatRoleLabel } from "@/lib/roleLabels";
+
 /**
- * Traduit un rôle technique en libellé français
- * @param role - Identifiant technique du rôle
- * @returns Libellé français du rôle
+ * Traduit un rôle technique en libellé français (référentiel DGAP + legacy).
  */
 export function translateRole(role: string): string {
-  switch (role) {
-    case 'Super Admin':
-      return 'Super Administrateur';
-    case 'Admin':
-      return 'Administrateur';
-    case 'Superviseur':
-      return 'Superviseur';
-    case 'Quality Control':
-      return 'Contrôle Qualité';
-    case 'Téléopérateur':
-      return 'Téléopérateur';
-    default:
-      return role || 'Non défini';
-  }
+  const label = formatRoleLabel(role);
+  return label === "—" ? "Non défini" : label;
 }
 
 /**

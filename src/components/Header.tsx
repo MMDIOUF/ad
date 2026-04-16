@@ -1,6 +1,7 @@
 import { Bell, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import { formatRoleLabel } from "@/lib/roleLabels";
 
 interface HeaderProps {
   onMenuClick?: () => void;
@@ -80,8 +81,8 @@ export function Header({ onMenuClick }: HeaderProps) {
             <p className="text-sm font-medium text-foreground truncate max-w-[140px]">
               {user.fullName}
             </p>
-            <p className="text-xs text-muted-foreground capitalize truncate max-w-[120px]">
-              {user.role}
+            <p className="text-xs text-muted-foreground truncate max-w-[200px]" title={user.role}>
+              {formatRoleLabel(user.role)}
             </p>
           </div>
           <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 cursor-pointer ring-1 ring-border">

@@ -16,7 +16,8 @@ export interface AuthResponse {
     id: string;
     email: string;
     fullName: string;
-    role: 'Super Admin' | 'Admin' | 'Superviseur' | 'Téléopérateur' | 'Quality Control' | 'Chef de projet' | 'MSU' | 'Field' | 'DP/Scripting';
+    // Roles are stored in DB as strings (legacy + DGAP codes).
+    role: string;
     lastLogin?: string;
     qrToken?: string;
   };

@@ -26,6 +26,8 @@ export interface Project {
   priority?: string;
   drap?: string;
   establishment?: string;
+  establishmentType?: string;
+  establishmentCapacity?: string;
   submittedAt?: string;
   validatedAt?: string;
   closedAt?: string;
@@ -57,6 +59,8 @@ export interface CreateProjectInput {
   priority?: string;
   drap?: string;
   establishment?: string;
+  establishmentType?: string;
+  establishmentCapacity?: string;
   submittedAt?: string;
   validatedAt?: string;
   closedAt?: string;

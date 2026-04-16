@@ -76,12 +76,30 @@ const authLimiter = rateLimit({
     
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS qr_token TEXT').catch(() => {});
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS external_id TEXT').catch(() => {});
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS login_id TEXT').catch(() => {});
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS teleop_code TEXT').catch(() => {});
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS facial_descriptor TEXT').catch(() => {});
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255)').catch(() => {});
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_enabled BOOLEAN DEFAULT FALSE').catch(() => {});
     await pool.query('ALTER TABLE users ADD CONSTRAINT unique_qr_token UNIQUE (qr_token)').catch(() => {});
-    
+    await pool.query('ALTER TABLE users ADD CONSTRAINT unique_login_id UNIQUE (login_id)').catch(() => {});
+
+    // Synchroniser login_id = "dgap-<teleop_code>" pour tous les utilisateurs
+    await pool.query(`
+      UPDATE users
+      SET login_id   = 'dgap-' || LOWER(
+                         COALESCE(NULLIF(TRIM(teleop_code), ''), CAST(id AS TEXT))
+                       ),
+          updated_at = NOW()
+      WHERE id IS NOT NULL
+        AND (
+          login_id IS NULL
+          OR login_id = 'dgap-' || LOWER(CAST(id AS TEXT))
+        );
+    `).then(r => {
+      if (r.rowCount > 0) console.log(`[db] login_id dgap synced: ${r.rowCount} user(s)`);
+    }).catch(() => {});
+
     // Table connection_logs - Création et Colonnes
     await pool.query(`
       CREATE TABLE IF NOT EXISTS connection_logs (
@@ -258,6 +276,8 @@ const authLimiter = rateLimit({
         quotas_initial JSONB,
         quotas_actuals JSONB,
         quotas_meta JSONB,
+        establishment_type TEXT,
+        establishment_capacity TEXT,
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
@@ -269,6 +289,8 @@ const authLimiter = rateLimit({
     await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS priority TEXT').catch(() => {});
     await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS drap TEXT').catch(() => {});
     await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS establishment TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS establishment_type TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS establishment_capacity TEXT').catch(() => {});
     await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS submitted_at TIMESTAMPTZ').catch(() => {});
     await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS validated_at TIMESTAMPTZ').catch(() => {});
     await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS closed_at TIMESTAMPTZ').catch(() => {});

@@ -3,14 +3,6 @@ import { pool } from "../lib/db/pool.js";
 import { requireAuth, requireRoles } from "../middleware/auth.js";
 
 const ACCESS_ROLES = [
-  // legacy
-  "Super Admin",
-  "Admin",
-  "Superviseur",
-  "Quality Control",
-  "Chef de projet",
-  "Téléopérateur",
-  "TA",
   // DGAP référentiel interne
   "DGAP-DIR",
   "DGAP-DC-AJ",
@@ -36,6 +28,95 @@ const ACCESS_ROLES = [
   "ETS-COM",
   "ETS-INF",
 ];
+
+const DGAP_ADMIN_ROLES = ["DGAP-DIR", "DGAP-DC-AJ", "DGAP-DC-RH", "DGAP-DC-SEC", "DGAP-DC-RS", "DGAP-DC-FIN"];
+const DGAP_PROJECT_LEAD_ROLES = [
+  "DGAP-DIR",
+  "DGAP-DC-AJ",
+  "DGAP-DC-RH",
+  "DGAP-DC-SEC",
+  "DGAP-DC-RS",
+  "DGAP-DC-FIN",
+  "DRAP-DIR",
+  "ETS-DIR",
+  "ETS-ADJ",
+];
+const DGAP_CONTROL_ROLES = ["DGAP-INS", "DGAP-CON", "DGAP-SUR", "DRAP-OFF", "ETS-CC"];
+const DGAP_SUPERVISION_ROLES = ["DGAP-SUR", "DRAP-DIR", "DRAP-OFF", "ETS-DIR", "ETS-ADJ"];
+const DGAP_ASSIGNABLE_ROLES = new Set([...DGAP_PROJECT_LEAD_ROLES, ...DGAP_CONTROL_ROLES, ...DGAP_SUPERVISION_ROLES]);
+
+async function fetchUserRolesByIds(ids = []) {
+  const cleaned = Array.from(new Set((ids || []).map((v) => String(v || "").trim()).filter(Boolean)));
+  if (!cleaned.length) return new Map();
+  const { rows } = await pool.query(
+    `
+      SELECT CAST(id AS TEXT) AS id, role
+      FROM users
+      WHERE CAST(id AS TEXT) = ANY($1::text[])
+    `,
+    [cleaned]
+  );
+  const byId = new Map();
+  for (const r of rows) byId.set(String(r.id), String(r.role || ""));
+  return byId;
+}
+
+async function validateDgapProjectPayload(b, actorRole, { partial = false } = {}) {
+  const errors = [];
+  const has = (k) => Object.prototype.hasOwnProperty.call(b || {}, k);
+
+  const drap = String(b?.drap || "").trim();
+  const legalBasis = String(b?.legalBasis || "").trim();
+  const missionScope = String(b?.missionScope || "").trim();
+  const establishment = String(b?.establishment || "").trim();
+  const establishmentType = String(b?.establishmentType || "").trim();
+  const establishmentCapacity = String(b?.establishmentCapacity || "").trim();
+  const missionType = String(b?.missionType || "").trim();
+  const operationalAxis = String(b?.operationalAxis || "").trim();
+  const projectType = String(b?.projectType || "").trim();
+
+  if (!partial || has("drap")) if (!drap) errors.push("DRAP requise");
+  if (!partial || has("legalBasis")) if (!legalBasis) errors.push("Base juridique requise");
+  if (!partial || has("missionScope")) if (!missionScope) errors.push("Périmètre opérationnel requis");
+  if (!partial || has("establishment")) if (!establishment) errors.push("Établissement requis");
+  if (!partial || has("establishmentType")) if (!establishmentType) errors.push("Typologie d'établissement requise");
+  if (!partial || has("establishmentCapacity")) if (!establishmentCapacity) errors.push("Capacité d'établissement requise");
+  if (!partial || has("missionType")) if (!missionType) errors.push("Type de mission requis");
+  if (!partial || has("operationalAxis")) if (!operationalAxis) errors.push("Axe opérationnel requis");
+
+  const isDgapAdmin = DGAP_ADMIN_ROLES.includes(String(actorRole || ""));
+  if ((!partial || has("projectType")) && !isDgapAdmin && projectType && projectType !== "CATI") {
+    errors.push("Modalité non autorisée (CATI uniquement hors administration centrale DGAP)");
+  }
+
+  const managerId = String(b?.managerId || "").trim();
+  const members = Array.isArray(b?.members) ? b.members.map((v) => String(v || "").trim()).filter(Boolean) : [];
+  if (!partial || has("managerId") || has("members")) {
+    if (!managerId && !members.length) errors.push("Pilotage requis (pilote principal ou membres)");
+  }
+
+  const candidateIds = [...members, ...(managerId ? [managerId] : [])];
+  if (candidateIds.length) {
+    const byId = await fetchUserRolesByIds(candidateIds);
+    const unknownIds = candidateIds.filter((id) => !byId.has(id));
+    if (unknownIds.length) errors.push(`Utilisateurs introuvables: ${unknownIds.join(", ")}`);
+
+    if (managerId) {
+      const managerRole = byId.get(managerId);
+      if (managerRole && !DGAP_PROJECT_LEAD_ROLES.includes(managerRole)) {
+        errors.push("Le pilote principal doit appartenir aux rôles de pilotage DGAP/DRAP/ETS");
+      }
+    }
+
+    const invalidMembers = members.filter((id) => {
+      const role = byId.get(id);
+      return role && !DGAP_ASSIGNABLE_ROLES.has(role);
+    });
+    if (invalidMembers.length) errors.push(`Membres invalides (hors périmètre DGAP assignable): ${invalidMembers.join(", ")}`);
+  }
+
+  return { valid: errors.length === 0, errors };
+}
 
 function mapProjectRow(r) {
   return {
@@ -64,6 +145,8 @@ function mapProjectRow(r) {
     priority: r.priority || undefined,
     drap: r.drap || undefined,
     establishment: r.establishment || undefined,
+    establishmentType: r.establishmentType || undefined,
+    establishmentCapacity: r.establishmentCapacity || undefined,
     submittedAt: r.submittedAt ? new Date(r.submittedAt).toISOString() : undefined,
     validatedAt: r.validatedAt ? new Date(r.validatedAt).toISOString() : undefined,
     closedAt: r.closedAt ? new Date(r.closedAt).toISOString() : undefined,
@@ -123,6 +206,8 @@ export const registerProjectsRoutes = (app) => {
             priority,
             drap,
             establishment,
+            establishment_type AS "establishmentType",
+            establishment_capacity AS "establishmentCapacity",
             submitted_at AS "submittedAt",
             validated_at AS "validatedAt",
             closed_at AS "closedAt",
@@ -172,6 +257,8 @@ export const registerProjectsRoutes = (app) => {
             priority,
             drap,
             establishment,
+            establishment_type AS "establishmentType",
+            establishment_capacity AS "establishmentCapacity",
             submitted_at AS "submittedAt",
             validated_at AS "validatedAt",
             closed_at AS "closedAt",
@@ -198,6 +285,11 @@ export const registerProjectsRoutes = (app) => {
     try {
       const b = req.body || {};
       if (!b.name) return res.status(400).json({ message: "name requis" });
+      const actorRole = String(req.user?.role || "");
+      const validation = await validateDgapProjectPayload(b, actorRole, { partial: false });
+      if (!validation.valid) return res.status(400).json({ message: validation.errors.join(" | ") });
+
+      const normalizedProjectType = DGAP_ADMIN_ROLES.includes(actorRole) ? (b.projectType || "CATI") : "CATI";
 
       const { rows } = await pool.query(
         `
@@ -208,7 +300,7 @@ export const registerProjectsRoutes = (app) => {
             created_by, is_private, manager_id,
             members, agencies,
             quotas_initial, quotas_meta,
-            reference_code, mission_type, priority, drap, establishment,
+            reference_code, mission_type, priority, drap, establishment, establishment_type, establishment_capacity,
             submitted_at, validated_at, closed_at,
             legal_basis, mission_scope, operational_axis, detention_context,
             created_at, updated_at
@@ -220,9 +312,9 @@ export const registerProjectsRoutes = (app) => {
             $9,$10,$11,
             $12,$13,
             $14,$15,
-            $16,$17,$18,$19,$20,
-            $21,$22,$23,
-            $24,$25,$26,$27,
+            $16,$17,$18,$19,$20,$21,$22,
+            $23,$24,$25,
+            $26,$27,$28,$29,
             NOW(), NOW()
           )
           RETURNING
@@ -249,6 +341,8 @@ export const registerProjectsRoutes = (app) => {
             priority,
             drap,
             establishment,
+            establishment_type AS "establishmentType",
+            establishment_capacity AS "establishmentCapacity",
             submitted_at AS "submittedAt",
             validated_at AS "validatedAt",
             closed_at AS "closedAt",
@@ -266,7 +360,7 @@ export const registerProjectsRoutes = (app) => {
           b.startDate || null,
           b.endDate || null,
           b.status || "active",
-          b.projectType || "CATI",
+          normalizedProjectType,
           !!b.approved,
           req.user?.id ? String(req.user.id) : (b.createdBy || null),
           !!b.isPrivate,
@@ -280,6 +374,8 @@ export const registerProjectsRoutes = (app) => {
           b.priority || null,
           b.drap || null,
           b.establishment || null,
+          b.establishmentType || null,
+          b.establishmentCapacity || null,
           b.submittedAt ? new Date(b.submittedAt) : null,
           b.validatedAt ? new Date(b.validatedAt) : null,
           b.closedAt ? new Date(b.closedAt) : null,
@@ -301,6 +397,13 @@ export const registerProjectsRoutes = (app) => {
     try {
       const { id } = req.params;
       const b = req.body || {};
+      const actorRole = String(req.user?.role || "");
+      const validation = await validateDgapProjectPayload(b, actorRole, { partial: true });
+      if (!validation.valid) return res.status(400).json({ message: validation.errors.join(" | ") });
+
+      const normalizedProjectType = Object.prototype.hasOwnProperty.call(b, "projectType")
+        ? (DGAP_ADMIN_ROLES.includes(actorRole) ? b.projectType : "CATI")
+        : null;
 
       const { rows } = await pool.query(
         `
@@ -325,15 +428,17 @@ export const registerProjectsRoutes = (app) => {
             priority = COALESCE($17, priority),
             drap = COALESCE($18, drap),
             establishment = COALESCE($19, establishment),
-            submitted_at = COALESCE($20, submitted_at),
-            validated_at = COALESCE($21, validated_at),
-            closed_at = COALESCE($22, closed_at),
-            legal_basis = COALESCE($23, legal_basis),
-            mission_scope = COALESCE($24, mission_scope),
-            operational_axis = COALESCE($25, operational_axis),
-            detention_context = COALESCE($26, detention_context),
+            establishment_type = COALESCE($20, establishment_type),
+            establishment_capacity = COALESCE($21, establishment_capacity),
+            submitted_at = COALESCE($22, submitted_at),
+            validated_at = COALESCE($23, validated_at),
+            closed_at = COALESCE($24, closed_at),
+            legal_basis = COALESCE($25, legal_basis),
+            mission_scope = COALESCE($26, mission_scope),
+            operational_axis = COALESCE($27, operational_axis),
+            detention_context = COALESCE($28, detention_context),
             updated_at = NOW()
-          WHERE CAST(id AS TEXT) = $27
+          WHERE CAST(id AS TEXT) = $29
           RETURNING
             id,
             name,
@@ -358,6 +463,8 @@ export const registerProjectsRoutes = (app) => {
             priority,
             drap,
             establishment,
+            establishment_type AS "establishmentType",
+            establishment_capacity AS "establishmentCapacity",
             submitted_at AS "submittedAt",
             validated_at AS "validatedAt",
             closed_at AS "closedAt",
@@ -375,7 +482,7 @@ export const registerProjectsRoutes = (app) => {
           b.startDate ?? null,
           b.endDate ?? null,
           b.status ?? null,
-          b.projectType ?? null,
+          normalizedProjectType,
           typeof b.approved === "boolean" ? b.approved : null,
           typeof b.isPrivate === "boolean" ? b.isPrivate : null,
           b.managerId ?? null,
@@ -388,6 +495,8 @@ export const registerProjectsRoutes = (app) => {
           b.priority ?? null,
           b.drap ?? null,
           b.establishment ?? null,
+          b.establishmentType ?? null,
+          b.establishmentCapacity ?? null,
           b.submittedAt ? new Date(b.submittedAt) : null,
           b.validatedAt ? new Date(b.validatedAt) : null,
           b.closedAt ? new Date(b.closedAt) : null,
@@ -431,7 +540,7 @@ export const registerProjectsRoutes = (app) => {
   router.post(
     "/:id/approve",
     requireAuth,
-    requireRoles(["Super Admin", "Admin", "Superviseur", "DGAP-DIR", "DGAP-DC-AJ", "DGAP-DC-RH", "DGAP-DC-SEC", "DGAP-DC-RS", "DGAP-DC-FIN", "DGAP-INS", "DRAP-DIR"]),
+    requireRoles(["DGAP-DIR", "DGAP-DC-AJ", "DGAP-DC-RH", "DGAP-DC-SEC", "DGAP-DC-RS", "DGAP-DC-FIN", "DGAP-INS", "DRAP-DIR"]),
     async (req, res) => {
     try {
       const { id } = req.params;
@@ -466,6 +575,8 @@ export const registerProjectsRoutes = (app) => {
             priority,
             drap,
             establishment,
+            establishment_type AS "establishmentType",
+            establishment_capacity AS "establishmentCapacity",
             submitted_at AS "submittedAt",
             validated_at AS "validatedAt",
             closed_at AS "closedAt",
@@ -490,7 +601,7 @@ export const registerProjectsRoutes = (app) => {
   router.post(
     "/:id/hold",
     requireAuth,
-    requireRoles(["Super Admin", "Admin", "Superviseur", "Chef de projet", "DGAP-DIR", "DGAP-DC-AJ", "DGAP-DC-RH", "DGAP-DC-SEC", "DGAP-DC-RS", "DGAP-DC-FIN", "DRAP-DIR", "ETS-DIR", "ETS-ADJ"]),
+    requireRoles(["DGAP-DIR", "DGAP-DC-AJ", "DGAP-DC-RH", "DGAP-DC-SEC", "DGAP-DC-RS", "DGAP-DC-FIN", "DRAP-DIR", "ETS-DIR", "ETS-ADJ"]),
     async (req, res) => {
     try {
       const { id } = req.params;
@@ -515,7 +626,7 @@ export const registerProjectsRoutes = (app) => {
   router.post(
     "/:id/archive",
     requireAuth,
-    requireRoles(["Super Admin", "Admin", "Superviseur", "DGAP-DIR", "DGAP-DC-AJ", "DGAP-DC-RH", "DGAP-DC-SEC", "DGAP-DC-RS", "DGAP-DC-FIN", "DGAP-INS", "DRAP-DIR"]),
+    requireRoles(["DGAP-DIR", "DGAP-DC-AJ", "DGAP-DC-RH", "DGAP-DC-SEC", "DGAP-DC-RS", "DGAP-DC-FIN", "DGAP-INS", "DRAP-DIR"]),
     async (req, res) => {
     try {
       const { id } = req.params;
@@ -540,7 +651,7 @@ export const registerProjectsRoutes = (app) => {
   router.post(
     "/:id/close",
     requireAuth,
-    requireRoles(["Super Admin", "Admin", "Superviseur", "Chef de projet", "DGAP-DIR", "DGAP-DC-AJ", "DGAP-DC-RH", "DGAP-DC-SEC", "DGAP-DC-RS", "DGAP-DC-FIN", "DRAP-DIR", "ETS-DIR", "ETS-ADJ"]),
+    requireRoles(["DGAP-DIR", "DGAP-DC-AJ", "DGAP-DC-RH", "DGAP-DC-SEC", "DGAP-DC-RS", "DGAP-DC-FIN", "DRAP-DIR", "ETS-DIR", "ETS-ADJ"]),
     async (req, res) => {
     try {
       const { id } = req.params;
@@ -563,7 +674,7 @@ export const registerProjectsRoutes = (app) => {
     }
   );
 
-  router.delete("/:id", requireAuth, requireRoles(["Super Admin", "Admin", "DGAP-DIR"]), async (req, res) => {
+  router.delete("/:id", requireAuth, requireRoles(["DGAP-DIR"]), async (req, res) => {
     try {
       const { id } = req.params;
       const result = await pool.query(`DELETE FROM projects WHERE CAST(id AS TEXT) = $1`, [id]);

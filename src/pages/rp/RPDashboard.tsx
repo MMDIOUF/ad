@@ -77,7 +77,7 @@ const RPDashboard = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Bienvenue {user?.fullName}</h1>
-          <p className="text-muted-foreground">Tableau de bord Responsable de Projet</p>
+          <p className="text-muted-foreground">Pilotage de mission — coordination opérationnelle (DGAP)</p>
         </div>
         <div className="flex gap-2">
           <Dialog open={openDialog} onOpenChange={setOpenDialog}>
@@ -148,10 +148,10 @@ const RPDashboard = () => {
       </div>
 
       <Card>
-        <CardHeader><CardTitle>Projets suivis</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Missions suivies</CardTitle></CardHeader>
         <CardContent>
           {projects.length === 0 ? (
-            <div className="text-sm text-muted-foreground">Aucun projet assigné pour le moment.</div>
+            <div className="text-sm text-muted-foreground">Aucune mission assignée pour le moment.</div>
           ) : (
             <div className="grid gap-2">
               {projects.map(p => (
@@ -173,11 +173,11 @@ const RPDashboard = () => {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Inactivité TA</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Inactivité (agents)</CardTitle></CardHeader>
         <CardContent>
           <Tabs value="inact">
             <TabsList>
-              <TabsTrigger value="inact">Inactivité TA</TabsTrigger>
+              <TabsTrigger value="inact">Inactivité (agents)</TabsTrigger>
             </TabsList>
             <TabsContent value="inact">
               <InactivityTab userId={user?.id} />
@@ -197,9 +197,9 @@ const RPDashboard = () => {
               <Input type="date" value={progDate} onChange={(e) => setProgDate(e.target.value)} />
             </div>
             <div>
-              <Label className="text-xs">Projet</Label>
+              <Label className="text-xs">Mission</Label>
               <Select value={(progProjectId || '') as any} onValueChange={setProgProjectId}>
-                <SelectTrigger><SelectValue placeholder="Choisir un projet" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder="Choisir une mission" /></SelectTrigger>
                 <SelectContent>
                   {(projects || []).map((p: any) => (
                     <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
@@ -227,7 +227,7 @@ const RPDashboard = () => {
             </div>
             <div className="flex justify-end">
               <Button onClick={async () => {
-                if (!progProjectId) { toast({ title:'Projet requis', description:'Sélectionnez un projet' , variant:'destructive' }); return; }
+                if (!progProjectId) { toast({ title:'Mission requise', description:'Sélectionnez une mission' , variant:'destructive' }); return; }
                 const n = (v: string) => v ? Number(v) : undefined;
                 try {
                   await projectTargets.addProgress({ projectId: progProjectId, date: progDate, hours: n(progHours), units: n(progUnits), tasks: n(progTasks), notes: progNotes || undefined, enteredBy: user?.id || 'RP' } as any);
@@ -246,11 +246,11 @@ const RPDashboard = () => {
       
 
       <Card>
-        <CardHeader><CardTitle>Demande de désactivation TA</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Demande de désactivation d'un agent</CardTitle></CardHeader>
         <CardContent>
           <div className="grid gap-3">
             <div>
-              <Label className="text-xs">ID TA</Label>
+              <Label className="text-xs">ID agent</Label>
               <Input placeholder="Ex: 0360" id="rp-deact-taid" />
             </div>
             <div>
@@ -261,9 +261,9 @@ const RPDashboard = () => {
               <Button onClick={() => {
                 const taId = (document.getElementById('rp-deact-taid') as HTMLInputElement)?.value?.trim();
                 const reason = (document.getElementById('rp-deact-reason') as HTMLInputElement)?.value?.trim();
-                if (!taId) { toast({ title:'ID TA requis', variant:'destructive' }); return; }
+                if (!taId) { toast({ title:'ID agent requis', variant:'destructive' }); return; }
                 inactivityService.requestDeactivation(taId, user?.id || 'RP', reason);
-                toast({ title: 'Demande envoyée', description: `Désactivation demandée pour TA ${taId}` });
+                toast({ title: 'Demande envoyée', description: `Désactivation demandée pour l'agent ${taId}` });
               }}>Soumettre</Button>
             </div>
           </div>

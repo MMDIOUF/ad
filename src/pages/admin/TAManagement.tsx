@@ -52,24 +52,24 @@ const TAManagement = () => {
     <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold text-slate-900">Gestion des TA</h1>
+          <h1 className="text-xl md:text-2xl font-bold text-slate-900">Gestion des agents</h1>
         </div>
         <Button>
           <PlusCircle className="mr-2 h-4 w-4" />
-          Ajouter un TA
+          Ajouter un agent
         </Button>
       </div>
 
       <Card className="shadow-card rounded-xl">
         <CardHeader>
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <CardTitle>Liste des TA</CardTitle>
+            <CardTitle>Liste des agents</CardTitle>
             <div className="flex space-x-2">
               <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   type="search"
-                  placeholder="Rechercher un TA..."
+                  placeholder="Rechercher un agent..."
                   className="pl-8 w-[200px] lg:w-[300px]"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}

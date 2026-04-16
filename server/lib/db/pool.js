@@ -5,11 +5,12 @@ const { Pool } = pg;
 
 const env = loadEnv();
 
+const dbUrl = env.DATABASE_URL || process.env.DATABASE_URL || '';
+const needsSsl = process.env.NODE_ENV === 'production' || dbUrl.includes('supabase');
+
 export const pool = new Pool({
-  connectionString: env.DATABASE_URL || process.env.DATABASE_URL,
-  ssl: process.env.NODE_ENV === 'production'
-    ? { rejectUnauthorized: false }
-    : false,
+  connectionString: dbUrl,
+  ssl: needsSsl ? { rejectUnauthorized: false } : false,
   max: 10,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 5_000,

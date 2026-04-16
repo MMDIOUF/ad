@@ -121,7 +121,7 @@ const NavComp: React.FC = () => {
     const groupComm = new Set(['Messages','Notifications']);
     const groupOrg = new Set(['Calendrier','Documents','Demandes','TA']);
     const groupRef = new Set(['Rapports','CATI-DIMENSION','CATI KOBO','CATI IFIELD']);
-    const groupStat = new Set(['Alertes','Fin de journée','Inactivité TA']);
+    const groupStat = new Set(['Alertes','Fin de journée','Inactivité (agents)']);
     const moreGroups = {
       communication: moreItems.filter(i => groupComm.has(i.label)),
       organisation: moreItems.filter(i => groupOrg.has(i.label)),

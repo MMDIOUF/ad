@@ -22,22 +22,8 @@ const NavigationHandler = () => {
         return;
       }
 
-      // Si l'utilisateur tente d'accéder à une route qui ne correspond pas à son rôle
-      if (isAuthenticated && user) {
-        const adminRoutes = ['/admin', '/admin/dashboard', '/admin/user-management', '/admin/roles', '/admin/permissions', '/admin/settings'];
-        const supervisorRoutes = ['/supervisor', '/supervisor/dashboard', '/supervisor/requests', '/supervisor/ta'];
-        const taRoutes = ['/ta', '/ta/dashboard'];
-
-        // Vérifier si l'utilisateur tente d'accéder à une route non autorisée
-        if (
-          (user.role !== 'Super Admin' && user.role !== 'Admin' && adminRoutes.some(route => location.pathname.startsWith(route))) ||
-          ((user.role !== 'Superviseur' && user.role !== 'Quality Control') && supervisorRoutes.some(route => location.pathname.startsWith(route))) ||
-          (user.role !== 'Téléopérateur' && taRoutes.some(route => location.pathname.startsWith(route)))
-        ) {
-          event.preventDefault();
-          navigate(getDashboardPath(user.role), { replace: true });
-        }
-      }
+      // Ne pas imposer de restrictions "legacy-only" ici.
+      // Les autorisations sont déjà gérées par les routes protégées (ProtectedRoute / permissions).
     };
 
     // Ajouter un gestionnaire d'événement pour le bouton précédent
@@ -189,8 +175,7 @@ const NavigationHandler = () => {
   // Ajouter un bouton d'aide "?" dans la barre de navigation avec un guide simple et intuitif
   useEffect(() => {
     if (!isAuthenticated || !user) return;
-    const allowed = ['Super Admin','Admin','Superviseur','Téléopérateur'];
-    if (!allowed.includes(user.role as any)) return;
+    // Accessible à tous les utilisateurs authentifiés (DGAP + legacy)
 
     const header = document.querySelector('header');
     const nav = header?.querySelector('nav');
@@ -240,26 +225,16 @@ const NavigationHandler = () => {
             <li><strong>Demandes de tâches</strong> (Master): valider ou rejeter les demandes de création depuis l'onglet dédié.</li>
             <li><strong>Profil</strong>: changer mot de passe et infos de compte.</li>
           </ul>`;
-      } else if (role === 'Superviseur') {
-        blocks = `
-          <h2 class="text-2xl font-semibold mb-2">Guide rapide — Superviseur</h2>
-          <p class="text-muted-foreground mb-4">Affectez vos TA et suivez leurs tâches.</p>
-          <ul class="list-disc pl-5 space-y-2 text-sm">
-            <li><strong>TA</strong>: assignez/retirez des téléopérateurs à votre équipe.</li>
-            <li><strong>Demandes</strong>: demandez la création d'un compte TA ou d'une tâche pour validation admin.</li>
-            <li><strong>Tâches</strong>: voyez et suivez les tâches assignées à votre équipe.</li>
-            <li><strong>Notifications</strong>: lisez vos notifications (nouveaux messages et actions importantes).</li>
-          </ul>`;
       } else {
-        // Téléopérateur
+        // Tous les autres rôles (DGAP + legacy non-admin)
         blocks = `
-          <h2 class="text-2xl font-semibold mb-2">Guide rapide — Téléopérateur</h2>
-          <p class="text-muted-foreground mb-4">Accédez rapidement à vos outils.</p>
+          <h2 class="text-2xl font-semibold mb-2">Guide rapide — Utilisateur</h2>
+          <p class="text-muted-foreground mb-4">Accédez rapidement à vos missions, tâches et outils.</p>
           <ul class="list-disc pl-5 space-y-2 text-sm">
-            <li><strong>Plateforme TA</strong>: bouton dédié pour ouvrir la plateforme externe.</li>
-            <li><strong>Notifications</strong>: consultez vos notifications.</li>
-            <li><strong>Tâches</strong>: suivez vos tâches assignées et leur statut.</li>
-            <li><strong>Profil</strong>: mettez à jour votre mot de passe.</li>
+            <li><strong>Missions</strong>: consultez la liste et accédez aux détails.</li>
+            <li><strong>Tâches</strong>: suivez vos tâches, filtres et statuts.</li>
+            <li><strong>Rapports</strong>: accès selon habilitation.</li>
+            <li><strong>Profil</strong>: mettez à jour vos informations et votre mot de passe.</li>
           </ul>`;
       }
 

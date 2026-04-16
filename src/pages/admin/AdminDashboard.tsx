@@ -354,7 +354,7 @@ const AdminDashboard = () => {
   const getRecipientText = (recipients) => {
     switch (recipients) {
       case "all": return "Tous";
-      case "ta": return "TA";
+      case "ta": return "Agents opérationnels";
       case "supervisors": return "Superviseurs";
       default: return "Personnalisé";
     }
@@ -393,7 +393,7 @@ const AdminDashboard = () => {
           </Button>
           <Button variant="outline" onClick={() => navigate('/admin/inactivity')}>
             <UserX className="h-4 w-4 mr-2" />
-            Inactivité TA
+            Inactivité (agents)
           </Button>
           {isMaster && (
             <>
@@ -415,7 +415,7 @@ const AdminDashboard = () => {
           <TabsTrigger value="roles">Rôles</TabsTrigger>
           <TabsTrigger value="tasks">Tâches</TabsTrigger>
           <TabsTrigger value="messages">Messages</TabsTrigger>
-          <TabsTrigger value="ta_performance">Performance TA</TabsTrigger>
+          <TabsTrigger value="ta_performance">Performance agents</TabsTrigger>
           {isMaster && (
             <TabsTrigger value="task_requests">Demandes tâches</TabsTrigger>
           )}
@@ -439,14 +439,14 @@ const AdminDashboard = () => {
 
             <Card className="min-h-[120px] shadow-card border-l-4 border-emerald-500/70 bg-card/95 hover:bg-card transition-colors">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">TA Actifs</CardTitle>
+                <CardTitle className="text-sm font-medium">Agents actifs</CardTitle>
                 <div className="h-8 w-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
                   <UserPlus className="h-4 w-4" />
                 </div>
               </CardHeader>
               <CardContent>
                 <div className="text-3xl font-extrabold tracking-tight text-emerald-700">{liveStats.taCount}</div>
-                <p className="text-xs text-muted-foreground">TA en activité</p>
+                <p className="text-xs text-muted-foreground">Agents en activité</p>
               </CardContent>
             </Card>
 
@@ -933,7 +933,7 @@ const AdminDashboard = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tous</SelectItem>
-                  <SelectItem value="ta">TA</SelectItem>
+                  <SelectItem value="ta">Agents opérationnels</SelectItem>
                   <SelectItem value="supervisors">Superviseurs</SelectItem>
                 </SelectContent>
               </Select>

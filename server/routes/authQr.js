@@ -57,7 +57,7 @@ export function registerAuthQrRoutes(app) {
       // Recherche par token EXACT
       const { rows } = await pool.query(
         `
-          SELECT id, email, full_name, role, teleop_code
+          SELECT id, email, full_name, role, login_id, teleop_code
           FROM users
           WHERE qr_token = $1
         `,
@@ -100,6 +100,7 @@ export function registerAuthQrRoutes(app) {
             fullName: user.full_name,
             full_name: user.full_name,
             role: user.role,
+            login_id: user.login_id,
             teleop_code: user.teleop_code,
             qr_token: token, // Since we found it via this token
           },
@@ -138,9 +139,10 @@ export function registerAuthQrRoutes(app) {
       // 1. Trouver l'utilisateur pour récupérer ses infos réelles
       const { rows: userRows } = await pool.query(
         `
-          SELECT id, full_name, role 
-          FROM users 
+          SELECT id, full_name, role
+          FROM users
           WHERE LOWER(CAST(id AS TEXT)) = LOWER($1)
+             OR LOWER(COALESCE(login_id, '')) = LOWER($1)
              OR LOWER(COALESCE(email, '')) = LOWER($1)
              OR LOWER(COALESCE(teleop_code, '')) = LOWER($1)
              OR LOWER(COALESCE(external_id, '')) = LOWER($1)

@@ -8,9 +8,9 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 import { useAuth } from '@/contexts/AuthContext';
-import { ROLES } from '@/config/roles';
 import { FolderKanban, Search, ShieldCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { ALL_APP_ROLES } from '@/config/dgapReference';
 
 const ProjectsPage = () => {
   const navigate = useNavigate();
@@ -27,7 +27,7 @@ const ProjectsPage = () => {
 
   const canCreate = (() => {
     const r = (user?.role || '') as string;
-    return [...ROLES.ADMIN, ...ROLES.SUPERVISOR, ...ROLES.CHEF_PROJET, ...ROLES.QUALITY_CONTROL].includes(r as any);
+    return ALL_APP_ROLES.includes(r);
   })();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending_validation' | 'in_execution' | 'on_hold' | 'archived'>('all');
@@ -95,7 +95,7 @@ const ProjectsPage = () => {
           </div>
           <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
             <ShieldCheck className="h-3.5 w-3.5" />
-            DGAP — Coordination des projets
+            DGAP — Coordination des missions
           </div>
         </div>
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-5 gap-3">
@@ -137,13 +137,13 @@ const ProjectsPage = () => {
           {isLoading ? (
             <div className="text-sm text-muted-foreground">Chargement…</div>
           ) : !filteredProjects || filteredProjects.length === 0 ? (
-            <div className="text-sm text-muted-foreground">Aucun projet.</div>
+            <div className="text-sm text-muted-foreground">Aucune mission.</div>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Mission</TableHead>
-                  <TableHead>Établissement / Ressort</TableHead>
+                  <TableHead>Ressort / Établissement</TableHead>
                   <TableHead>Statut</TableHead>
                   <TableHead>Période</TableHead>
                   <TableHead></TableHead>
@@ -163,7 +163,8 @@ const ProjectsPage = () => {
                       </div>
                     </TableCell>
                     <TableCell>
-                      {(Array.isArray(p.agencies) && p.agencies.length > 0) ? p.agencies.join(', ') : (p.client || '—')}
+                      {p.drap || ((Array.isArray(p.agencies) && p.agencies.length > 0) ? p.agencies.join(', ') : '—')}
+                      {p.establishment ? ` • ${p.establishment}` : ''}
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline">

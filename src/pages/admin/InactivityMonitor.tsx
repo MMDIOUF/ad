@@ -37,7 +37,7 @@ const InactivityMonitor = () => {
     <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Inactivité TA</CardTitle>
+          <CardTitle>Inactivité (agents)</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-5">
           <div>
@@ -63,7 +63,7 @@ const InactivityMonitor = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>TA</TableHead>
+                  <TableHead>Agent</TableHead>
                   <TableHead>Dernière activité</TableHead>
                   <TableHead>Dernière connexion</TableHead>
                   <TableHead className="text-right">Jours ouvrés</TableHead>
@@ -115,7 +115,7 @@ const InactivityMonitor = () => {
               <TableHeader>
                 <TableRow>
                   <TableHead>ID</TableHead>
-                  <TableHead>TA</TableHead>
+                  <TableHead>Agent</TableHead>
                   <TableHead>Créée le</TableHead>
                   <TableHead>Statut</TableHead>
                   <TableHead className="text-right">Actions</TableHead>

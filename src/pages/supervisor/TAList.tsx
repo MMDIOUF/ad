@@ -97,7 +97,7 @@ const TAList = () => {
   return (
     <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-6">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-3 min-w-0">
-        <h1 className="text-2xl font-bold">Liste des TA sous ma charge</h1>
+        <h1 className="text-2xl font-bold">Liste des agents sous ma responsabilité</h1>
         <div className="flex flex-col sm:flex-row gap-3">
           <Button 
             variant="outline" 
@@ -110,7 +110,7 @@ const TAList = () => {
             onClick={() => navigate('/supervisor/requests')}
           >
             <UserPlus className="h-4 w-4 mr-2" />
-            Nouveau TA
+            Nouvel agent
           </Button>
         </div>
       </div>
@@ -118,13 +118,13 @@ const TAList = () => {
       <Card>
         <CardHeader>
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 min-w-0">
-            <CardTitle>TA assignés</CardTitle>
+            <CardTitle>Agents rattachés</CardTitle>
             <div className="mt-4 md:mt-0 flex flex-wrap gap-2 items-center">
               <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   type="search"
-                  placeholder="Rechercher un TA..."
+                  placeholder="Rechercher un agent..."
                   className="pl-8 w-full md:w-[200px] lg:w-[300px]"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -139,7 +139,7 @@ const TAList = () => {
                   value={selectedTaId}
                   onChange={(e) => setSelectedTaId(e.target.value)}
                 >
-                  <option value="">Sélectionner un TA disponible</option>
+                  <option value="">Sélectionner un agent disponible</option>
                   {available.map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.fullName} ({u.id})
@@ -163,7 +163,7 @@ const TAList = () => {
         <CardContent>
           {filteredAssigned.length === 0 ? (
             <div className="text-center text-muted-foreground py-6">
-              Aucun TA assigné. Utilisez le sélecteur pour ajouter un TA.
+              Aucun agent rattaché. Utilisez le sélecteur pour ajouter un agent.
             </div>
           ) : (
             <>
@@ -175,7 +175,7 @@ const TAList = () => {
                     <TableHead className="hidden md:table-cell px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</TableHead>
                     <TableHead className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</TableHead>
                     <TableHead className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Statut</TableHead>
-                    <TableHead className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type projet</TableHead>
+                    <TableHead className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type d'agent</TableHead>
                     <TableHead className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -242,7 +242,7 @@ const TAList = () => {
                       taGroupService.setTAType(ta.id, next);
                       setTaTypes(taGroupService.all());
                     }}>
-                      <SelectTrigger className="w-full"><SelectValue placeholder="Type projet" /></SelectTrigger>
+                      <SelectTrigger className="w-full"><SelectValue placeholder="Type d'agent" /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="__none__">Non défini</SelectItem>
                         <SelectItem value="CATI">CATI</SelectItem>
