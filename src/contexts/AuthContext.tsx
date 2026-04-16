@@ -58,9 +58,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        console.log('Vérification de la session existante...');
         const currentUser = authService.getCurrentUser();
-        console.log('Utilisateur récupéré du stockage:', currentUser);
         if (currentUser) {
           // S'assurer que l'utilisateur a tous les champs requis
           const userWithDefaults: User = {
@@ -95,18 +93,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   // Redirection après authentification
   useEffect(() => {
     if (!isLoading && isInitialized) {
-      console.log('Vérification de la redirection...');
-      console.log('Utilisateur actuel:', user);
-      console.log('Chemin actuel:', location.pathname);
-      
       const isAuthPage = ['/login', '/'].includes(location.pathname);
       const isRestrictedPage = ['/admin', '/superviseur', '/ta'].some(prefix => 
         location.pathname.startsWith(prefix)
       );
 
       if (user) {
-        console.log('Utilisateur connecté détecté, redirection en cours...');
-        console.log('Rôle de l\'utilisateur:', user.role);
         // Rediriger depuis la page de connexion vers le tableau de bord approprié
         if (isAuthPage) {
           const redirectPath = getDashboardPath(user.role);
@@ -167,13 +159,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   const login = async (credentials: LoginCredentials): Promise<boolean> => {
-    console.log('Tentative de connexion avec les identifiants:', credentials.identifier);
     setIsLoading(true);
     setError(null);
 
     try {
       const response = await authService.login(credentials);
-      console.log('Réponse de connexion réussie:', response);
       
       // Créer un utilisateur avec tous les champs requis (sans propager un rôle incompatible)
       const userWithDefaults: User = {
@@ -189,7 +179,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       };
       
       setUser(userWithDefaults);
-      console.log('Utilisateur défini dans le contexte:', userWithDefaults);
       // Journaliser la connexion en DB (Async)
       try {
         await logService.addLogin(userWithDefaults.id, userWithDefaults.fullName, userWithDefaults.role);

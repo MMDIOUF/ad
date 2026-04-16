@@ -55,10 +55,6 @@ export interface AuthState {
   checkAuth: () => boolean;
 }
 
-// Master admin credentials
-const MASTER_ADMIN_ID = '7702';
-const MASTER_ADMIN_PASSWORD = '7702';
-
 // Super admins list
 export const SUPER_ADMINS = [
   { 

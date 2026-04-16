@@ -1,17 +1,20 @@
 import express from "express";
 import { pool } from "../lib/db/pool.js";
+import { requireAuth, requireRoles } from "../middleware/auth.js";
+
+const ADMIN_ROLES = ["admin", "super_admin", "rp", "dgap_admin"];
 
 export function registerJournalRoutes(app) {
   const router = express.Router();
 
-  // Lister les entrées du journal (trié par date décroissante)
-  router.get("/", async (req, res) => {
+  // Lister les entrées du journal — accès réservé aux admins
+  router.get("/", requireAuth, requireRoles(ADMIN_ROLES), async (req, res) => {
     try {
       const { limit = 100, offset = 0 } = req.query;
-      
+
       const { rows } = await pool.query(
         `
-          SELECT 
+          SELECT
             id, user_id, user_name, user_role, ip_address, device, login_at as timestamp, method, action
           FROM connection_logs
           ORDER BY login_at DESC
@@ -39,23 +42,32 @@ export function registerJournalRoutes(app) {
     }
   });
 
-  // Ajouter une entrée manuelle au journal (ex: logout)
-  router.post("/", async (req, res) => {
+  // Ajouter une entrée au journal (ex: logout) — utilisateur authentifié uniquement
+  // Le userId est forcé depuis le token JWT, pas depuis le body
+  router.post("/", requireAuth, async (req, res) => {
     try {
-      const { userId, userName, userRole, action, method, device } = req.body;
-      
-      if (!userId || !action) {
-        return res.status(400).json({ message: "userId and action are required" });
+      const { action, method, device } = req.body;
+      const userId = req.auth.userId;
+
+      if (!action) {
+        return res.status(400).json({ message: "action is required" });
       }
+
+      // Récupérer le nom/rôle depuis la DB pour éviter la falsification via body
+      const { rows } = await pool.query(
+        "SELECT full_name, role FROM users WHERE id = $1",
+        [userId]
+      );
+      const user = rows[0];
 
       await pool.query(
         `INSERT INTO connection_logs (user_id, user_name, user_role, ip_address, device, login_at, method, action)
          VALUES ($1, $2, $3, $4, $5, NOW(), $6, $7)`,
         [
           userId,
-          userName || userId,
-          userRole || 'User',
-          req.headers['x-forwarded-for'] || req.socket.remoteAddress,
+          user?.full_name || userId,
+          user?.role || 'User',
+          req.ip || req.socket?.remoteAddress,
           device || req.headers['user-agent'],
           method || 'manual',
           action

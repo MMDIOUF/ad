@@ -162,7 +162,7 @@ function mapProjectRow(r) {
 
 async function logMissionEvent(req, eventType, details = {}, projectId = null) {
   try {
-    const actorId = req.user?.id ? Number(req.user.id) : null;
+    const actorId = req.auth?.userId ? Number(req.auth.userId) : null;
     const ip = req.headers["x-forwarded-for"]?.toString()?.split(",")[0]?.trim() || req.socket?.remoteAddress || null;
     const ua = req.headers["user-agent"] || null;
     await pool.query(
@@ -285,7 +285,7 @@ export const registerProjectsRoutes = (app) => {
     try {
       const b = req.body || {};
       if (!b.name) return res.status(400).json({ message: "name requis" });
-      const actorRole = String(req.user?.role || "");
+      const actorRole = String(req.auth?.role || "");
       const validation = await validateDgapProjectPayload(b, actorRole, { partial: false });
       if (!validation.valid) return res.status(400).json({ message: validation.errors.join(" | ") });
 
@@ -362,7 +362,7 @@ export const registerProjectsRoutes = (app) => {
           b.status || "active",
           normalizedProjectType,
           !!b.approved,
-          req.user?.id ? String(req.user.id) : (b.createdBy || null),
+          req.auth?.userId ? String(req.auth.userId) : (b.createdBy || null),
           !!b.isPrivate,
           b.managerId || null,
           Array.isArray(b.members) ? b.members : [],
@@ -397,7 +397,7 @@ export const registerProjectsRoutes = (app) => {
     try {
       const { id } = req.params;
       const b = req.body || {};
-      const actorRole = String(req.user?.role || "");
+      const actorRole = String(req.auth?.role || "");
       const validation = await validateDgapProjectPayload(b, actorRole, { partial: true });
       if (!validation.valid) return res.status(400).json({ message: validation.errors.join(" | ") });
 

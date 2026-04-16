@@ -36,7 +36,7 @@ import TAPerformanceBoard from "@/components/admin/TAPerformanceBoard";
 const AdminDashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const isMaster = (user?.id === '7702') || (user?.fullName?.toLowerCase?.() === 'mouhamed diouf');
+  const isMaster = user?.role === 'Super Admin';
 
   // États pour gérer les différentes fonctionnalités
   const [activeTab, setActiveTab] = useState("overview");
