@@ -68,7 +68,7 @@ const isStandardUser = (role?: string): boolean => {
 // Éléments de menu selon les rôles
 const menuItems: MenuItem[] = [
   {
-    title: "Accueil",
+    title: "Tableau de bord",
     url: "/",
     icon: BarChart2,
     roles: ALL_APP_ROLES,
@@ -82,7 +82,7 @@ const menuItems: MenuItem[] = [
     category: 'Général'
   },
   {
-    title: "Calendrier",
+    title: "Pointage",
     url: "/calendar",
     icon: Calendar,
     roles: ALL_APP_ROLES,
@@ -96,7 +96,7 @@ const menuItems: MenuItem[] = [
     category: 'Général'
   },
   {
-    title: "Projets",
+    title: "Missions",
     url: "/projects",
     icon: FileBarChart2,
     roles: ALL_APP_ROLES,

@@ -1,3 +1,5 @@
+// AUDIT: mockUserService délègue directement à apiClient (vrais endpoints REST).
+// Il ne contient PAS de données hardcodées. Statut: OK — branché sur le vrai service backend.
 import apiClient from "./config";
 import type { User, CreateUserData, UpdateUserData } from "./userService";
 

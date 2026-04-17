@@ -42,6 +42,82 @@ export function registerJournalRoutes(app) {
     }
   });
 
+  // GET /api/journal/logs — logs d'activité filtrables par date et userId
+  // Les non-admins ne voient que leurs propres logs
+  router.get("/logs", requireAuth, async (req, res) => {
+    try {
+      const { from, to, userId } = req.query;
+      const requesterId = req.auth?.userId;
+      const requesterRole = req.auth?.role || "";
+      const isAdmin = ADMIN_ROLES.includes(requesterRole);
+
+      const conditions = [];
+      const params = [];
+
+      // Restriction: non-admin ne voit que ses propres logs
+      if (!isAdmin) {
+        params.push(parseInt(requesterId, 10));
+        conditions.push(`user_id = $${params.length}`);
+      } else if (userId) {
+        params.push(parseInt(userId, 10));
+        conditions.push(`user_id = $${params.length}`);
+      }
+
+      if (from) {
+        params.push(from);
+        conditions.push(`login_at >= $${params.length}::date`);
+      }
+
+      if (to) {
+        params.push(to);
+        conditions.push(`login_at < ($${params.length}::date + INTERVAL '1 day')`);
+      }
+
+      const whereClause = conditions.length > 0
+        ? `WHERE ${conditions.join(" AND ")}`
+        : "";
+
+      const { rows } = await pool.query(
+        `SELECT
+           id,
+           user_id,
+           user_name,
+           user_role,
+           action,
+           login_at  AS timestamp,
+           device    AS "deviceInfo",
+           ip_address,
+           method
+         FROM connection_logs
+         ${whereClause}
+         ORDER BY login_at DESC
+         LIMIT 500`,
+        params
+      );
+
+      return res.json({
+        success: true,
+        logs: rows.map(r => ({
+          id: String(r.id),
+          userId: r.user_id ? String(r.user_id) : null,
+          userName: r.user_name || String(r.user_id) || "Inconnu",
+          userRole: r.user_role || "User",
+          action: r.action,
+          timestamp: r.timestamp,
+          deviceInfo: r.deviceInfo || null,
+          ipAddress: r.ip_address || null,
+          method: r.method || null,
+        })),
+      });
+    } catch (error) {
+      console.error("[journalRoute] GET /logs Error:", error);
+      return res.status(500).json({
+        message: "Erreur lors de la récupération des logs",
+        error: error?.message,
+      });
+    }
+  });
+
   // Ajouter une entrée au journal (ex: logout) — utilisateur authentifié uniquement
   // Le userId est forcé depuis le token JWT, pas depuis le body
   router.post("/", requireAuth, async (req, res) => {

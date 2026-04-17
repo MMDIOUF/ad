@@ -1,3 +1,6 @@
+// AUDIT: mockUserRequestService délègue directement à apiClient avec mapRow() pour la normalisation
+// des noms de colonnes snake_case ↔ camelCase. Pas de données hardcodées.
+// Statut: OK — branché sur les vrais endpoints /user-requests/*.
 import apiClient from "./config";
 
 export interface UserCreationRequest {

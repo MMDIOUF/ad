@@ -569,6 +569,88 @@ const MIGRATIONS = [
       `).catch(() => {});
     },
   },
+
+  // -------------------------------------------------------------------------
+  // 021 — Colonnes projet et assignation sur tasks (project_id, assigned_to FK)
+  // La colonne assigned_to existait en TEXT — on la migre vers INTEGER FK
+  // -------------------------------------------------------------------------
+  {
+    id: 21,
+    name: "tasks_project_and_assignee_columns",
+    async up(client) {
+      // Ajouter project_id (FK vers projects)
+      await client.query(`
+        ALTER TABLE tasks
+          ADD COLUMN IF NOT EXISTS project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE
+      `).catch(() => {});
+
+      // Si assigned_to est encore de type TEXT, on la remplace par INTEGER FK
+      // On teste le type actuel pour rester idempotent
+      const { rows } = await client.query(`
+        SELECT data_type
+        FROM information_schema.columns
+        WHERE table_name = 'tasks' AND column_name = 'assigned_to'
+        LIMIT 1
+      `);
+
+      if (rows.length && rows[0].data_type === 'text') {
+        // Supprimer l'ancienne colonne TEXT et recréer en INTEGER FK
+        // (les données TEXT ne sont pas convertibles de façon fiable)
+        await client.query(`ALTER TABLE tasks DROP COLUMN IF EXISTS assigned_to`);
+        await client.query(`
+          ALTER TABLE tasks
+            ADD COLUMN assigned_to INTEGER REFERENCES users(id) ON DELETE SET NULL
+        `);
+      } else {
+        // La colonne est déjà INTEGER ou absente — juste s'assurer qu'elle existe
+        await client.query(`
+          ALTER TABLE tasks
+            ADD COLUMN IF NOT EXISTS assigned_to INTEGER REFERENCES users(id) ON DELETE SET NULL
+        `).catch(() => {});
+      }
+    },
+  },
+
+  // -------------------------------------------------------------------------
+  // 022 — Colonnes priority, due_date, category sur tasks
+  // -------------------------------------------------------------------------
+  {
+    id: 22,
+    name: "tasks_priority_duedate_category_columns",
+    async up(client) {
+      const cols = [
+        `ADD COLUMN IF NOT EXISTS priority  TEXT        DEFAULT 'medium'`,
+        `ADD COLUMN IF NOT EXISTS due_date  TIMESTAMPTZ`,
+        `ADD COLUMN IF NOT EXISTS category  TEXT        DEFAULT 'Général'`,
+        `ADD COLUMN IF NOT EXISTS description TEXT      DEFAULT ''`,
+      ];
+      for (const col of cols) {
+        await client.query(`ALTER TABLE tasks ${col}`).catch(() => {});
+      }
+    },
+  },
+
+  // -------------------------------------------------------------------------
+  // 023 — Index sur les nouvelles colonnes de tasks
+  // -------------------------------------------------------------------------
+  {
+    id: 23,
+    name: "tasks_new_columns_indexes",
+    async up(client) {
+      await client.query(`
+        CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_tasks_project_id
+          ON tasks (project_id)
+      `).catch(() => {});
+      await client.query(`
+        CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_tasks_assigned_to_int
+          ON tasks (assigned_to)
+      `).catch(() => {});
+      await client.query(`
+        CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_tasks_due_date
+          ON tasks (due_date)
+      `).catch(() => {});
+    },
+  },
 ];
 
 // ---------------------------------------------------------------------------

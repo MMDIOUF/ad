@@ -1,3 +1,6 @@
+// AUDIT: mockTaskService délègue 100% à taskService (le vrai service).
+// C'est un proxy transparent sans données hardcodées.
+// Statut: OK — branché sur le vrai service taskService.
 import type {
   Task,
   TaskPaginationResult,

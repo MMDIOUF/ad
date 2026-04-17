@@ -31,12 +31,12 @@ interface NavItem {
 
 // ─── Définition de tous les items disponibles ─────────────────────────────
 const ALL_NAV_ITEMS: NavItem[] = [
-  { id: 'home',      label: 'Accueil',    icon: Home,          path: '/' },
-  { id: 'tasks',     label: 'Tâches',     icon: ListChecks,    path: '/tasks' },
-  { id: 'calendar',  label: 'Calendrier', icon: Calendar,      path: '/calendar' },
-  { id: 'messages',  label: 'Messages',   icon: MessageSquare, path: '/messages' },
-  { id: 'dashboard', label: 'Tableau',    icon: BarChart2,     path: '/dashboard' },
-  { id: 'documents', label: 'Docs',       icon: FileText,      path: '/documents' },
+  { id: 'home',      label: 'Tableau de bord', icon: Home,          path: '/' },
+  { id: 'tasks',     label: 'Tâches',          icon: ListChecks,    path: '/tasks' },
+  { id: 'calendar',  label: 'Pointage',         icon: Calendar,      path: '/calendar' },
+  { id: 'messages',  label: 'Messages',         icon: MessageSquare, path: '/messages' },
+  { id: 'dashboard', label: 'Missions',         icon: BarChart2,     path: '/projects' },
+  { id: 'documents', label: 'Docs',             icon: FileText,      path: '/documents' },
   { id: 'users',     label: 'Utilisateurs', icon: Users,       path: '/admin/user-management', roles: ADMIN_UI_ROLES },
   { id: 'settings',  label: 'Paramètres', icon: Settings,      path: '/settings' },
   { id: 'profile',   label: 'Profil',     icon: User,          path: '/user/profile' },

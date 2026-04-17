@@ -1,3 +1,6 @@
+// AUDIT: mockTaskRequestService délègue directement à apiClient avec mapRow() pour la normalisation
+// snake_case ↔ camelCase. Pas de données hardcodées.
+// Statut: OK — branché sur les vrais endpoints /task-requests/*.
 import type { CreateTaskData, Task } from "./taskService";
 import apiClient from "./config";
 

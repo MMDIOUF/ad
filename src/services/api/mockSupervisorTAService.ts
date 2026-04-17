@@ -1,3 +1,7 @@
+// AUDIT: mockSupervisorTAService est un doublon exact de supervisorTaService.ts.
+// Il délègue directement à apiClient. Pas de données hardcodées.
+// Statut: OK — branché sur les vrais endpoints /supervisor-ta/*.
+// NOTE: Préférer supervisorTaService directement dans les nouveaux composants pour éviter la duplication.
 import apiClient from "./config";
 
 export const mockSupervisorTAService = {
