@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import authService from '@/services/api/authService';
 import { UserRole } from '@/types/auth';
 import logService from '@/services/api/logService';
@@ -52,7 +52,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [error, setError] = useState<string | null>(null);
   const [isInitialized, setIsInitialized] = useState<boolean>(false);
   const navigate = useNavigate();
-  const location = useLocation();
 
   // Vérifier la session existante au chargement initial
   useEffect(() => {
@@ -89,30 +88,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     checkAuth();
   }, []);
-
-  // Redirection après authentification
-  useEffect(() => {
-    if (!isLoading && isInitialized) {
-      const isAuthPage = ['/login', '/'].includes(location.pathname);
-      const isRestrictedPage = ['/admin', '/superviseur', '/ta'].some(prefix => 
-        location.pathname.startsWith(prefix)
-      );
-
-      if (user) {
-        // Rediriger depuis la page de connexion vers le tableau de bord approprié
-        if (isAuthPage) {
-          const redirectPath = getDashboardPath(user.role);
-          navigate(redirectPath, { replace: true });
-        }
-      } else if (!user && isRestrictedPage) {
-        // Rediriger vers la page de connexion si non authentifié
-        navigate('/login', { 
-          state: { from: location },
-          replace: true 
-        });
-      }
-    }
-  }, [user, isLoading, isInitialized, location, navigate]);
 
   // Afficher un rappel de changement de mot de passe après la première connexion
   useEffect(() => {
@@ -185,10 +160,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       } catch (e) {
         console.warn('Impossible d\'écrire le journal de connexion:', e);
       }
-      
-      // Redirection vers le tableau de bord approprié basé sur le rôle
-      const dashboardPath = getDashboardPath(userWithDefaults.role);
-      navigate(dashboardPath, { replace: true });
+
+      // La redirection est gérée par Login.tsx via useEffect sur isAuthenticated
       return true;
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Une erreur est survenue lors de la connexion';

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { cn, formatDateTime } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
@@ -184,9 +184,20 @@ export function AppSidebarNew({ onCloseMobile }: AppSidebarNewProps = {}) {
   const { user, logout } = useAuth() || {};
   const navigate = useNavigate();
   const location = useLocation();
-  const [isCollapsed, setIsCollapsed] = useState(true);
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
+    const stored = localStorage.getItem('sidebar-collapsed');
+    // Par défaut ouvert (false) si aucune préférence enregistrée
+    return stored !== null ? stored === 'true' : false;
+  });
   const [openSubmenu] = useState<string | null>(null);
   const { state } = useSidebar();
+
+  // Persister l'état collapsed dans localStorage
+  useEffect(() => {
+    localStorage.setItem('sidebar-collapsed', String(isCollapsed));
+  }, [isCollapsed]);
+
+  const toggleCollapsed = () => setIsCollapsed((prev) => !prev);
 
   // Vérifier si un élément de menu est actif
   const isActive = (path: string) => {
@@ -233,10 +244,11 @@ export function AppSidebarNew({ onCloseMobile }: AppSidebarNewProps = {}) {
     }
   };
 
-  // Filtrer les éléments de menu en fonction du rôle et grouper par catégories
-  const coreTitles = new Set(["Accueil", "Calendrier", "Tâches", "Projets"]);
+  // Filtrer les éléments de menu en fonction du rôle uniquement.
+  // Pas de liste blanche restrictive — chaque item déclare déjà ses `roles`.
+  // Les admins (DGAP-DIR, DGAP-DC-*, …) voient leurs sections Administration.
   const filteredMenuItems = menuItems.filter(
-    (item) => item.roles?.includes(user?.role || '') && !item.disabled && coreTitles.has(item.title)
+    (item) => item.roles?.includes(user?.role || '') && !item.disabled
   );
 
   const categories: Array<{ key: MenuItem['category']; label: string }> = [
@@ -272,35 +284,65 @@ export function AppSidebarNew({ onCloseMobile }: AppSidebarNewProps = {}) {
                  </span>
                  <h1 className="truncate text-base font-bold text-white">Pointage MJ</h1>
                </div>
-               {/* Bouton fermer — mobile uniquement */}
-               <button
-                 onClick={onCloseMobile}
-                 className="
-    md:hidden absolute top-3 right-3
-    p-1.5 rounded-lg text-emerald-100/70
-    hover:bg-emerald-900 hover:text-white
-    transition-colors
-  "
-                 aria-label="Fermer le menu"
-               >
-                 <svg
-                   className="w-4 h-4"
-                   fill="none"
-                   stroke="currentColor"
-                   viewBox="0 0 24 24"
+               <div className="flex items-center gap-1">
+                 {/* Bouton collapse — desktop uniquement */}
+                 <button
+                   onClick={toggleCollapsed}
+                   className="
+                     hidden md:flex
+                     p-1.5 rounded-lg text-emerald-100/70
+                     hover:bg-emerald-900 hover:text-white
+                     transition-colors
+                   "
+                   aria-label="Réduire la barre latérale"
                  >
-                   <path
-                     strokeLinecap="round"
-                     strokeLinejoin="round"
-                     strokeWidth={2}
-                     d="M6 18L18 6M6 6l12 12"
-                   />
-                 </svg>
-               </button>
+                   <ChevronLeft className="w-4 h-4" />
+                 </button>
+                 {/* Bouton fermer — mobile uniquement */}
+                 <button
+                   onClick={onCloseMobile}
+                   className="
+                     md:hidden
+                     p-1.5 rounded-lg text-emerald-100/70
+                     hover:bg-emerald-900 hover:text-white
+                     transition-colors
+                   "
+                   aria-label="Fermer le menu"
+                 >
+                   <svg
+                     className="w-4 h-4"
+                     fill="none"
+                     stroke="currentColor"
+                     viewBox="0 0 24 24"
+                   >
+                     <path
+                       strokeLinecap="round"
+                       strokeLinejoin="round"
+                       strokeWidth={2}
+                       d="M6 18L18 6M6 6l12 12"
+                     />
+                   </svg>
+                 </button>
+               </div>
             </div>
           ) : (
-            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-bold mx-auto md:mx-0">
-              AT
+            <div className="flex flex-col items-center gap-2 w-full">
+              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-bold">
+                AT
+              </div>
+              {/* Bouton expand — desktop uniquement */}
+              <button
+                onClick={toggleCollapsed}
+                className="
+                  hidden md:flex
+                  p-1.5 rounded-lg text-emerald-100/70
+                  hover:bg-emerald-900 hover:text-white
+                  transition-colors
+                "
+                aria-label="Déplier la barre latérale"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
             </div>
           )}
         </div>
@@ -313,7 +355,7 @@ export function AppSidebarNew({ onCloseMobile }: AppSidebarNewProps = {}) {
                 const items = filteredMenuItems.filter(i => i.category === cat.key);
                 if (items.length === 0) return null;
                 return (
-                  <div key={cat.key} className={cn("mb-1.5", cat.key === 'Général' ? "md:hidden" : "")}>
+                  <div key={cat.key} className="mb-1.5">
                     {!isCollapsed && (
                       <div className="px-3 pt-3 pb-1 text-[10px] font-medium text-emerald-400/90 uppercase tracking-wide">
                         {cat.label}

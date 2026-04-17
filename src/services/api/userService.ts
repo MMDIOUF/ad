@@ -1,10 +1,12 @@
 import apiClient from './config';
+import type { UserRole } from '@/types/auth';
 
 export interface User {
   id: string;
   email: string;
   fullName: string;
-  role: string;
+  /** Rôle DGAP — utilise l'union complète définie dans auth.ts */
+  role: UserRole;
   status: 'active' | 'inactive' | 'pending';
   lastLogin?: string;
   createdAt: string;
@@ -12,13 +14,18 @@ export interface User {
   phoneNumber?: string;
   department?: string;
   position?: string;
+  /** Matricule professionnel DGAP généré automatiquement (ex: DGAP-TM-DIR-0042) */
+  externalId?: string;
+  /** Identifiant de connexion alternatif */
+  loginId?: string;
 }
 
 export interface CreateUserData {
   email: string;
   password: string;
   fullName: string;
-  role: 'Admin' | 'Superviseur' | 'TA';
+  /** Accepte tous les rôles DGAP définis dans UserRole */
+  role: UserRole;
   phoneNumber?: string;
   department?: string;
   position?: string;
@@ -27,7 +34,8 @@ export interface CreateUserData {
 export interface UpdateUserData {
   email?: string;
   fullName?: string;
-  role?: 'Admin' | 'Superviseur' | 'TA';
+  /** Accepte tous les rôles DGAP définis dans UserRole */
+  role?: UserRole;
   status?: 'active' | 'inactive' | 'pending';
   phoneNumber?: string;
   department?: string;
