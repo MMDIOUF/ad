@@ -42,7 +42,79 @@ export interface UpdateUserData {
   position?: string;
 }
 
+export interface GetMeResponse extends User {}
+
+export interface UpdateMeData {
+  fullName?: string;
+  email?: string;
+  phoneNumber?: string;
+  department?: string;
+  position?: string;
+}
+
+export interface GetAllUsersParams {
+  page?: number;
+  limit?: number;
+  role?: string;
+  status?: string;
+  search?: string;
+}
+
 export const userService = {
+  // ── Profil de l'utilisateur connecté ──────────────────────────────────────
+
+  /** Récupère le profil complet de l'utilisateur connecté. */
+  async getMe(): Promise<GetMeResponse> {
+    return apiClient<GetMeResponse>('/users/me');
+  },
+
+  /** Met à jour le profil de l'utilisateur connecté. */
+  async updateMe(data: UpdateMeData): Promise<GetMeResponse> {
+    return apiClient<GetMeResponse>('/users/me', {
+      method: 'PUT',
+      body: data,
+    });
+  },
+
+  /** Change le mot de passe de l'utilisateur connecté. */
+  async updatePassword(currentPassword: string, newPassword: string): Promise<{ success: boolean; message?: string }> {
+    return apiClient<{ success: boolean; message?: string }>('/users/me/password', {
+      method: 'PUT',
+      body: { currentPassword, newPassword },
+    });
+  },
+
+  // ── Admin — liste des utilisateurs ────────────────────────────────────────
+
+  /** Récupère la liste paginée de tous les utilisateurs (admin only). */
+  async getAllUsers(params?: GetAllUsersParams): Promise<User[]> {
+    const qs = new URLSearchParams();
+    if (params?.page) qs.set('page', String(params.page));
+    if (params?.limit) qs.set('limit', String(params.limit));
+    if (params?.role) qs.set('role', params.role);
+    if (params?.status) qs.set('status', params.status);
+    if (params?.search) qs.set('search', params.search);
+    const query = qs.toString() ? `?${qs.toString()}` : '';
+    return apiClient<User[]>(`/users${query}`);
+  },
+
+  /** Change le rôle d'un utilisateur (DGAP-DIR only). */
+  async updateUserRole(userId: string, role: UserRole): Promise<User> {
+    return apiClient<User>(`/users/${userId}/role`, {
+      method: 'PUT',
+      body: { role },
+    });
+  },
+
+  /** Active ou désactive un compte utilisateur (admin only). */
+  async toggleUserStatus(userId: string): Promise<User> {
+    return apiClient<User>(`/users/${userId}/status`, {
+      method: 'PUT',
+    });
+  },
+
+  // ── Méthodes existantes ────────────────────────────────────────────────────
+
   // Récupérer tous les utilisateurs (pour les administrateurs)
   async getUsers(): Promise<User[]> {
     return apiClient<User[]>('/users');

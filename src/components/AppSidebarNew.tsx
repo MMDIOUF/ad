@@ -18,6 +18,7 @@ import {
 // Icons
 import {
   BarChart2,
+  BarChart3,
   MessageSquare,
   Calendar,
   ListChecks,
@@ -82,6 +83,13 @@ const menuItems: MenuItem[] = [
     category: 'Général'
   },
   {
+    title: "Notifications",
+    url: "/notifications",
+    icon: Bell,
+    roles: ALL_APP_ROLES,
+    category: 'Général'
+  },
+  {
     title: "Pointage",
     url: "/calendar",
     icon: Calendar,
@@ -99,6 +107,13 @@ const menuItems: MenuItem[] = [
     title: "Missions",
     url: "/projects",
     icon: FileBarChart2,
+    roles: ALL_APP_ROLES,
+    category: 'Général'
+  },
+  {
+    title: "Statistiques",
+    url: "/analytics",
+    icon: BarChart3,
     roles: ALL_APP_ROLES,
     category: 'Général'
   },

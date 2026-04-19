@@ -23,6 +23,9 @@ import { registerUsersListRoutes } from "./routes/usersList.js";
 import { registerUserRequestsRoutes } from "./routes/userRequests.js";
 import { registerTaskRequestsRoutes } from "./routes/taskRequests.js";
 import { registerSupervisorTaRoutes } from "./routes/supervisorTa.js";
+import { registerNotificationsRoutes } from "./routes/notifications.js";
+import { registerDocumentsRoutes } from "./routes/documents.js";
+import { registerExportsRoutes } from "./routes/exports.js";
 import { startAgentsOrchestrator } from "./agents/index.js";
 
 const env = loadEnv();
@@ -299,6 +302,22 @@ const authLimiter = rateLimit({
     await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS operational_axis TEXT').catch(() => {});
     await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS detention_context TEXT').catch(() => {});
 
+    // Table notifications
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS notifications (
+        id         SERIAL PRIMARY KEY,
+        user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        type       VARCHAR(50)  NOT NULL,
+        title      VARCHAR(200) NOT NULL,
+        message    TEXT         NOT NULL,
+        link       VARCHAR(500),
+        is_read    BOOLEAN      NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+      )
+    `).catch(() => {});
+    await pool.query('CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications (user_id)').catch(() => {});
+    await pool.query('CREATE INDEX IF NOT EXISTS idx_notifications_is_read ON notifications (user_id, is_read)').catch(() => {});
+
     console.log('[db] Schéma synchronisé avec succès.');
   } catch (error) {
     console.error('[db] Erreur lors de la synchronisation du schéma:', error);
@@ -380,6 +399,9 @@ registerUsersListRoutes(app);
 registerUserRequestsRoutes(app);
 registerTaskRequestsRoutes(app);
 registerSupervisorTaRoutes(app);
+registerNotificationsRoutes(app);
+registerDocumentsRoutes(app);
+registerExportsRoutes(app);
 
 // Socket.io for real-time events (notifications, agents telemetry, etc.)
 const io = new SocketIOServer(server, {

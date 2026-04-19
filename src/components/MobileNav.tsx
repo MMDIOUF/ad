@@ -7,6 +7,7 @@ import {
   MessageSquare,
   MoreHorizontal,
   BarChart2,
+  BarChart3,
   FileText,
   Settings,
   User,
@@ -19,6 +20,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useMobileOptimization } from '@/hooks/use-mobile-optimization';
 import { ADMIN_UI_ROLES } from '@/config/dgapReference';
+import { NotificationBell } from '@/components/NotificationBell';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 interface NavItem {
@@ -31,11 +33,13 @@ interface NavItem {
 
 // ─── Définition de tous les items disponibles ─────────────────────────────
 const ALL_NAV_ITEMS: NavItem[] = [
-  { id: 'home',      label: 'Tableau de bord', icon: Home,          path: '/' },
-  { id: 'tasks',     label: 'Tâches',          icon: ListChecks,    path: '/tasks' },
-  { id: 'calendar',  label: 'Pointage',         icon: Calendar,      path: '/calendar' },
-  { id: 'messages',  label: 'Messages',         icon: MessageSquare, path: '/messages' },
-  { id: 'dashboard', label: 'Missions',         icon: BarChart2,     path: '/projects' },
+  { id: 'home',          label: 'Tableau de bord', icon: Home,          path: '/' },
+  { id: 'tasks',         label: 'Tâches',          icon: ListChecks,    path: '/tasks' },
+  { id: 'calendar',      label: 'Pointage',         icon: Calendar,      path: '/calendar' },
+  { id: 'messages',      label: 'Messages',         icon: MessageSquare, path: '/messages' },
+  { id: 'notifications', label: 'Notifications',    icon: Bell,          path: '/notifications' },
+  { id: 'dashboard',     label: 'Missions',         icon: BarChart2,     path: '/projects' },
+  { id: 'analytics', label: 'Statistiques',     icon: BarChart3,     path: '/analytics' },
   { id: 'documents', label: 'Docs',             icon: FileText,      path: '/documents' },
   { id: 'users',     label: 'Utilisateurs', icon: Users,       path: '/admin/user-management', roles: ADMIN_UI_ROLES },
   { id: 'settings',  label: 'Paramètres', icon: Settings,      path: '/settings' },
@@ -99,13 +103,7 @@ export function MobileNav() {
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              className="relative p-2 rounded-full hover:bg-gray-100"
-              aria-label="Notifications"
-            >
-              <Bell className="w-5 h-5 text-gray-600" />
-              <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
-            </button>
+            <NotificationBell />
             <button
               className="p-2 rounded-full hover:bg-gray-100"
               aria-label="Profil utilisateur"

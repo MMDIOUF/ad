@@ -1,16 +1,17 @@
 import { useState } from "react";
-import { Bell, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatRoleLabel } from "@/lib/roleLabels";
+import { NotificationBell } from "@/components/NotificationBell";
 
 interface HeaderProps {
   onMenuClick?: () => void;
-  /** Nombre de notifications non lues. Par défaut : 0. */
+  /** Nombre de notifications non lues. Par défaut : 0. @deprecated - géré par NotificationBell */
   unreadCount?: number;
 }
 
-export function Header({ onMenuClick, unreadCount = 0 }: HeaderProps) {
+export function Header({ onMenuClick }: HeaderProps) {
   const { user } = useAuth();
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
@@ -84,34 +85,7 @@ export function Header({ onMenuClick, unreadCount = 0 }: HeaderProps) {
       {/* Actions droites */}
       <div className="flex items-center gap-2 md:gap-4 flex-shrink-0">
         {/* Notifications */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative rounded-full h-9 w-9"
-          aria-label={
-            unreadCount > 0
-              ? `${unreadCount} notification${unreadCount > 1 ? "s" : ""} non lue${unreadCount > 1 ? "s" : ""}`
-              : "Notifications — aucune nouvelle"
-          }
-          aria-live="polite"
-        >
-          <Bell className="h-5 w-5" aria-hidden="true" />
-          {unreadCount > 0 && (
-            <>
-              {/* Indicateur visuel rouge */}
-              <span
-                className="absolute top-1 right-1 h-2 w-2 bg-red-500 rounded-full"
-                aria-hidden="true"
-              />
-              {/* Texte lisible par les lecteurs d'écran */}
-              <span className="sr-only">{unreadCount} non lues</span>
-            </>
-          )}
-          {unreadCount === 0 && (
-            /* Badge discret toujours présent pour rétrocompat visuelle */
-            <span className="absolute top-1 right-1 h-2 w-2 bg-red-500 rounded-full" aria-hidden="true" />
-          )}
-        </Button>
+        <NotificationBell />
 
         {/* Avatar + infos utilisateur */}
         <div className="flex items-center gap-2 pl-2 md:border-l border-border">

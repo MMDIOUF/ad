@@ -651,6 +651,68 @@ const MIGRATIONS = [
       `).catch(() => {});
     },
   },
+
+  // -------------------------------------------------------------------------
+  // 024 — Table notifications (système de notifications utilisateur)
+  // -------------------------------------------------------------------------
+  {
+    id: 24,
+    name: "create_notifications",
+    async up(client) {
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS notifications (
+          id         SERIAL PRIMARY KEY,
+          user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
+          type       VARCHAR(50)  NOT NULL,
+          title      VARCHAR(200) NOT NULL,
+          message    TEXT         NOT NULL,
+          link       VARCHAR(500),
+          is_read    BOOLEAN      NOT NULL DEFAULT FALSE,
+          created_at TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+        )
+      `);
+      await client.query(`
+        CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_notifications_user_id
+          ON notifications (user_id)
+      `).catch(() => {});
+      await client.query(`
+        CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_notifications_is_read
+          ON notifications (user_id, is_read)
+      `).catch(() => {});
+    },
+  },
+
+  // -------------------------------------------------------------------------
+  // 025 — Table documents (gestion documentaire des missions)
+  // -------------------------------------------------------------------------
+  {
+    id: 25,
+    name: "create_documents",
+    async up(client) {
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS documents (
+          id            SERIAL PRIMARY KEY,
+          name          VARCHAR(255)  NOT NULL,
+          original_name VARCHAR(255)  NOT NULL,
+          file_path     VARCHAR(500)  NOT NULL,
+          mime_type     VARCHAR(100),
+          size_bytes    INTEGER,
+          entity_type   VARCHAR(50)   NOT NULL,
+          entity_id     INTEGER       NOT NULL,
+          uploaded_by   INTEGER REFERENCES users(id) ON DELETE SET NULL,
+          created_at    TIMESTAMPTZ   NOT NULL DEFAULT NOW()
+        )
+      `);
+      await client.query(`
+        CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_documents_entity
+          ON documents (entity_type, entity_id)
+      `).catch(() => {});
+      await client.query(`
+        CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_documents_uploaded_by
+          ON documents (uploaded_by)
+      `).catch(() => {});
+    },
+  },
 ];
 
 // ---------------------------------------------------------------------------

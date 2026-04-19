@@ -1,5 +1,8 @@
 import { useEffect, useState, lazy, Suspense } from "react";
 import { Routes, Route, Navigate, useLocation, Outlet, useNavigate, Link } from "react-router-dom";
+import { AnimatePresence } from "framer-motion";
+import { SpotlightSearch } from "@/components/SpotlightSearch";
+import { PageTransition } from "@/components/PageTransition";
 import NavigationHandler from "@/components/NavigationHandler";
 import { useAuth } from "@/contexts/AuthContext";
 import { UserRole } from "@/types/auth";
@@ -14,6 +17,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import ScrollLike from "@/components/ScrollLike";
 import { ScalesMark } from "@/components/institutional";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 // Pages - Lazy loading pour performance
 const Messages = lazy(() => import("@/pages/Messages"));
@@ -32,6 +36,7 @@ const ProjectsPage = lazy(() => import("@/pages/projects/ProjectsPage"));
 const ProjectCreateWizard = lazy(() => import("@/pages/projects/ProjectCreateWizard"));
 const ProjectDetail = lazy(() => import("@/pages/projects/ProjectDetail"));
 const CoreHome = lazy(() => import("@/pages/CoreHome"));
+const Analytics = lazy(() => import("@/pages/Analytics"));
 
 // Tableaux de bord
 const AdminDashboard = lazy(() => import("@/pages/admin/AdminDashboard"));
@@ -59,6 +64,7 @@ const ProjectTargetsPage = lazy(() => import("./pages/supervisor/ProjectTargetsP
 const WarningsCenter = lazy(() => import("./pages/admin/WarningsCenter"));
 const EndOfDayWizard = lazy(() => import("./pages/admin/EndOfDayWizard"));
 const InactivityMonitor = lazy(() => import("./pages/admin/InactivityMonitor"));
+const UserManagement = lazy(() => import("./pages/admin/UserManagement"));
 
 // Pages d'authentification
 const Login = lazy(() => import("./pages/Login"));
@@ -596,9 +602,11 @@ const AppLayout = () => {
               </div>
             }
           >
-            <div key={location.pathname}>
-              <Outlet />
-            </div>
+            <AnimatePresence mode="wait" initial={false}>
+              <PageTransition key={location.pathname}>
+                <Outlet />
+              </PageTransition>
+            </AnimatePresence>
           </Suspense>
         </main>
       </div>
@@ -742,6 +750,12 @@ const AppRouter = () => {
           </ProtectedRoute>
         } />
 
+        <Route path="/analytics" element={
+          <ProtectedRoute roles={ROLES.ALL}>
+            <Analytics />
+          </ProtectedRoute>
+        } />
+
         <Route path="/calendar" element={
           <ProtectedRoute roles={ROLES.ALL} feature={'nav.calendar'}>
             <Calendar />
@@ -793,6 +807,18 @@ const AppRouter = () => {
           </ProtectedRoute>
         } />
 
+        <Route path="/notifications" element={
+          <ProtectedRoute roles={ROLES.ALL}>
+            <Notifications />
+          </ProtectedRoute>
+        } />
+
+        <Route path="/admin/user-management" element={
+          <ProtectedRoute roles={['Super Admin', 'Admin'] as UserRole[]}>
+            <UserManagement />
+          </ProtectedRoute>
+        } />
+
         {/* Route de secours pour les pages non trouvées */}
         <Route path="*" element={
           <ProtectedRoute roles={ROLES.ALL}>
@@ -810,9 +836,20 @@ const AppRouter = () => {
   );
 };
 
+// ScrollToTop — resets scroll position on every route change
+const ScrollToTop = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname]);
+  return null;
+};
+
 // Main App Component (toasters are rendered in main.tsx)
 const App = () => (
   <>
+    <ScrollToTop />
+    <SpotlightSearch />
     <AppRouter />
   </>
 );
