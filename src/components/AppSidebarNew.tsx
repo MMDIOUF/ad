@@ -35,6 +35,7 @@ import {
   Sliders,
   Bell,
   User,
+  Clock,
 } from "lucide-react";
 
 // Types pour les éléments de menu
@@ -255,7 +256,7 @@ export function AppSidebarNew({ onCloseMobile }: AppSidebarNewProps = {}) {
           {!isCollapsed ? (
             <div className="flex justify-between items-center w-full">
                <div className="flex items-center gap-2">
-                 <img src="/image.png" alt="Ministère de la Justice" className="h-8 w-auto opacity-95" />
+                 <img src="/image.png" alt="Ipsos" className="h-8 w-auto" />
                  <h1 className="text-lg font-bold text-white">Pointage MJ</h1>
                </div>
                {/* Bouton fermer — mobile uniquement */}

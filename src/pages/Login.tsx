@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { Lock, User, AlertCircle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { FaceLogin } from '@/components/auth/FaceLogin';
 import { QrLogin } from '@/components/auth/QrLogin';
-import { InstitutionalRibbon, ScalesMark } from '@/components/institutional';
 
 const Login = () => {
   const [identifier, setIdentifier] = useState('');
@@ -17,6 +16,10 @@ const Login = () => {
 
   const { login, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const from = location.state?.from?.pathname || '/';
+
   useEffect(() => {
     if (isAuthenticated && user) {
       const role = (user.role || '').toLowerCase();
@@ -53,53 +56,34 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[hsl(40_22%_97%)] flex items-center justify-center p-4 sm:p-6 selection:bg-primary/15">
+    <div className="min-h-screen bg-[#f8faff] flex items-center justify-center p-4 sm:p-6 selection:bg-blue-500/20">
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
-        <div
-          className="absolute inset-0 opacity-[0.035]"
-          style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cpath d='M0 50h100M50 0v100' fill='none' stroke='%23000' stroke-width='0.4'/%3E%3C/svg%3E")`,
-          }}
-        />
-        <div className="absolute top-[-20%] right-[-15%] h-[50%] w-[60%] rounded-full bg-primary/[0.07] blur-[100px]" />
-        <div className="absolute bottom-[-15%] left-[-10%] h-[40%] w-[55%] rounded-full bg-[hsl(48_80%_90%)]/50 blur-[90px]" />
+        <div className="absolute top-[-10%] left-[-10%] h-[45%] w-[70%] rounded-full bg-[#e0e7ff] opacity-60 blur-[100px] sm:left-[-5%] sm:h-[50%] sm:w-[50%] sm:blur-[120px]" />
+        <div className="absolute bottom-[-10%] right-[-10%] h-[45%] w-[70%] rounded-full bg-[#fef2f2] opacity-60 blur-[100px] sm:right-[-5%] sm:h-[50%] sm:w-[50%] sm:blur-[120px]" />
+        <div className="absolute top-[42%] right-[10%] h-[24%] w-[36%] rounded-full bg-[#f0f9ff] opacity-40 blur-[80px] sm:right-[15%] sm:h-[30%] sm:w-[30%] sm:blur-[100px]" />
       </div>
 
-      <div className="relative w-full max-w-[1100px] overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_24px_48px_-12px_hsl(215_40%_8%/0.12)] sm:rounded-3xl lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)] lg:grid-rows-[auto_1fr]">
-        <div className="lg:col-span-2">
-          <InstitutionalRibbon />
-        </div>
-        <div className="flex flex-col justify-between border-b border-border bg-card p-6 sm:p-8 md:p-10 lg:row-start-2 lg:border-b-0 lg:border-r lg:p-12">
+      <div className="relative w-full max-w-[1100px] overflow-hidden rounded-[2rem] border border-white/40 bg-white/60 shadow-[0_32px_64px_-16px_rgba(0,40,120,0.12)] backdrop-blur-3xl sm:rounded-[2.5rem] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
+
+        {/* Section Gauche : Connexion Classique */}
+        <div className="flex flex-col justify-between border-b border-slate-100 bg-white/40 p-6 sm:p-8 md:p-10 lg:border-b-0 lg:border-r lg:p-14">
           <div>
-            <div className="mb-8 flex flex-col gap-4 sm:mb-10 sm:flex-row sm:items-start sm:justify-between">
-              <div className="space-y-1">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                  République du Sénégal
-                </p>
-                <p className="text-sm font-bold text-foreground sm:text-base">
-                  Ministère de la Justice
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Direction des systèmes d&apos;information — espace sécurisé
-                </p>
-                <div className="mt-3 h-px w-20 bg-gradient-to-r from-[hsl(152_100%_26%)] via-[hsl(48_97%_54%)] to-[hsl(356_80%_50%)]" />
-              </div>
-              <ScalesMark className="hidden h-14 w-14 shrink-0 text-primary opacity-90 sm:block" />
+            <div className="mb-8 sm:mb-10">
+              <img src="/image.png" alt="Ipsos" className="h-10 w-auto object-contain sm:h-12 md:h-14" />
             </div>
 
             <div className="mb-8 space-y-2 sm:mb-10">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl md:text-4xl">
-                Authentification au service de pointage
+              <h1 className="text-2xl font-black text-slate-900 tracking-tight sm:text-3xl md:text-4xl">
+                Authentification <span className="text-blue-600">.</span>
               </h1>
-              <p className="text-sm text-muted-foreground md:text-base leading-relaxed">
-                Veuillez vous identifier à l&apos;aide de votre matricule ou code agent et de votre code d&apos;accès.
-                Les connexions sont enregistrées à des fins de traçabilité.
+              <p className="text-sm font-medium text-slate-500 md:text-base">
+                Accès sécurisé à votre portail professionnel ADMINTA.
               </p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
               {error && (
-                <div className="flex items-center gap-3 rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+                <div className="bg-rose-50 border border-rose-100 text-rose-600 px-4 py-3 rounded-2xl flex items-center gap-3 text-sm animate-in fade-in slide-in-from-top-2">
                   <AlertCircle className="h-5 w-5 shrink-0" />
                   <p>{error}</p>
                 </div>
@@ -107,15 +91,15 @@ const Login = () => {
 
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <label htmlFor="identifier" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Identifiant
+                  <label className="text-[11px] uppercase tracking-[0.2em] font-black text-slate-400 ml-1">
+                    Identifiant Unique
                   </label>
                   <div className="relative group">
-                    <User className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary" />
+                    <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-blue-600 transition-colors" />
                     <Input
                       id="identifier"
-                      placeholder="Ex. matricule ou code agent"
-                      className="h-12 rounded-lg border border-input bg-background pl-10 text-base shadow-sm transition-colors focus-visible:border-primary focus-visible:ring-primary/20"
+                      placeholder="Ex: SUP001, QC003..."
+                      className="w-full bg-slate-50 border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 h-14 pl-12 rounded-2xl text-slate-900 placeholder:text-slate-300 transition-all shadow-sm"
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
                       required
@@ -124,24 +108,21 @@ const Login = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <label htmlFor="password" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <div className="flex items-center justify-between ml-1">
+                    <label className="text-[11px] uppercase tracking-[0.2em] font-black text-slate-400">
                       Code d&apos;accès
                     </label>
-                    <Link
-                      to="/forgot-password"
-                      className="text-xs font-medium text-primary hover:underline"
-                    >
-                      Mot de passe oublié ?
+                    <Link to="/forgot-password" title="Récupérer mon mot de passe" className="text-[10px] uppercase font-black text-blue-600 hover:text-blue-500">
+                      Perdu ?
                     </Link>
                   </div>
                   <div className="relative group">
-                    <Lock className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary" />
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-blue-600 transition-colors" />
                     <Input
                       id="password"
                       type="password"
                       placeholder="••••••••"
-                      className="h-12 rounded-lg border border-input bg-background pl-10 text-base shadow-sm transition-colors focus-visible:border-primary focus-visible:ring-primary/20"
+                      className="w-full bg-slate-50 border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 h-14 pl-12 rounded-2xl text-slate-900 placeholder:text-slate-300 transition-all shadow-sm"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
@@ -150,71 +131,72 @@ const Login = () => {
                 </div>
               </div>
 
-              <div className="flex items-start gap-2">
+              <div className="flex items-start gap-2 px-1">
                 <input
                   id="remember-me"
                   type="checkbox"
-                  className="mt-0.5 h-4 w-4 rounded border-input text-primary focus:ring-primary"
+                  className="w-4 h-4 rounded-md border-slate-300 bg-white text-blue-600 focus:ring-offset-0 focus:ring-blue-500/50"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
                 />
-                <label htmlFor="remember-me" className="cursor-pointer text-sm text-muted-foreground">
-                  Rester connecté sur cet appareil (poste de confiance)
+                <label htmlFor="remember-me" className="cursor-pointer text-xs font-bold leading-relaxed text-slate-500">
+                  Rester connecté sur cet appareil
                 </label>
               </div>
 
               <Button
                 type="submit"
-                className="h-12 w-full rounded-lg text-base font-semibold shadow-md"
+                className="w-full h-14 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black text-sm uppercase tracking-widest shadow-xl shadow-blue-100 transition-all active:scale-[0.98] disabled:opacity-50"
                 disabled={isLoading}
               >
-                {isLoading ? 'Connexion…' : 'Se connecter'}
+                {isLoading ? 'Identification...' : 'Se connecter'}
               </Button>
             </form>
           </div>
 
-          <p className="mt-10 text-center text-[11px] text-muted-foreground sm:mt-12">
-            Données traitées conformément aux obligations de service public. &copy; {new Date().getFullYear()}
+          <p className="mt-10 text-center text-[10px] font-black uppercase tracking-widest text-slate-300 sm:mt-12">
+            Secured by Ipsos Tech &copy; 2026
           </p>
         </div>
 
-        <div className="relative flex flex-col items-center justify-center overflow-hidden bg-muted/40 p-6 sm:p-8 md:p-10 lg:row-start-2 lg:p-12">
-          <div className="absolute inset-0 opacity-[0.07] pointer-events-none">
-            <div className="absolute right-[-20%] top-[15%] h-48 w-48 rounded-full border-[24px] border-primary" />
-            <div className="absolute bottom-[10%] left-[-15%] h-40 w-40 rounded-full border-[20px] border-[hsl(43_72%_45%)]" />
+        {/* Section Droite : Biométrie & QR */}
+        <div className="relative flex flex-col items-center justify-center overflow-hidden bg-slate-50/50 p-6 sm:p-8 md:p-10 lg:p-14">
+          <div className="absolute inset-0 opacity-20 pointer-events-none">
+            <div className="absolute top-[18%] right-[-20%] h-[220px] w-[220px] rounded-full border-[32px] border-blue-100 blur-3xl sm:right-[-10%] sm:h-[300px] sm:w-[300px] sm:border-[40px]" />
+            <div className="absolute bottom-[18%] left-[-18%] h-[200px] w-[200px] rounded-full border-[28px] border-indigo-100 blur-3xl sm:left-[-10%] sm:h-[250px] sm:w-[250px] sm:border-[40px]" />
           </div>
 
-          <div className="relative z-10 w-full max-w-sm space-y-8">
-            <div className="space-y-2 text-center">
-              <h2 className="text-lg font-bold text-foreground sm:text-xl">
-                Connexion sans saisie clavier
+          <div className="relative z-10 w-full max-w-sm space-y-8 sm:space-y-10">
+            <div className="text-center space-y-3">
+              <h2 className="text-xl font-black text-slate-900 tracking-tight italic sm:text-2xl">
+                SANS CLAVIER <span className="text-blue-600">?</span>
               </h2>
-              <p className="text-sm text-muted-foreground">
-                Badge QR ou reconnaissance faciale (Face ID), selon votre habilitation.
+              <p className="text-slate-500 text-sm font-bold">
+                Utilisez votre badge ou votre visage pour une connexion instantanée.
               </p>
             </div>
 
             <div className="space-y-6">
-              <div className="overflow-hidden rounded-2xl border border-border bg-card p-1 shadow-sm">
+              <div className="overflow-hidden rounded-[1.75rem] border border-white bg-white/80 p-1.5 shadow-2xl shadow-slate-200/50 sm:rounded-[2rem]">
                 <QrLogin autoStart={false} />
               </div>
 
               <div className="flex items-center gap-4 px-2">
-                <div className="h-px flex-1 bg-border" />
-                <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-                  ou
-                </span>
-                <div className="h-px flex-1 bg-border" />
+                <div className="h-px flex-1 bg-slate-200" />
+                <span className="text-[10px] font-black text-slate-300 uppercase tracking-[0.3em]">OU</span>
+                <div className="h-px flex-1 bg-slate-200" />
               </div>
 
-              <FaceLogin />
+              <div className="group">
+                <FaceLogin />
+              </div>
             </div>
 
-            <div className="border-t border-border pt-6">
-              <p className="text-center text-xs text-muted-foreground">
-                Pas encore de badge ou Face ID ?{' '}
-                <Link to="/contact-admin" className="font-medium text-primary hover:underline">
-                  Contactez votre administrateur
+            <div className="border-t border-slate-100 pt-6">
+              <p className="text-[10px] leading-relaxed text-slate-400 text-center font-black px-4 italic">
+                Pas encore de badge QR ou de Face ID ? <br />
+                <Link to="/contact-admin" className="text-blue-600 hover:underline non-italic">
+                  Apprenez à les configurer avec votre superviseur.
                 </Link>
               </p>
             </div>

@@ -298,16 +298,9 @@ const AdminDashboard = () => {
   return (
     <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-8">
-        <div className="space-y-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-            Espace administration
-          </p>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">
-            Bonjour, {user?.fullName}
-          </h1>
-          <p className="text-muted-foreground max-w-2xl text-sm md:text-base leading-relaxed">
-            Vue d&apos;ensemble du système de pointage et des habilitations. Les actions sensibles sont journalisées.
-          </p>
+        <div>
+          <h1 className="text-3xl font-bold">Bienvenue {user?.fullName}</h1>
+          <p className="text-muted-foreground">Tableau de bord Super Administrateur</p>
         </div>
         <div className="flex flex-wrap gap-2 justify-start md:justify-end">
           <Button onClick={() => setActiveTab("messages")}>
