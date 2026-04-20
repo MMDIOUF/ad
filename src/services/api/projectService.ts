@@ -20,6 +20,18 @@ export const projectService = {
   async approveProject(projectId: string): Promise<Project> {
     return apiClient<Project>(`${base.projects}/${projectId}/approve`, { method: 'POST' });
   },
+  async submitProject(projectId: string): Promise<{ success: boolean; submittedAt?: string | null }> {
+    return apiClient<{ success: boolean; submittedAt?: string | null }>(`${base.projects}/${projectId}/submit`, { method: 'POST' });
+  },
+  async holdProject(projectId: string): Promise<{ success: boolean; status: string }> {
+    return apiClient<{ success: boolean; status: string }>(`${base.projects}/${projectId}/hold`, { method: 'POST' });
+  },
+  async closeProject(projectId: string): Promise<{ success: boolean; closedAt?: string | null }> {
+    return apiClient<{ success: boolean; closedAt?: string | null }>(`${base.projects}/${projectId}/close`, { method: 'POST' });
+  },
+  async archiveProject(projectId: string): Promise<{ success: boolean; status: string }> {
+    return apiClient<{ success: boolean; status: string }>(`${base.projects}/${projectId}/archive`, { method: 'POST' });
+  },
   async assignTA(projectId: string, taId: string, taType?: 'CATI'|'F2F'): Promise<{ success: boolean; project: Project }>{
     return apiClient<{ success: boolean; project: Project }>(`${base.projects}/${projectId}/assign`, { method: 'POST', body: { taId, taType } });
   },

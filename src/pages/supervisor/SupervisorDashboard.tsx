@@ -10,8 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/components/ui/use-toast";
 import { Badge } from "@/components/ui/badge";
-import mockUserRequestService, { UserCreationRequest } from "@/services/api/mockUserRequestService";
-import mockSupervisorTAService from "@/services/api/mockSupervisorTAService";
+import userRequestService, { UserCreationRequest } from "@/services/api/userRequestService";
+import supervisorTaService from "@/services/api/supervisorTaService";
 import { projectService } from "@/services/api/projectService";
 import projectTargets from "@/services/api/projectTargets";
 import inactivityService from "@/services/api/inactivityService";
@@ -53,11 +53,11 @@ const SupervisorDashboard = () => {
     const load = async () => {
       try {
         if (!user?.id) return;
-        const reqs = await mockUserRequestService.getRequestsBySupervisor(user.id);
+        const reqs = await userRequestService.getRequestsBySupervisor(user.id);
         if (mounted) setPendingRequests(reqs);
         // Charger le nombre de TA assignés
         try {
-          const assigned = await mockSupervisorTAService.getAssignedTAIds(user.id);
+          const assigned = await supervisorTaService.getAssignedTAIds(user.id);
           if (mounted) setTaCount(assigned.length);
         } catch {}
         // Charger les projets pour la saisie d'avancement
@@ -128,7 +128,7 @@ const SupervisorDashboard = () => {
     try {
       const [firstName, ...rest] = newUserRequest.fullName.trim().split(' ');
       const lastName = rest.join(' ') || '';
-      await mockUserRequestService.createRequest({
+      await userRequestService.createRequest({
         firstName,
         lastName,
         email: newUserRequest.email,
@@ -137,7 +137,7 @@ const SupervisorDashboard = () => {
         position: newUserRequest.role,
         requestedBy: user?.id || 'SUP',
       } as any);
-      const refreshed = await mockUserRequestService.getRequestsBySupervisor(user?.id || 'SUP');
+      const refreshed = await userRequestService.getRequestsBySupervisor(user?.id || 'SUP');
       setPendingRequests(refreshed);
       toast({ title: 'Demande envoyée', description: 'Votre demande a été soumise pour validation.' });
       setNewUserRequest({ fullName: '', email: '', role: 'TA', department: '', reason: '' });
@@ -221,8 +221,8 @@ const SupervisorDashboard = () => {
                     <SelectValue placeholder="Sélectionner un rôle" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="TA">TA</SelectItem>
-                    <SelectItem value="Chef de projet">Chef de projet</SelectItem>
+                    <SelectItem value="TA">Agent opérationnel</SelectItem>
+                    <SelectItem value="Chef de projet">Pilotage de mission</SelectItem>
                     <SelectItem value="Field">Field</SelectItem>
                     <SelectItem value="MSU">MSU</SelectItem>
                     <SelectItem value="DP/Scripting">DP/Scripting</SelectItem>
@@ -261,7 +261,7 @@ const SupervisorDashboard = () => {
       <div className="grid grid-cols-1 xs:grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4 xl:gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">TA sous ma charge</CardTitle>
+            <CardTitle className="text-sm font-medium">Agents sous ma responsabilité</CardTitle>
             <svg
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
@@ -279,18 +279,18 @@ const SupervisorDashboard = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{taCount}</div>
-            <p className="text-xs text-muted-foreground">TA assigné(s)</p>
+            <p className="text-xs text-muted-foreground">agents rattachés</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Inactivité TA</CardTitle>
+            <CardTitle className="text-sm font-medium">Inactivité (agents)</CardTitle>
           </CardHeader>
           <CardContent>
             <Tabs value="inact">
               <TabsList>
-                <TabsTrigger value="inact">Inactivité TA</TabsTrigger>
+                <TabsTrigger value="inact">Suivi inactivité</TabsTrigger>
               </TabsList>
               <TabsContent value="inact">
                 <InactivityTab userId={user?.id} />
@@ -344,19 +344,19 @@ const SupervisorDashboard = () => {
         </Card>
       </div>
 
-      <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
+        <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Liste des TA sous ma charge</CardTitle>
+            <CardTitle>Liste des agents sous ma responsabilité</CardTitle>
             <Button variant="outline" size="sm" asChild>
               <Link to="/supervisor/ta">
                 <User className="h-4 w-4 mr-2" />
-                Gérer les TA
+                Gérer l'équipe
               </Link>
             </Button>
           </CardHeader>
           <CardContent>
-            <div className="text-center text-muted-foreground py-4">Aucun TA assigné pour le moment.</div>
+            <div className="text-center text-muted-foreground py-4">Aucun agent rattaché pour le moment.</div>
           </CardContent>
         </Card>
 
@@ -371,9 +371,9 @@ const SupervisorDashboard = () => {
                 <Input type="date" value={progDate} onChange={(e) => setProgDate(e.target.value)} />
               </div>
               <div>
-                <Label className="text-xs">Projet</Label>
+                <Label className="text-xs">Mission</Label>
                 <Select value={(progProjectId || '') as any} onValueChange={setProgProjectId}>
-                  <SelectTrigger><SelectValue placeholder="Choisir un projet" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder="Choisir une mission" /></SelectTrigger>
                   <SelectContent>
                     {(projects || []).map((p: any) => (
                       <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
@@ -401,7 +401,7 @@ const SupervisorDashboard = () => {
               </div>
               <div className="flex justify-end">
                 <Button onClick={async () => {
-                  if (!progProjectId) { toast({ title:'Projet requis', description:'Sélectionnez un projet' , variant:'destructive' }); return; }
+                  if (!progProjectId) { toast({ title:'Mission requise', description:'Sélectionnez une mission' , variant:'destructive' }); return; }
                   const n = (v: string) => v ? Number(v) : undefined;
                   try {
                     await projectTargets.addProgress({
@@ -436,7 +436,7 @@ const SupervisorDashboard = () => {
             </Button>
           </CardHeader>
           <CardContent>
-            <div className="text-sm text-muted-foreground">Définissez les cibles quotidiennes par projet et par mois, puis suivez l'atteinte.</div>
+            <div className="text-sm text-muted-foreground">Définissez les cibles quotidiennes par mission et par mois, puis suivez l'atteinte.</div>
           </CardContent>
         </Card>
 
@@ -480,15 +480,15 @@ const SupervisorDashboard = () => {
           </CardContent>
         </Card>
 
-        {/* Demande de désactivation TA */}
+        {/* Demande de désactivation d'un agent */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle>Demande de désactivation TA</CardTitle>
+            <CardTitle>Demande de désactivation d'un agent</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid gap-3">
               <div>
-                <Label className="text-xs">ID TA</Label>
+                <Label className="text-xs">ID agent</Label>
                 <Input placeholder="Ex: 0360" id="deact-taid" />
               </div>
               <div>
@@ -499,9 +499,9 @@ const SupervisorDashboard = () => {
                 <Button onClick={() => {
                   const taId = (document.getElementById('deact-taid') as HTMLInputElement)?.value?.trim();
                   const reason = (document.getElementById('deact-reason') as HTMLInputElement)?.value?.trim();
-                  if (!taId) { toast({ title:'ID TA requis', variant:'destructive' }); return; }
+                  if (!taId) { toast({ title:'ID agent requis', variant:'destructive' }); return; }
                   inactivityService.requestDeactivation(taId, user?.id || 'SUP', reason);
-                  toast({ title: 'Demande envoyée', description: `Désactivation demandée pour TA ${taId}` });
+                  toast({ title: 'Demande envoyée', description: `Désactivation demandée pour l'agent ${taId}` });
                 }}>Soumettre</Button>
               </div>
             </div>

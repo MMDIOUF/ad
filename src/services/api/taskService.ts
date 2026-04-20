@@ -1,8 +1,4 @@
 import apiClient from './config';
-import { mockTaskService } from './mockTaskService';
-
-// Déterminer si nous sommes en environnement de développement
-const IS_DEV = import.meta.env.DEV || window.location.hostname === 'localhost';
 
 export interface Task {
   id: string;
@@ -99,12 +95,6 @@ export interface TaskPaginationResult {
 export const taskService = {
   // Récupérer toutes les tâches avec pagination et filtres
   async getTasks(filters: TaskFilterOptions = {}): Promise<TaskPaginationResult> {
-    // Utiliser le service simulé en environnement de développement
-    if (IS_DEV) {
-      return mockTaskService.getTasks(filters);
-    }
-    
-    // Code pour l'environnement de production
     const queryParams = new URLSearchParams();
     
     // Ajouter les filtres aux paramètres de requête
@@ -121,19 +111,11 @@ export const taskService = {
 
   // Récupérer une tâche par son ID
   async getTaskById(taskId: string): Promise<Task> {
-    // Utiliser le service simulé en environnement de développement
-    if (IS_DEV) {
-      return mockTaskService.getTaskById(taskId);
-    }
     return apiClient<Task>(`/tasks/${taskId}`);
   },
 
   // Créer une nouvelle tâche
   async createTask(taskData: CreateTaskData): Promise<Task> {
-    // Utiliser le service simulé en environnement de développement
-    if (IS_DEV) {
-      return mockTaskService.createTask(taskData);
-    }
     return apiClient<Task>('/tasks', {
       method: 'POST',
       body: taskData,
@@ -142,10 +124,6 @@ export const taskService = {
 
   // Mettre à jour une tâche
   async updateTask(taskId: string, taskData: UpdateTaskData): Promise<Task> {
-    // Utiliser le service simulé en environnement de développement
-    if (IS_DEV) {
-      return mockTaskService.updateTask(taskId, taskData);
-    }
     return apiClient<Task>(`/tasks/${taskId}`, {
       method: 'PUT',
       body: taskData,
@@ -154,10 +132,6 @@ export const taskService = {
 
   // Supprimer une tâche
   async deleteTask(taskId: string): Promise<void> {
-    // Utiliser le service simulé en environnement de développement
-    if (IS_DEV) {
-      return mockTaskService.deleteTask(taskId);
-    }
     return apiClient(`/tasks/${taskId}`, {
       method: 'DELETE',
     });
@@ -165,10 +139,6 @@ export const taskService = {
 
   // Changer le statut d'une tâche
   async updateTaskStatus(taskId: string, status: string): Promise<Task> {
-    // En développement, nous utiliserons la méthode updateTask du mock pour simplifier
-    if (IS_DEV) {
-      return mockTaskService.updateTask(taskId, { status } as UpdateTaskData);
-    }
     return apiClient<Task>(`/tasks/${taskId}/status`, {
       method: 'PATCH',
       body: { status },
@@ -177,10 +147,6 @@ export const taskService = {
 
   // Assigner une tâche à un utilisateur
   async assignTask(taskId: string, userId: string): Promise<Task> {
-    // En développement, nous utiliserons la méthode updateTask du mock pour simplifier
-    if (IS_DEV) {
-      return mockTaskService.updateTask(taskId, { assignedTo: userId } as UpdateTaskData);
-    }
     return apiClient<Task>(`/tasks/${taskId}/assign`, {
       method: 'PATCH',
       body: { assignedTo: userId },
@@ -189,10 +155,6 @@ export const taskService = {
 
   // Ajouter un commentaire à une tâche
   async addComment(taskId: string, content: string): Promise<Comment> {
-    // En développement, nous utiliserons la méthode addComment du mock
-    if (IS_DEV) {
-      return mockTaskService.addComment(taskId, content);
-    }
     return apiClient<Comment>(`/tasks/${taskId}/comments`, {
       method: 'POST',
       body: { content },
@@ -201,10 +163,6 @@ export const taskService = {
 
   // Supprimer un commentaire
   async deleteComment(taskId: string, commentId: string): Promise<void> {
-    // Cette fonctionnalité n'est pas implémentée dans le mock, mais nous pouvons simuler une réponse vide
-    if (IS_DEV) {
-      return Promise.resolve();
-    }
     return apiClient(`/tasks/${taskId}/comments/${commentId}`, {
       method: 'DELETE',
     });
@@ -212,19 +170,6 @@ export const taskService = {
 
   // Télécharger un fichier joint
   async uploadAttachment(taskId: string, file: File): Promise<Attachment> {
-    // Cette fonctionnalité n'est pas implémentée dans le mock, mais nous pouvons simuler une réponse
-    if (IS_DEV) {
-      return Promise.resolve({
-        id: `attach-${Date.now()}`,
-        name: file.name,
-        url: `/uploads/${file.name}`,
-        type: file.type.startsWith('image/') ? 'image' : 'document',
-        size: file.size,
-        uploadedBy: localStorage.getItem('currentUserId') || 'system',
-        uploadedAt: new Date().toISOString()
-      });
-    }
-    
     const formData = new FormData();
     formData.append('file', file);
 
@@ -239,10 +184,6 @@ export const taskService = {
 
   // Supprimer un fichier joint
   async deleteAttachment(taskId: string, attachmentId: string): Promise<void> {
-    // Cette fonctionnalité n'est pas implémentée dans le mock, mais nous pouvons simuler une réponse vide
-    if (IS_DEV) {
-      return Promise.resolve();
-    }
     return apiClient(`/tasks/${taskId}/attachments/${attachmentId}`, {
       method: 'DELETE',
     });

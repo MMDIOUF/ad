@@ -24,19 +24,19 @@ import TaskManager from "@/components/admin/TaskManager";
 
 // Icons
 import { Users, MessageSquare, UserPlus, Trash2, Bell, UserX, Check, X, PlusCircle, Edit, CheckCircle, ClipboardCheck, Download } from "lucide-react";
-import mockUserRequestService, { UserCreationRequest } from "@/services/api/mockUserRequestService";
+import userRequestService, { UserCreationRequest } from "@/services/api/userRequestService";
 import activityLogService from "@/services/activityLogService";
-import mockTaskRequestService, { TaskCreationRequest } from "@/services/api/mockTaskRequestService";
-import mockTaskService from "@/services/api/mockTaskService";
+import taskRequestService, { TaskCreationRequest } from "@/services/api/taskRequestService";
 import { userService } from "@/services/api/userService";
-import mockUserService from "@/services/api/mockUserService";
+import { taskService } from "@/services/api/taskService";
+import apiClient from "@/services/api/config";
 import ProjectKPIs from "@/components/projects/ProjectKPIs";
 import TAPerformanceBoard from "@/components/admin/TAPerformanceBoard";
 
 const AdminDashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const isMaster = (user?.id === '7702') || (user?.fullName?.toLowerCase?.() === 'mouhamed diouf');
+  const isMaster = user?.role === 'Super Admin';
 
   // États pour gérer les différentes fonctionnalités
   const [activeTab, setActiveTab] = useState("overview");
@@ -61,19 +61,81 @@ const AdminDashboard = () => {
   const [userRequests, setUserRequests] = useState<UserCreationRequest[]>([]);
   const [logs, setLogs] = useState<any[]>([]);
   const [taskRequests, setTaskRequests] = useState<TaskCreationRequest[]>([]);
+  const [liveStats, setLiveStats] = useState({
+    usersTotal: 0,
+    taCount: 0,
+    loginsToday: 0,
+    loginsLast7Days: 0,
+  });
+  const [complianceStats, setComplianceStats] = useState({
+    security: {
+      events24h: 0,
+      failedAttempts24h: 0,
+      duplicateCredentialsBlocked: 0,
+    },
+    traceability: {
+      usersTotal: 0,
+      qrEnrolledUsers: 0,
+      faceEnrolledUsers: 0,
+      enhancedProtectionUsers: 0,
+    },
+    availability: {
+      logins24h: 0,
+      p95SecOpsReactionSeconds: 0,
+      uptimeScore: 0,
+    },
+    generatedAt: "",
+  });
+
+  const refreshLiveOverview = async () => {
+    try {
+      const realUsers = await userService.getUsers();
+      setUsers(realUsers as any[]);
+    } catch (e) {
+      console.warn("Impossible de charger les utilisateurs (live):", e);
+    }
+    try {
+      const stats = await apiClient<{
+        usersTotal: number;
+        taCount: number;
+        loginsToday: number;
+        loginsLast7Days: number;
+      }>("/stats/dashboard");
+      setLiveStats({
+        usersTotal: Number(stats.usersTotal || 0),
+        taCount: Number(stats.taCount || 0),
+        loginsToday: Number(stats.loginsToday || 0),
+        loginsLast7Days: Number(stats.loginsLast7Days || 0),
+      });
+    } catch (e) {
+      console.warn("Impossible de charger les stats live:", e);
+    }
+    try {
+      const compliance = await apiClient<any>("/stats/compliance-summary");
+      setComplianceStats({
+        security: compliance?.security || complianceStats.security,
+        traceability: compliance?.traceability || complianceStats.traceability,
+        availability: compliance?.availability || complianceStats.availability,
+        generatedAt: compliance?.generatedAt || new Date().toISOString(),
+      });
+    } catch (e) {
+      console.warn("Impossible de charger le tableau de conformité:", e);
+    }
+  };
 
   // Charger demandes et journaux
   useEffect(() => {
     let mounted = true;
     const load = async () => {
+      await refreshLiveOverview();
       try {
-        const reqs = await mockUserRequestService.getRequests();
+        const reqs = await userRequestService.getRequests();
         if (mounted) setUserRequests(reqs);
       } catch (e) {
         console.warn('Impossible de charger les demandes:', e);
       }
       try {
-        const treqs = await mockTaskRequestService.getRequests();
+        const treqs = await taskRequestService.getRequests();
         if (mounted) setTaskRequests(treqs);
       } catch (e) {
         console.warn('Impossible de charger les demandes de tâches:', e);
@@ -130,20 +192,30 @@ const AdminDashboard = () => {
   };
 
   // Gérer la suppression d'un utilisateur
-  const handleDeleteUser = (userId) => {
-    setUsers((users || []).filter(u => u.id !== userId));
-    toast({
-      title: "Utilisateur supprimé",
-      description: "L'utilisateur a été supprimé avec succès."
-    });
-    setDeleteDialogOpen(false);
-    setUserToDelete(null);
+  const handleDeleteUser = async (userId: string) => {
+    try {
+      await userService.deleteUser(userId);
+      setUsers((users || []).filter(u => u.id !== userId));
+      toast({
+        title: "Utilisateur supprimé",
+        description: "L'utilisateur a été supprimé avec succès."
+      });
+    } catch (e: any) {
+      toast({
+        title: "Erreur",
+        description: e?.message || "Impossible de supprimer l'utilisateur",
+        variant: "destructive"
+      });
+    } finally {
+      setDeleteDialogOpen(false);
+      setUserToDelete(null);
+    }
   };
 
   // Gérer l'approbation d'une demande d'utilisateur
   const handleApproveUserRequest = async (requestId: string) => {
     try {
-      const approved = await mockUserRequestService.approveRequest(requestId, user?.id || 'ADMIN');
+      const approved = await userRequestService.approveRequest(requestId, user?.id || 'ADMIN');
       // Créer réellement l'utilisateur dans le système (ID unique auto-généré pour Téléopérateur)
       try {
         const created = await userService.createUser({
@@ -167,11 +239,10 @@ const AdminDashboard = () => {
         console.warn('Création utilisateur (mock) échouée:', e);
       }
       // Mettre à jour la liste
-      const all = await mockUserRequestService.getRequests();
+      const all = await userRequestService.getRequests();
       setUserRequests(all);
       toast({ title: "Demande approuvée", description: `L'utilisateur ${approved.firstName} ${approved.lastName} a été créé.` });
-      // Auto-refresh seulement après modification terminée
-      try { window.location.reload(); } catch {}
+      await refreshLiveOverview();
     } catch (e: any) {
       toast({ title: "Erreur", description: e?.message || 'Impossible d\'approuver', variant: 'destructive' });
     }
@@ -180,12 +251,10 @@ const AdminDashboard = () => {
   // Gérer le rejet d'une demande d'utilisateur
   const handleRejectUserRequest = async (requestId: string) => {
     try {
-      await mockUserRequestService.rejectRequest(requestId, user?.id || 'ADMIN', 'Décision administrateur');
-      const all = await mockUserRequestService.getRequests();
+      await userRequestService.rejectRequest(requestId, user?.id || 'ADMIN', 'Décision administrateur');
+      const all = await userRequestService.getRequests();
       setUserRequests(all);
       toast({ title: "Demande rejetée", description: "La demande a été rejetée." });
-      // Auto-refresh seulement après modification terminée
-      try { window.location.reload(); } catch {}
     } catch (e: any) {
       toast({ title: "Erreur", description: e?.message || 'Impossible de rejeter', variant: 'destructive' });
     }
@@ -195,25 +264,23 @@ const AdminDashboard = () => {
   const handleApproveTaskRequest = async (requestId: string) => {
     try {
       // Marquer la demande comme approuvée côté service
-      const approved = await mockTaskRequestService.approveRequest(requestId, user?.id || 'ADMIN');
+      const approved = await taskRequestService.approveRequest(requestId, user?.id || 'ADMIN');
 
       // Créer la vraie tâche à partir de la demande approuvée
-      await mockTaskService.createTask({
+      await taskService.createTask({
         title: approved.title,
         description: approved.description || '',
         priority: (approved.priority || 'medium') as any,
         dueDate: approved.dueDate || undefined,
         assignedTo: approved.assignedTo || undefined,
-        project: '',
         category: 'Administration'
       } as any);
 
       // Recharger la liste des demandes
-      const all = await mockTaskRequestService.getRequests();
+      const all = await taskRequestService.getRequests();
       setTaskRequests(all);
       toast({ title: 'Demande approuvée', description: `La tâche "${approved.title}" a été créée.` });
-      // Auto-refresh seulement après modification terminée
-      try { window.location.reload(); } catch {}
+      await refreshLiveOverview();
     } catch (e: any) {
       toast({ title: 'Erreur', description: e?.message || "Impossible d'approuver la demande.", variant: 'destructive' });
     }
@@ -222,12 +289,10 @@ const AdminDashboard = () => {
   // Gérer le rejet d'une demande de création de tâche (Master/Admin)
   const handleRejectTaskRequest = async (requestId: string) => {
     try {
-      await mockTaskRequestService.rejectRequest(requestId, user?.id || 'ADMIN', 'Décision administrateur');
-      const all = await mockTaskRequestService.getRequests();
+      await taskRequestService.rejectRequest(requestId, user?.id || 'ADMIN', 'Décision administrateur');
+      const all = await taskRequestService.getRequests();
       setTaskRequests(all);
       toast({ title: 'Demande rejetée', description: 'La demande de création de tâche a été rejetée.' });
-      // Auto-refresh seulement après modification terminée
-      try { window.location.reload(); } catch {}
     } catch (e: any) {
       toast({ title: 'Erreur', description: e?.message || "Impossible de rejeter la demande.", variant: 'destructive' });
     }
@@ -289,7 +354,7 @@ const AdminDashboard = () => {
   const getRecipientText = (recipients) => {
     switch (recipients) {
       case "all": return "Tous";
-      case "ta": return "TA";
+      case "ta": return "Agents opérationnels";
       case "supervisors": return "Superviseurs";
       default: return "Personnalisé";
     }
@@ -321,7 +386,7 @@ const AdminDashboard = () => {
           </Button>
           <Button variant="outline" onClick={() => navigate('/admin/inactivity')}>
             <UserX className="h-4 w-4 mr-2" />
-            Inactivité TA
+            Inactivité (agents)
           </Button>
           {isMaster && (
             <>
@@ -343,7 +408,7 @@ const AdminDashboard = () => {
           <TabsTrigger value="roles">Rôles</TabsTrigger>
           <TabsTrigger value="tasks">Tâches</TabsTrigger>
           <TabsTrigger value="messages">Messages</TabsTrigger>
-          <TabsTrigger value="ta_performance">Performance TA</TabsTrigger>
+          <TabsTrigger value="ta_performance">Performance agents</TabsTrigger>
           {isMaster && (
             <TabsTrigger value="task_requests">Demandes tâches</TabsTrigger>
           )}
@@ -367,14 +432,14 @@ const AdminDashboard = () => {
 
             <Card className="min-h-[120px] shadow-card border-l-4 border-emerald-500/70 bg-card/95 hover:bg-card transition-colors">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">TA Actifs</CardTitle>
+                <CardTitle className="text-sm font-medium">Agents actifs</CardTitle>
                 <div className="h-8 w-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
                   <UserPlus className="h-4 w-4" />
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-extrabold tracking-tight text-emerald-700">{(users || []).filter(u => (u.role === "TA" || u.role === "T?l?op?rateur") && u.status === "active").length}</div>
-                <p className="text-xs text-muted-foreground">TA en activité</p>
+                <div className="text-3xl font-extrabold tracking-tight text-emerald-700">{liveStats.taCount}</div>
+                <p className="text-xs text-muted-foreground">Agents en activité</p>
               </CardContent>
             </Card>
 
@@ -386,8 +451,8 @@ const AdminDashboard = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-extrabold tracking-tight text-amber-700">{(userRequests || []).filter(r => r.status === "pending").length}</div>
-                <p className="text-xs text-muted-foreground">Demandes en attente</p>
+                <div className="text-3xl font-extrabold tracking-tight text-amber-700">{liveStats.loginsToday}</div>
+                <p className="text-xs text-muted-foreground">Connexions aujourd&apos;hui</p>
               </CardContent>
             </Card>
 
@@ -399,8 +464,8 @@ const AdminDashboard = () => {
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-extrabold tracking-tight text-violet-700">{(systemMessages || []).length}</div>
-                <p className="text-xs text-muted-foreground">Messages envoyés</p>
+                <div className="text-3xl font-extrabold tracking-tight text-violet-700">{liveStats.loginsLast7Days}</div>
+                <p className="text-xs text-muted-foreground">Connexions 7 jours</p>
               </CardContent>
             </Card>
           </div>
@@ -481,6 +546,39 @@ const AdminDashboard = () => {
               </CardContent>
             </Card>
           </div>
+
+          <Card className="border-primary/20">
+            <CardHeader>
+              <CardTitle>Tableau de conformité DGAP</CardTitle>
+              <CardDescription>Traçabilité, sécurité et disponibilité en temps réel.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="rounded-lg border p-3 bg-background/40">
+                  <p className="text-xs uppercase tracking-wide text-muted-foreground">Traçabilité</p>
+                  <p className="mt-1 text-sm">Comptes: <span className="font-semibold">{complianceStats.traceability.usersTotal}</span></p>
+                  <p className="text-sm">QR enrôlés: <span className="font-semibold">{complianceStats.traceability.qrEnrolledUsers}</span></p>
+                  <p className="text-sm">Face ID enrôlés: <span className="font-semibold">{complianceStats.traceability.faceEnrolledUsers}</span></p>
+                  <p className="text-sm">Protection renforcée: <span className="font-semibold">{complianceStats.traceability.enhancedProtectionUsers}</span></p>
+                </div>
+                <div className="rounded-lg border p-3 bg-background/40">
+                  <p className="text-xs uppercase tracking-wide text-muted-foreground">Sécurité</p>
+                  <p className="mt-1 text-sm">Événements 24h: <span className="font-semibold">{complianceStats.security.events24h}</span></p>
+                  <p className="text-sm">Tentatives échouées 24h: <span className="font-semibold">{complianceStats.security.failedAttempts24h}</span></p>
+                  <p className="text-sm">Doublons bloqués: <span className="font-semibold">{complianceStats.security.duplicateCredentialsBlocked}</span></p>
+                </div>
+                <div className="rounded-lg border p-3 bg-background/40">
+                  <p className="text-xs uppercase tracking-wide text-muted-foreground">Disponibilité</p>
+                  <p className="mt-1 text-sm">Connexions 24h: <span className="font-semibold">{complianceStats.availability.logins24h}</span></p>
+                  <p className="text-sm">Réactivité p95 (sec): <span className="font-semibold">{complianceStats.availability.p95SecOpsReactionSeconds}</span></p>
+                  <p className="text-sm">Score uptime: <span className="font-semibold">{complianceStats.availability.uptimeScore}%</span></p>
+                </div>
+              </div>
+              <p className="mt-3 text-xs text-muted-foreground">
+                Dernière mise à jour: {complianceStats.generatedAt ? formatDateTime(complianceStats.generatedAt) : "—"}
+              </p>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* Onglet Utilisateurs */}
@@ -515,7 +613,7 @@ const AdminDashboard = () => {
                   {(users || []).map((u) => (
                     <TableRow key={u.id}>
                       <TableCell className="font-mono">{u.id}</TableCell>
-                      <TableCell className="font-medium">{u.name}</TableCell>
+                      <TableCell className="font-medium">{u.fullName || u.full_name || u.name}</TableCell>
                       <TableCell>{u.email}</TableCell>
                       <TableCell>{u.role}</TableCell>
                       <TableCell>{getStatusBadge(u.status)}</TableCell>
@@ -828,7 +926,7 @@ const AdminDashboard = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tous</SelectItem>
-                  <SelectItem value="ta">TA</SelectItem>
+                  <SelectItem value="ta">Agents opérationnels</SelectItem>
                   <SelectItem value="supervisors">Superviseurs</SelectItem>
                 </SelectContent>
               </Select>

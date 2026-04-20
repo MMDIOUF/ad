@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import authService from '@/services/api/authService';
 import { UserRole } from '@/types/auth';
 import logService from '@/services/api/logService';
@@ -52,15 +52,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [error, setError] = useState<string | null>(null);
   const [isInitialized, setIsInitialized] = useState<boolean>(false);
   const navigate = useNavigate();
-  const location = useLocation();
 
   // Vérifier la session existante au chargement initial
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        console.log('Vérification de la session existante...');
         const currentUser = authService.getCurrentUser();
-        console.log('Utilisateur récupéré du stockage:', currentUser);
         if (currentUser) {
           // S'assurer que l'utilisateur a tous les champs requis
           const userWithDefaults: User = {
@@ -92,36 +89,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     checkAuth();
   }, []);
 
-  // Redirection après authentification
-  useEffect(() => {
-    if (!isLoading && isInitialized) {
-      console.log('Vérification de la redirection...');
-      console.log('Utilisateur actuel:', user);
-      console.log('Chemin actuel:', location.pathname);
-      
-      const isAuthPage = ['/login', '/'].includes(location.pathname);
-      const isRestrictedPage = ['/admin', '/superviseur', '/ta'].some(prefix => 
-        location.pathname.startsWith(prefix)
-      );
-
-      if (user) {
-        console.log('Utilisateur connecté détecté, redirection en cours...');
-        console.log('Rôle de l\'utilisateur:', user.role);
-        // Rediriger depuis la page de connexion vers le tableau de bord approprié
-        if (isAuthPage) {
-          const redirectPath = getDashboardPath(user.role);
-          navigate(redirectPath, { replace: true });
-        }
-      } else if (!user && isRestrictedPage) {
-        // Rediriger vers la page de connexion si non authentifié
-        navigate('/login', { 
-          state: { from: location },
-          replace: true 
-        });
-      }
-    }
-  }, [user, isLoading, isInitialized, location, navigate]);
-
   // Afficher un rappel de changement de mot de passe après la première connexion
   useEffect(() => {
     if (!user) return;
@@ -152,54 +119,26 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   // Normaliser les rôles provenant de l'API/mock vers les rôles internes
   const normalizeRole = (role?: string): UserRole => {
-    switch (role) {
-      case 'Super Admin':
-      case 'Admin':
-      case 'Superviseur':
-      case 'Téléopérateur':
-      case 'Quality Control':
-      case 'Chef de projet':
-      case 'MSU':
-      case 'Field':
-      case 'DP/Scripting':
-        return role as UserRole;
-      case 'TA':
-        return 'Téléopérateur';
-      default:
-        return 'Téléopérateur';
-    }
+    const raw = String(role || "").trim();
+    if (!raw) return "Téléopérateur";
+    // Compat legacy
+    if (raw === "TA") return "Téléopérateur";
+    // DGAP codes + legacy labels are stored as strings; accept them as-is.
+    return raw as UserRole;
   };
 
   // Fonction utilitaire pour obtenir le chemin du tableau de bord en fonction du rôle
   const getDashboardPath = (role?: UserRole): string => {
-    // Redirection basée sur le rôle de l'utilisateur
-    if (role === 'Super Admin' || role === 'Admin') {
-      // Seuls les admins voient le tableau de bord complet
-      return '/admin/dashboard';
-    } else if (role === 'Superviseur') {
-      // Superviseur
-      return '/supervisor/dashboard';
-    } else if (role === 'Quality Control') {
-      // QC dédié
-      return '/qc/dashboard';
-    } else if (role === 'Téléopérateur') {
-      return '/ta/dashboard';
-    } else if (role === 'Chef de projet') {
-      return '/rp/dashboard';
-    } else {
-      // Autres rôles (Chef de projet, MSU, Field, DP/Scripting) ont un espace utilisateur générique
-      return '/user/dashboard';
-    }
+    // En mode navigation core-only, tous les rôles entrent via la landing active.
+    return '/';
   };
 
   const login = async (credentials: LoginCredentials): Promise<boolean> => {
-    console.log('Tentative de connexion avec les identifiants:', credentials.identifier);
     setIsLoading(true);
     setError(null);
 
     try {
       const response = await authService.login(credentials);
-      console.log('Réponse de connexion réussie:', response);
       
       // Créer un utilisateur avec tous les champs requis (sans propager un rôle incompatible)
       const userWithDefaults: User = {
@@ -215,17 +154,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       };
       
       setUser(userWithDefaults);
-      console.log('Utilisateur défini dans le contexte:', userWithDefaults);
       // Journaliser la connexion en DB (Async)
       try {
         await logService.addLogin(userWithDefaults.id, userWithDefaults.fullName, userWithDefaults.role);
       } catch (e) {
         console.warn('Impossible d\'écrire le journal de connexion:', e);
       }
-      
-      // Redirection vers le tableau de bord approprié basé sur le rôle
-      const dashboardPath = getDashboardPath(userWithDefaults.role);
-      navigate(dashboardPath, { replace: true });
+
+      // La redirection est gérée par Login.tsx via useEffect sur isAuthenticated
       return true;
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Une erreur est survenue lors de la connexion';

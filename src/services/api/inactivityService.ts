@@ -1,4 +1,4 @@
-import mockUserService from '@/services/api/mockUserService';
+import { userService } from '@/services/api/userService';
 import { createNotification } from '@/services/db/localDb';
 import taPerformance from '@/services/api/taPerformance';
 
@@ -82,7 +82,7 @@ export const inactivityService = {
     const critDays = opts.critDays ?? 14; // critical at 14 business days
     const { warn, crit } = normalizeThresholds(warnDays, critDays);
     const [allTAs, allLogs] = await Promise.all([
-      mockUserService.getUsersByRole('Téléopérateur'),
+      userService.getUsersByRole('Téléopérateur'),
       taPerformance.listLogs()
     ]);
     // Build last activity map from logs (use log.date)
@@ -159,7 +159,7 @@ export const inactivityService = {
       saveReq(list);
       if (status === 'approved') {
         // Set TA inactive
-        try { mockUserService.updateUserStatus(list[idx].taId, 'inactive'); } catch {}
+        try { userService.updateUserStatus(list[idx].taId, 'inactive'); } catch {}
         try { createNotification(list[idx].createdBy, 'Désactivation approuvée', `Le TA ${list[idx].taId} a été désactivé.`); } catch {}
       } else if (status === 'rejected') {
         try { createNotification(list[idx].createdBy, 'Désactivation rejetée', `La demande pour le TA ${list[idx].taId} a été rejetée.`); } catch {}

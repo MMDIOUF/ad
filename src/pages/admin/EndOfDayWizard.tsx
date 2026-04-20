@@ -9,7 +9,7 @@ import { toast } from '@/components/ui/use-toast';
 import { projectService } from '@/services/api/projectService';
 import taPerf from '@/services/api/taPerformance';
 import taGroupService, { TAType } from '@/services/api/taGroupService';
-import mockUserService from '@/services/api/mockUserService';
+import { userService } from '@/services/api/userService';
 
 const EndOfDayWizard = () => {
   const { data: projects } = useQuery({
@@ -29,7 +29,7 @@ const EndOfDayWizard = () => {
   useEffect(() => {
     const load = async () => {
       const ids = taGroupService.listByType(type);
-      const all = await mockUserService.getUsersByRole('Téléopérateur');
+      const all = await userService.getUsersByRole('Téléopérateur');
       const list = all.filter((u: any) => ids.includes(u.id));
       setTAs(list);
     };
@@ -58,7 +58,7 @@ const EndOfDayWizard = () => {
   };
 
   const save = async () => {
-    if (!projectId) { toast({ title: 'Projet requis', description: 'Choisissez un projet', variant: 'destructive' }); return; }
+    if (!projectId) { toast({ title: 'Mission requise', description: 'Choisissez une mission', variant: 'destructive' }); return; }
     let count = 0;
     for (const ta of tas) {
       const r = rows[ta.id] || { hours: '', units: '', tasks: '', notes: '' };
@@ -100,9 +100,9 @@ const EndOfDayWizard = () => {
             </Select>
           </div>
           <div>
-            <Label className="text-xs">Projet</Label>
+            <Label className="text-xs">Mission</Label>
             <Select value={(projectId || '') as any} onValueChange={setProjectId}>
-              <SelectTrigger><SelectValue placeholder="Choisir un projet" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder="Choisir une mission" /></SelectTrigger>
               <SelectContent>
                 {filteredProjects.map((p: any) => (
                   <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
@@ -114,18 +114,18 @@ const EndOfDayWizard = () => {
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Saisie par TA ({tas.length})</CardTitle>
+          <CardHeader>
+            <CardTitle>Saisie par agents ({tas.length})</CardTitle>
         </CardHeader>
         <CardContent>
           {tas.length === 0 ? (
-            <div className="text-sm text-muted-foreground">Aucun TA assigné au type {type}</div>
+            <div className="text-sm text-muted-foreground">Aucun agent assigné au type {type}</div>
           ) : (
             <div className="rounded-md border overflow-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-muted/40">
-                    <th className="text-left p-2">TA</th>
+                    <th className="text-left p-2">Agent</th>
                     <th className="text-left p-2">Heures</th>
                     <th className="text-left p-2">Unités</th>
                     <th className="text-left p-2">Notes</th>

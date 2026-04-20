@@ -5,7 +5,7 @@ services:
     region: oregon
     plan: free
     rootDir: .
-    buildCommand: npm install
+    buildCommand: npm ci --omit=dev
     startCommand: node server/index.js
     envVars:
       - key: NODE_ENV
@@ -13,15 +13,15 @@ services:
       - key: PORT
         value: 10000
       - key: DATABASE_URL
-        value: postgresql://postgres.lllokxuoqbiynvzupwpz:AdminTA2026!@aws-1-eu-west-1.pooler.supabase.com:5432/postgres
+        sync: false          # Set in Render dashboard → Environment → Secret Files
       - key: JWT_SECRET
-        value: xK9mP2qL7nR4vT8wY3zA6bC1dE5fG0h
+        sync: false          # Set in Render dashboard — run: openssl rand -hex 32
       - key: ACCESS_TOKEN_TTL
         value: 8h
       - key: SESSION_SECRET
-        value: adminta-session-ipsos-2026-secure
+        sync: false          # Set in Render dashboard — run: openssl rand -hex 32
       - key: CORS_ORIGIN
-        value: https://adminta.vercel.app
+        value: https://dgap.vercel.app,https://adminta.vercel.app
       - key: AUTO_ONBOARDING
         value: true
       - key: SMTP_HOST
@@ -35,4 +35,4 @@ services:
       - key: SMTP_FROM
         value: Admin TA <dioufmakhtar77@gmail.com>
       - key: SMTP_PASS
-        value: fwdladikrhuplzua
+        sync: false          # Set in Render dashboard — revoke current Gmail App Password first

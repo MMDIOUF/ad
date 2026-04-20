@@ -28,9 +28,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { toast } from "@/components/ui/use-toast";
 import { Search, Check, X, AlertCircle } from "lucide-react";
 
-// Dans un environnement réel, ces services seraient connectés à une API
-// Pour la démonstration, nous utilisons les services simulés
-import mockUserService from "@/services/api/mockUserService";
+import { userService } from "@/services/api/userService";
 
 interface User {
   id: string;
@@ -65,7 +63,7 @@ const UserRoleManager: React.FC = () => {
     const loadUsers = async () => {
       try {
         setIsLoading(true);
-        const allUsers = await mockUserService.getUsers();
+        const allUsers = await userService.getUsers();
         
         // Filtrer les Super Admins qui ne peuvent pas être modifiés
         const editableUsers = allUsers.filter(user => user.role !== "Super Admin");
@@ -91,7 +89,7 @@ const UserRoleManager: React.FC = () => {
   useEffect(() => {
     const reload = async () => {
       try {
-        const allUsers = await mockUserService.getUsers();
+        const allUsers = await userService.getUsers();
         const editableUsers = allUsers.filter(user => user.role !== "Super Admin");
         setUsers(editableUsers);
         setFilteredUsers(editableUsers);
@@ -155,7 +153,7 @@ const UserRoleManager: React.FC = () => {
     if (!selectedUser || !selectedRole) return;
     
     try {
-      await mockUserService.changeUserRole(selectedUser.id, selectedRole);
+      await userService.changeUserRole(selectedUser.id, selectedRole);
       
       // Mettre à jour la liste des utilisateurs
       setUsers(prevUsers => 

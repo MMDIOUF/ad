@@ -21,6 +21,7 @@
     "server:dev": "NODE_ENV=development node server/index.js",
     "agents": "node server/agents/index.js",
     "migrate:db": "node server/scripts/seed-or-migrate.js",
+    "migrate:dgap": "node server/scripts/migrate-dgap-login-id.js",
     "seed:mmd": "node server/scripts/seed-user-mmd.js",
     "lunel": "npx lunel-cli"
   },

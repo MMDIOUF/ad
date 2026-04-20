@@ -1,8 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import QRCode from "qrcode";
-import { API_URL } from "@/config/constants";
+import apiClient from "@/services/api/config";
 
 export function QrEnroll() {
   const { user, updateUserProfile } = useAuth();
@@ -11,6 +10,15 @@ export function QrEnroll() {
   const [error, setError] = useState<string | null>(null);
 
   const [isSuccess, setIsSuccess] = useState(false);
+  const [qrLib, setQrLib] = useState<null | { toDataURL: (text: string, options?: any) => Promise<string> }>(null);
+
+  const getQrLib = async () => {
+    if (qrLib) return qrLib;
+    const module = await import("qrcode");
+    const next = { toDataURL: module.toDataURL };
+    setQrLib(next);
+    return next;
+  };
 
   // Charger le QR existant si présent dans le profil utilisateur
   useEffect(() => {
@@ -22,7 +30,8 @@ export function QrEnroll() {
 
   const generateLocalQr = async (payload: string) => {
     try {
-      const url = await QRCode.toDataURL(payload, {
+      const qr = await getQrLib();
+      const url = await qr.toDataURL(payload, {
         width: 300,
         margin: 2,
         color: {
@@ -47,25 +56,22 @@ export function QrEnroll() {
     setIsSuccess(false);
 
     try {
-      const payload = `ADMINTA|${user.id}|${Date.now()}`;
-      const res = await fetch(`${API_URL}/auth/qr/enroll`, {
+      const data = await apiClient<{ qrToken?: string; message?: string }>("/auth/qr/enroll", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: {
           identifier: user.id,
-          token: payload,
-        }),
+        },
       });
-      
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data?.message || "Erreur lors de l'enregistrement en base");
+
+      const qrToken = String(data?.qrToken || "").trim();
+      if (!qrToken) {
+        throw new Error(data?.message || "QR non retourné par le serveur");
       }
 
       // Mettre à jour le profil utilisateur dans le contexte global
-      await updateUserProfile({ qrToken: payload });
+      await updateUserProfile({ qrToken });
 
-      await generateLocalQr(payload);
+      await generateLocalQr(qrToken);
       setIsSuccess(true);
     } catch (e: any) {
       setError(e?.message || "Erreur lors de la génération du QR");

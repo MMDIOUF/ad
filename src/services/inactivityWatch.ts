@@ -1,7 +1,7 @@
 import inactivityService from '@/services/api/inactivityService';
 import projectService from '@/services/api/projectService';
-import mockSupervisorTAService from '@/services/api/mockSupervisorTAService';
-import mockUserService from '@/services/api/mockUserService';
+import supervisorTaService from '@/services/api/supervisorTaService';
+import { userService } from '@/services/api/userService';
 import { createNotificationOnce } from '@/services/db/localDb';
 
 // Daily automated scan of TA inactivity and per-user views/notifications
@@ -28,7 +28,7 @@ function writeJson<T>(key: string, value: T) {
 async function buildResponsibilityMaps() {
   // Build TA -> Set<userId> mapping for Supervisors, RPs, QCs
   const [users, projects] = await Promise.all([
-    mockUserService.getUsers(),
+    userService.getUsers(),
     projectService.getProjects(),
   ]);
   const roleById = new Map<string, string>();
@@ -39,7 +39,7 @@ async function buildResponsibilityMaps() {
   const taToSupervisors = new Map<string, Set<string>>();
   for (const sup of supervisors) {
     try {
-      const ids = await mockSupervisorTAService.getAssignedTAIds(sup.id);
+      const ids = await supervisorTaService.getAssignedTAIds(sup.id);
       for (const taId of ids) {
         if (!taToSupervisors.has(taId)) taToSupervisors.set(taId, new Set());
         taToSupervisors.get(taId)!.add(sup.id);
@@ -155,7 +155,7 @@ export async function runDailyInactivityScan() {
 
   // 4b) Notify Admin and Super Admin for critical TAs (14+)
   try {
-    const users = await mockUserService.getUsers();
+    const users = await userService.getUsers();
     const adminIds = (users || []).filter((u: any) => u.role === 'Admin' || u.role === 'Super Admin').map((u: any) => u.id);
     const crit = inactive.filter(r => (r.inactivityBusinessDays || 0) >= 14);
     const today = runDate;

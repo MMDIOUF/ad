@@ -110,14 +110,14 @@ const ProjectTargetsPage = () => {
   return (
     <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       <Card>
-        <CardHeader>
-          <CardTitle>Objectifs journaliers par projet</CardTitle>
+          <CardHeader>
+          <CardTitle>Objectifs journaliers par mission</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-4">
           <div>
-            <Label className="text-xs">Projet</Label>
+            <Label className="text-xs">Mission</Label>
             <Select value={(projectId || '') as any} onValueChange={setProjectId}>
-              <SelectTrigger><SelectValue placeholder="Choisir un projet" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder="Choisir une mission" /></SelectTrigger>
               <SelectContent>
                 {(projects || []).map((p: any) => (
                   <SelectItem value={p.id} key={p.id}>{p.name}</SelectItem>
@@ -159,7 +159,7 @@ const ProjectTargetsPage = () => {
           </thead>
           <tbody>
             {(!projectId || days.length === 0) ? (
-              <tr><td colSpan={4} className="text-center text-muted-foreground p-4">Choisissez un projet et un mois</td></tr>
+              <tr><td colSpan={4} className="text-center text-muted-foreground p-4">Choisissez une mission et un mois</td></tr>
             ) : days.map((d) => (
               <tr key={d} className="border-t">
                 <td className="p-2 whitespace-nowrap font-mono text-xs">{d}</td>

@@ -1,10 +1,15 @@
 import pkg from 'pg';
 const { Pool } = pkg;
 
-// Configuration Supabase (Production)
-const pool = new Pool({
-  connectionString: 'postgresql://postgres.lllokxuoqbiynvzupwpz:AdminTA2026!@aws-1-eu-west-1.pooler.supabase.com:5432/postgres'
-});
+// Configuration DB (via env) — ne jamais committer de secrets.
+const connectionString = process.env.DATABASE_URL || process.env.SUPABASE_DATABASE_URL;
+if (!connectionString) {
+  // eslint-disable-next-line no-console
+  console.error("[sync] DATABASE_URL manquant. Configurez DATABASE_URL (ou SUPABASE_DATABASE_URL) avant d'exécuter ce script.");
+  process.exit(1);
+}
+
+const pool = new Pool({ connectionString });
 
 async function migrateZKD() {
   try {

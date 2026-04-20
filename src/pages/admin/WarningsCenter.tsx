@@ -58,8 +58,8 @@ const WarningsCenter = () => {
   return (
     <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       <Card>
-        <CardHeader>
-          <CardTitle>Centre d’alertes projets</CardTitle>
+          <CardHeader>
+          <CardTitle>Centre d’alertes missions</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-5">
           <div>
@@ -78,7 +78,7 @@ const WarningsCenter = () => {
             </Select>
           </div>
           <div className="md:col-span-2">
-            <div className="text-xs text-muted-foreground mb-1">Projet</div>
+            <div className="text-xs text-muted-foreground mb-1">Mission</div>
             <Select value={(projectId || '__all__') as any} onValueChange={setProjectId}>
               <SelectTrigger><SelectValue placeholder="Tous" /></SelectTrigger>
               <SelectContent>
@@ -99,7 +99,7 @@ const WarningsCenter = () => {
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-muted/40">
-              <th className="text-left p-2">Projet</th>
+              <th className="text-left p-2">Mission</th>
               <th className="text-left p-2">Type</th>
               <th className="text-left p-2">Heures</th>
               <th className="text-left p-2">Unités</th>

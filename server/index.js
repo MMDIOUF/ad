@@ -18,6 +18,14 @@ import { registerAuthPasswordRoutes } from "./routes/authPassword.js";
 import { registerProjectsRoutes } from "./routes/projects.js";
 import { registerJournalRoutes } from "./routes/journal.js";
 import { registerTasksRoutes } from "./routes/tasks.js";
+import { registerStatsRoutes } from "./routes/stats.js";
+import { registerUsersListRoutes } from "./routes/usersList.js";
+import { registerUserRequestsRoutes } from "./routes/userRequests.js";
+import { registerTaskRequestsRoutes } from "./routes/taskRequests.js";
+import { registerSupervisorTaRoutes } from "./routes/supervisorTa.js";
+import { registerNotificationsRoutes } from "./routes/notifications.js";
+import { registerDocumentsRoutes } from "./routes/documents.js";
+import { registerExportsRoutes } from "./routes/exports.js";
 import { startAgentsOrchestrator } from "./agents/index.js";
 
 const env = loadEnv();
@@ -32,12 +40,15 @@ const PgSession = pgSession(session);
 
 function isCorsOriginAllowed(origin) {
   if (!origin) return true;
-  const allowed = String(env.CORS_ORIGIN || "")
+  const configured = String(env.CORS_ORIGIN || "")
     .split(",")
     .map((o) => o.trim())
     .filter(Boolean);
-  const isVercel = origin.includes("adminta") && origin.includes("vercel.app");
-  return allowed.includes(origin) || isVercel;
+  const devDefaults = env.NODE_ENV !== "production"
+    ? ["http://localhost:3000", "https://localhost:3000", "http://127.0.0.1:3000", "https://127.0.0.1:3000"]
+    : [];
+  const allowed = new Set([...configured, ...devDefaults]);
+  return allowed.has(origin);
 }
 
 const authLimiter = rateLimit({
@@ -68,11 +79,30 @@ const authLimiter = rateLimit({
     
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS qr_token TEXT').catch(() => {});
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS external_id TEXT').catch(() => {});
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS login_id TEXT').catch(() => {});
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS teleop_code TEXT').catch(() => {});
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS facial_descriptor TEXT').catch(() => {});
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255)').catch(() => {});
+    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS mfa_enabled BOOLEAN DEFAULT FALSE').catch(() => {});
     await pool.query('ALTER TABLE users ADD CONSTRAINT unique_qr_token UNIQUE (qr_token)').catch(() => {});
-    
+    await pool.query('ALTER TABLE users ADD CONSTRAINT unique_login_id UNIQUE (login_id)').catch(() => {});
+
+    // Synchroniser login_id = "dgap-<teleop_code>" pour tous les utilisateurs
+    await pool.query(`
+      UPDATE users
+      SET login_id   = 'dgap-' || LOWER(
+                         COALESCE(NULLIF(TRIM(teleop_code), ''), CAST(id AS TEXT))
+                       ),
+          updated_at = NOW()
+      WHERE id IS NOT NULL
+        AND (
+          login_id IS NULL
+          OR login_id = 'dgap-' || LOWER(CAST(id AS TEXT))
+        );
+    `).then(r => {
+      if (r.rowCount > 0) console.log(`[db] login_id dgap synced: ${r.rowCount} user(s)`);
+    }).catch(() => {});
+
     // Table connection_logs - Création et Colonnes
     await pool.query(`
       CREATE TABLE IF NOT EXISTS connection_logs (
@@ -107,6 +137,78 @@ const authLimiter = rateLimit({
     `).catch(() => {});
     
     await pool.query('ALTER TABLE tasks ADD COLUMN IF NOT EXISTS assigned_to TEXT').catch(() => {});
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS task_comments (
+        id SERIAL PRIMARY KEY,
+        task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+        user_id TEXT,
+        user_name TEXT,
+        content TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `).catch(() => {});
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS task_attachments (
+        id SERIAL PRIMARY KEY,
+        task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+        name TEXT,
+        url TEXT,
+        type TEXT,
+        size INTEGER,
+        uploaded_by TEXT,
+        uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `).catch(() => {});
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS user_creation_requests (
+        id SERIAL PRIMARY KEY,
+        first_name TEXT NOT NULL,
+        last_name TEXT,
+        email TEXT NOT NULL,
+        role TEXT NOT NULL,
+        department TEXT,
+        position TEXT,
+        requested_by TEXT NOT NULL,
+        requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        status TEXT NOT NULL DEFAULT 'pending',
+        approved_by TEXT,
+        approved_at TIMESTAMPTZ,
+        rejected_by TEXT,
+        rejected_at TIMESTAMPTZ,
+        rejection_reason TEXT,
+        temporary_password TEXT,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `).catch(() => {});
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS task_creation_requests (
+        id SERIAL PRIMARY KEY,
+        title TEXT NOT NULL,
+        description TEXT,
+        priority TEXT,
+        due_date TIMESTAMPTZ,
+        assigned_to TEXT,
+        requested_by TEXT NOT NULL,
+        requested_by_name TEXT,
+        status TEXT NOT NULL DEFAULT 'pending',
+        decision_by TEXT,
+        decision_note TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `).catch(() => {});
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS supervisor_ta_assignments (
+        supervisor_id INTEGER NOT NULL,
+        ta_id INTEGER NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (supervisor_id, ta_id)
+      )
+    `).catch(() => {});
     
     await pool.query(`
       CREATE TABLE IF NOT EXISTS agent_state (
@@ -142,6 +244,79 @@ const authLimiter = rateLimit({
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `).catch(() => {});
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS security_events (
+        id SERIAL PRIMARY KEY,
+        event_type TEXT NOT NULL,
+        user_id INTEGER,
+        actor_id INTEGER,
+        ip_address TEXT,
+        user_agent TEXT,
+        details JSONB DEFAULT '{}',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `).catch(() => {});
+
+    // Table projects (missions DGAP)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS projects (
+        id SERIAL PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT,
+        client TEXT,
+        start_date DATE,
+        end_date DATE,
+        status TEXT NOT NULL DEFAULT 'active',
+        project_type TEXT DEFAULT 'CATI',
+        approved BOOLEAN NOT NULL DEFAULT FALSE,
+        created_by TEXT,
+        is_private BOOLEAN DEFAULT FALSE,
+        manager_id TEXT,
+        members TEXT[] DEFAULT ARRAY[]::TEXT[],
+        assigned_tas TEXT[] DEFAULT ARRAY[]::TEXT[],
+        agencies TEXT[] DEFAULT ARRAY[]::TEXT[],
+        quotas_initial JSONB,
+        quotas_actuals JSONB,
+        quotas_meta JSONB,
+        establishment_type TEXT,
+        establishment_capacity TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `).catch(() => {});
+
+    // Mission-centric fields (added progressively)
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS reference_code TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS mission_type TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS priority TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS drap TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS establishment TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS establishment_type TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS establishment_capacity TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS submitted_at TIMESTAMPTZ').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS validated_at TIMESTAMPTZ').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS closed_at TIMESTAMPTZ').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS legal_basis TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS mission_scope TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS operational_axis TEXT').catch(() => {});
+    await pool.query('ALTER TABLE projects ADD COLUMN IF NOT EXISTS detention_context TEXT').catch(() => {});
+
+    // Table notifications
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS notifications (
+        id         SERIAL PRIMARY KEY,
+        user_id    INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        type       VARCHAR(50)  NOT NULL,
+        title      VARCHAR(200) NOT NULL,
+        message    TEXT         NOT NULL,
+        link       VARCHAR(500),
+        is_read    BOOLEAN      NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+      )
+    `).catch(() => {});
+    await pool.query('CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications (user_id)').catch(() => {});
+    await pool.query('CREATE INDEX IF NOT EXISTS idx_notifications_is_read ON notifications (user_id, is_read)').catch(() => {});
 
     console.log('[db] Schéma synchronisé avec succès.');
   } catch (error) {
@@ -219,6 +394,14 @@ registerAuthPasswordRoutes(app);
 registerProjectsRoutes(app);
 registerJournalRoutes(app);
 registerTasksRoutes(app);
+registerStatsRoutes(app);
+registerUsersListRoutes(app);
+registerUserRequestsRoutes(app);
+registerTaskRequestsRoutes(app);
+registerSupervisorTaRoutes(app);
+registerNotificationsRoutes(app);
+registerDocumentsRoutes(app);
+registerExportsRoutes(app);
 
 // Socket.io for real-time events (notifications, agents telemetry, etc.)
 const io = new SocketIOServer(server, {

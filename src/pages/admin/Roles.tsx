@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import adminDataService, { type Role as RoleType } from "@/services/adminDataService";
-import mockUserService from "@/services/api/mockUserService";
+import { userService } from "@/services/api/userService";
 import { useNavigate } from "react-router-dom";
 
 interface Role extends RoleType {}
@@ -24,7 +24,7 @@ export default function Roles() {
     const load = async () => {
       const baseRoles = adminDataService.getRoles() as Role[];
       try {
-        const users = await mockUserService.getUsers();
+        const users = await userService.getUsers();
         if (!mounted) return;
         const map: Record<string, string[]> = {
           'Administrateur': ['Super Admin','Admin'],
@@ -63,7 +63,7 @@ export default function Roles() {
       // Recalculer les compteurs dynamiquement
       try {
         const baseRoles = adminDataService.getRoles() as Role[];
-        const users = await mockUserService.getUsers();
+        const users = await userService.getUsers();
         const map: Record<string, string[]> = {
           'Administrateur': ['Super Admin','Admin'],
           'Superviseur': ['Superviseur'],
@@ -92,7 +92,7 @@ export default function Roles() {
     // Recalculer les compteurs dynamiquement
     try {
       const baseRoles = adminDataService.getRoles() as Role[];
-      const users = await mockUserService.getUsers();
+      const users = await userService.getUsers();
       const map: Record<string, string[]> = {
         'Administrateur': ['Super Admin','Admin'],
         'Superviseur': ['Superviseur'],

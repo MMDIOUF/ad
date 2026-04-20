@@ -1,5 +1,5 @@
 import { projectService } from '@/services/api/projectService';
-import mockUserService from '@/services/api/mockUserService';
+import { userService } from '@/services/api/userService';
 import { createNotification } from '@/services/db/localDb';
 
 export type DailyTarget = {
@@ -114,7 +114,7 @@ export const projectTargets = {
     if (status.severity === 'none' || status.severity === 'comfort') return;
     // Notify Admins and Supervisors
     try {
-      const users = await mockUserService.getUsers();
+      const users = await userService.getUsers();
       const targets = users.filter(u => u.role === 'Admin' || u.role === 'Superviseur');
       const title = status.severity === 'critical' ? 'Alerte critique projet' : 'Alerte projet';
       const content = `${status.projectName} (${status.projectType || '—'}) — ${date}\nObjectifs non atteints (score ~ ${Math.max(status.rates.hoursRate, status.rates.unitsRate, status.rates.tasksRate)}%).`;

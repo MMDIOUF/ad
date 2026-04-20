@@ -7,6 +7,7 @@ import basicSsl from "@vitejs/plugin-basic-ssl";
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   const isDev = mode === 'development';
+  const backendPort = Number(process.env.VITE_BACKEND_PORT || process.env.BACKEND_PORT || 10000);
   
   return {
     server: {
@@ -15,12 +16,12 @@ export default defineConfig(({ mode }) => {
       https: {}, // Requis pour caméra sur réseau local
       proxy: {
         '/api': {
-          target: 'http://127.0.0.1:3007',
+          target: `http://127.0.0.1:${backendPort}`,
           changeOrigin: true,
           secure: false,
         },
         '/socket.io': {
-          target: 'http://127.0.0.1:3007',
+          target: `http://127.0.0.1:${backendPort}`,
           ws: true,
           changeOrigin: true,
           secure: false,
@@ -65,6 +66,11 @@ export default defineConfig(({ mode }) => {
             // Ne pas extraire react / react-dom / react-router / radix dans un chunk séparé :
             // cela provoque souvent deux copies de React → « Cannot read properties of undefined (reading 'forwardRef') ».
             if (id.includes("@vladmandic") || id.includes("face-api")) return "vendor-face";
+            if (id.includes("html5-qrcode") || id.includes("/qrcode/")) return "vendor-qr";
+            if (id.includes("@tanstack/react-query")) return "vendor-query";
+            if (id.includes("date-fns")) return "vendor-dates";
+            if (id.includes("zod")) return "vendor-zod";
+            if (id.includes("clsx") || id.includes("tailwind-merge") || id.includes("class-variance-authority")) return "vendor-utils";
             if (id.includes("recharts")) return "vendor-charts";
             if (id.includes("framer-motion")) return "vendor-motion";
             if (id.includes("lucide-react")) return "vendor-icons";

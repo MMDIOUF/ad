@@ -36,7 +36,7 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/use-toast";
-import mockUserService from "@/services/api/mockUserService";
+import { userService } from "@/services/api/userService";
 import { Search, MoreVertical, UserPlus, Edit, Trash2, UserCheck, UserX } from "lucide-react";
 
 // Interface pour les utilisateurs
@@ -92,7 +92,7 @@ export default function UsersList() {
   const loadUsers = async () => {
     setIsLoading(true);
     try {
-      const allUsers = await mockUserService.getUsers();
+      const allUsers = await userService.getUsers();
       setUsers(allUsers);
       setFilteredUsers(allUsers);
     } catch (error) {
@@ -175,7 +175,7 @@ export default function UsersList() {
     try {
       const fullName = `${firstName} ${lastName}`;
       const password = (userForm.password || 'user123').trim();
-      const newUser = await mockUserService.createUser({
+      const newUser = await userService.createUser({
         fullName,
         email,
         role,
@@ -222,7 +222,7 @@ export default function UsersList() {
     
     try {
       const fullName = `${firstName} ${lastName}`;
-      const updatedUser = await mockUserService.updateUser(selectedUser.id, {
+      const updatedUser = await userService.updateUser(selectedUser.id, {
         fullName,
         email,
         role,
@@ -257,7 +257,7 @@ export default function UsersList() {
     if (!selectedUser) return;
     
     try {
-      await mockUserService.deleteUser(selectedUser.id);
+      await userService.deleteUser(selectedUser.id);
       
       // Mettre à jour la liste des utilisateurs
       setUsers(prev => prev.filter(user => user.id !== selectedUser.id));
@@ -284,7 +284,7 @@ export default function UsersList() {
     const newStatus = user.status === "active" ? "inactive" : "active";
     
     try {
-      const updatedUser = await mockUserService.updateUserStatus(user.id, newStatus as any);
+      const updatedUser = await userService.updateUserStatus(user.id, newStatus as any);
       
       // Mettre à jour la liste des utilisateurs
       setUsers(prev => 
@@ -308,7 +308,7 @@ export default function UsersList() {
   // Changer le rôle d'un utilisateur
   const handleChangeUserRole = async (user: User, newRole: string) => {
     try {
-      const updatedUser = await mockUserService.changeUserRole(user.id, newRole);
+      const updatedUser = await userService.changeUserRole(user.id, newRole);
       
       // Mettre à jour la liste des utilisateurs
       setUsers(prev => 

@@ -101,15 +101,15 @@ const Projects = () => {
         {/* Header */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Gestion des Projets</h1>
+            <h1 className="text-3xl font-bold text-foreground">Gestion des missions</h1>
             <p className="text-muted-foreground">
-              Administrez et suivez tous vos projets d'études Ipsos.
+              Administrez et suivez toutes vos missions d'études Ipsos.
             </p>
           </div>
           <NavLink to="/create-project">
             <Button className="gradient-primary text-white font-medium">
               <Plus className="mr-2 h-4 w-4" />
-              Nouveau Projet
+              Nouvelle mission
             </Button>
           </NavLink>
         </div>
@@ -120,7 +120,7 @@ const Projects = () => {
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Projets Actifs</p>
+                  <p className="text-sm font-medium text-muted-foreground">Missions actives</p>
                   <p className="text-2xl font-bold text-foreground">{activeProjects}</p>
                 </div>
                 <div className="p-3 rounded-full bg-primary/10 text-primary">
@@ -134,7 +134,7 @@ const Projects = () => {
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Projets Terminés</p>
+                  <p className="text-sm font-medium text-muted-foreground">Missions terminées</p>
                   <p className="text-2xl font-bold text-foreground">{completedProjects}</p>
                 </div>
                 <div className="p-3 rounded-full bg-success/10 text-success">
@@ -170,7 +170,7 @@ const Projects = () => {
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                   <Input 
-                    placeholder="Rechercher par nom de projet, manager..." 
+                    placeholder="Rechercher par nom de mission, manager..." 
                     className="pl-10"
                   />
                 </div>
@@ -192,9 +192,9 @@ const Projects = () => {
         {/* Projects Grid */}
         <div className="space-y-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold text-foreground">Tous les Projets</h2>
+            <h2 className="text-2xl font-bold text-foreground">Toutes les missions</h2>
             <div className="flex gap-2">
-              <Badge variant="secondary">{allProjects.length} projets</Badge>
+              <Badge variant="secondary">{allProjects.length} missions</Badge>
             </div>
           </div>
           

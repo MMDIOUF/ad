@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import * as faceapi from "@vladmandic/face-api";
 import { Button } from "@/components/ui/button";
 import { CameraPanel } from "@/components/camera/CameraPanel";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
+import apiClient from "@/services/api/config";
 
 type Step = "idle" | "loading-models" | "camera" | "processing" | "error";
+type FaceApiModule = typeof import("@vladmandic/face-api");
 
 export function FaceLogin() {
   const { authenticateFromToken } = useAuth();
@@ -16,6 +17,7 @@ export function FaceLogin() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const modelsLoadedRef = useRef(false);
   const detectingRef = useRef(false);
+  const faceApiRef = useRef<FaceApiModule | null>(null);
 
   useEffect(() => {
     return () => {
@@ -23,10 +25,18 @@ export function FaceLogin() {
     };
   }, []);
 
+  const getFaceApi = async () => {
+    if (faceApiRef.current) return faceApiRef.current;
+    const module = await import("@vladmandic/face-api");
+    faceApiRef.current = module;
+    return module;
+  };
+
   const loadModels = async () => {
     if (modelsLoadedRef.current) return;
     setStep("loading-models");
     setMessage("Chargement des modèles de vision...");
+    const faceapi = await getFaceApi();
     await faceapi.nets.tinyFaceDetector.loadFromUri("/models");
     await faceapi.nets.faceLandmark68TinyNet.loadFromUri("/models");
     await faceapi.nets.faceRecognitionNet.loadFromUri("/models");
@@ -56,6 +66,7 @@ export function FaceLogin() {
     if (!video || !detectingRef.current) return;
 
     try {
+      const faceapi = await getFaceApi();
       const detection = await faceapi
         .detectSingleFace(
           video,
@@ -81,32 +92,28 @@ export function FaceLogin() {
 
   const sendDescriptor = async (descriptor: number[]) => {
     try {
-      const res = await fetch("/api/auth/face/login-or-onboard", {
+      const data = await apiClient<{
+        token?: string;
+        accessToken?: string;
+        jwt?: string;
+        user?: any;
+        data?: { user?: any };
+        needsIdentifier?: boolean;
+        mode?: string;
+        error?: string;
+        message?: string;
+      }>("/auth/face/login-or-onboard", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ descriptor }),
+        includeAuth: false,
+        body: { descriptor },
       });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        throw new Error(data?.message || "Erreur biométrique");
-      }
 
       const token = data.token || data.accessToken || data.jwt;
       const user = data.user || data.data?.user;
 
       if (token && user) {
         authenticateFromToken(token, user);
-        const role = (user.role || "").toLowerCase();
-        const path = role.includes("admin")
-          ? "/admin/dashboard"
-          : role.includes("sup")
-          ? "/supervisor/dashboard"
-          : role.includes("qc")
-          ? "/qc/dashboard"
-          : role.includes("teleop") || role.includes("téléop")
-          ? "/ta/dashboard"
-          : "/user/dashboard";
-        navigate(path);
+        navigate("/", { replace: true });
         return;
       }
 

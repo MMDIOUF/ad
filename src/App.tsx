@@ -1,26 +1,23 @@
-import { Toaster } from "@/components/ui/toaster";
 import { useEffect, useState, lazy, Suspense } from "react";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useLocation, Outlet, useNavigate, Link } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation, Outlet, useNavigate, Link } from "react-router-dom";
+import { AnimatePresence } from "framer-motion";
+import { SpotlightSearch } from "@/components/SpotlightSearch";
+import { PageTransition } from "@/components/PageTransition";
 import NavigationHandler from "@/components/NavigationHandler";
-import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { UserRole } from "@/types/auth";
 import { Button } from "@/components/ui/button";
-import { LogOut, User as UserIcon, Settings as SettingsIcon, HelpCircle, ChevronDown, UserCheck, BarChart2, MessageSquare, Calendar as CalendarIcon, ListChecks, FileText, FileBarChart2, Users as UsersIcon, UserCog, Lock, Sliders, ExternalLink, Bell, Sun, Moon, UserX, ClipboardCheck, MoreHorizontal, Menu } from "lucide-react";
+import { LogOut, User as UserIcon, Settings as SettingsIcon, HelpCircle, ChevronDown, BarChart2, Calendar as CalendarIcon, ListChecks, FileBarChart2, Sliders, Sun, Moon, MoreHorizontal, Menu } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { toast } from "@/components/ui/use-toast";
-import DashboardWrapper from "@/components/DashboardWrapper";
 import { ROLES } from "@/config/roles";
 import { can, type FeatureKey } from "@/config/permissions";
-import { DbNotification, countUnreadNotifications, listNotificationsForUser, markAllNotificationsRead, markNotificationRead } from "@/services/db/localDb";
-import ErrorBoundary from "@/components/ErrorBoundary";
-import { AnimatePresence, motion } from "framer-motion";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DbNotification, countUnreadNotifications, listNotificationsForUser } from "@/services/db/localDb";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import ScrollLike from "@/components/ScrollLike";
+import { ScalesMark } from "@/components/institutional";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 // Pages - Lazy loading pour performance
 const Messages = lazy(() => import("@/pages/Messages"));
@@ -38,6 +35,8 @@ const Profile = lazy(() => import("@/pages/Profile"));
 const ProjectsPage = lazy(() => import("@/pages/projects/ProjectsPage"));
 const ProjectCreateWizard = lazy(() => import("@/pages/projects/ProjectCreateWizard"));
 const ProjectDetail = lazy(() => import("@/pages/projects/ProjectDetail"));
+const CoreHome = lazy(() => import("@/pages/CoreHome"));
+const Analytics = lazy(() => import("@/pages/Analytics"));
 
 // Tableaux de bord
 const AdminDashboard = lazy(() => import("@/pages/admin/AdminDashboard"));
@@ -65,6 +64,7 @@ const ProjectTargetsPage = lazy(() => import("./pages/supervisor/ProjectTargetsP
 const WarningsCenter = lazy(() => import("./pages/admin/WarningsCenter"));
 const EndOfDayWizard = lazy(() => import("./pages/admin/EndOfDayWizard"));
 const InactivityMonitor = lazy(() => import("./pages/admin/InactivityMonitor"));
+const UserManagement = lazy(() => import("./pages/admin/UserManagement"));
 
 // Pages d'authentification
 const Login = lazy(() => import("./pages/Login"));
@@ -81,7 +81,6 @@ const NavComp: React.FC = () => {
   const location = useLocation();
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [isDark, setIsDark] = useState<boolean>(() => typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false);
-  const [notifOpen, setNotifOpen] = useState(false);
   const [notifItems, setNotifItems] = useState<DbNotification[]>([]);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const handleLogout = () => {
@@ -90,63 +89,35 @@ const NavComp: React.FC = () => {
   const role = (user?.role || '') as string;
   const topNavItems = [
       { label: 'Accueil', shortLabel: 'Accueil', to: '/', icon: BarChart2, feature: 'nav.home', desc: 'Tableau de bord adapté à votre rôle' },
-      // Admins: Messages; Others: Notifications
-      { label: 'Messages', shortLabel: 'Msgs', to: '/messages', icon: MessageSquare, feature: 'nav.messages', desc: 'Messagerie interne (Admins)' },
-      { label: 'Notifications', shortLabel: 'Notifs', to: '/notifications', icon: Bell, feature: 'nav.notifications', desc: 'Vos alertes et messages rapides' },
       { label: 'Calendrier', shortLabel: 'Agenda', to: '/calendar', icon: CalendarIcon, feature: 'nav.calendar', desc: 'Événements et réunions' },
       { label: 'Tâches', shortLabel: 'Tâches', to: '/tasks', icon: ListChecks, feature: 'nav.tasks', desc: 'Tâches assignées et suivi' },
-      { label: 'Documents', shortLabel: 'Docs', to: '/documents', icon: FileText, feature: 'nav.documents', desc: 'Fichiers et ressources partagées' },
-      { label: 'Rapports', shortLabel: 'Rapports', to: '/reports', icon: FileBarChart2, feature: 'nav.reports', desc: 'Rapports et analyses' },
-      { label: 'Projets', shortLabel: 'Projets', to: '/projects', icon: FileBarChart2, feature: 'nav.projects', desc: 'Gestion des projets, imports et quotas' },
-      // Nouveaux modules
-      { label: 'Alertes', shortLabel: 'Alertes', to: '/admin/warnings', icon: Bell, feature: 'nav.alerts', desc: 'Centre d’alertes projets' },
-      { label: 'Fin de journée', shortLabel: 'FinJ', to: '/admin/eod-wizard', icon: ListChecks, feature: 'nav.eod', desc: 'Assistant fin de journée (saisie masse)' },
-      { label: 'Inactivité TA', shortLabel: 'Inact.', to: '/admin/inactivity', icon: UserX, feature: 'nav.inactivity', desc: 'Scanner et demandes de désactivation TA' },
-      { label: 'Objectifs', shortLabel: 'Objectifs', to: '/supervisor/targets', icon: ClipboardCheck, feature: 'nav.targets', desc: 'Objectifs journaliers par projet' },
-      // Lien externe Plateforme TA (très visible pour Téléopérateurs)
-      { label: 'CATI-DIMENSION', shortLabel: 'DIM', href: 'http://mmprod.extranet.iext/SPSSMR/DimensionNet/Login/default.aspx?ReturnUrl=/SPSSMR/DimensionNet/default2.aspx?hash=111153765905&StopWinLogin=1', icon: ExternalLink, external: true, cta: true, feature: 'nav.cati_dimension', desc: 'Plateforme Dimension (ouvre un nouvel onglet)' },
-      { label: 'CATI KOBO', shortLabel: 'KOBO', to: '/ta/cati-kobo', icon: ExternalLink, feature: 'nav.cati_kobo', desc: 'Portail Kobo pour CATI' },
-      { label: 'CATI IFIELD', shortLabel: 'IFIELD', to: '/ta/cati-ifield', icon: ExternalLink, feature: 'nav.cati_ifield', desc: 'Portail iField pour CATI' },
-      // Admin
-      { label: 'Utilisateurs', shortLabel: 'Users', to: '/admin/user-management', icon: UsersIcon, feature: 'admin.users', desc: 'Gestion des utilisateurs' },
-      { label: 'Rôles', shortLabel: 'Rôles', to: '/admin/roles', icon: UserCog, feature: 'admin.roles', desc: 'Gestion des rôles' },
-      { label: 'Permissions', shortLabel: 'Droits', to: '/admin/permissions', icon: Lock, feature: 'admin.permissions', desc: 'Gestion des droits d’accès' },
-      { label: 'Système', shortLabel: 'Système', to: '/admin/settings', icon: Sliders, feature: 'admin.settings', desc: 'Paramètres système' },
-      // Superviseur
-      { label: 'Demandes', shortLabel: 'Demandes', to: '/supervisor/requests', icon: UserCog, feature: 'supervisor.requests', desc: 'Demandes d’accès et validations' },
-      { label: 'TA', shortLabel: 'TA', to: '/supervisor/ta', icon: UsersIcon, feature: 'supervisor.ta', desc: 'Gestion des TA et affectations' },
-    ].filter(i => can(role as any, i.feature as any));
+      { label: 'Projets', shortLabel: 'Projets', to: '/projects', icon: FileBarChart2, feature: 'nav.projects', desc: 'Gestion des projets et documents' },
+    ]
+      .filter(i => can(role as any, i.feature as any))
+      .filter(i => ['Accueil', 'Calendrier', 'Tâches', 'Projets'].includes(i.label));
     const isActive = (path?: string) => !!path && (location.pathname === path || location.pathname.startsWith(path + '/'));
 
     // Dynamic primary items per role (Apple-like: most used first)
     const roleName = (user?.role || '') as string;
     const appNameByRole: Record<string, string> = {
-      'Super Admin': 'Ipsos One Admin',
-      'Admin': 'Ipsos One Admin',
-      'Superviseur': 'Ipsos One Supervision',
-      'Téléopérateur': 'Ipsos One Agent',
-      'Chef de projet': 'Ipsos One Projets',
-      'Quality Control': 'Ipsos One Qualité',
-      'MSU': 'Ipsos One MSU',
-      'Field': 'Ipsos One Terrain',
-      'DP/Scripting': 'Ipsos One Data & Scripting',
+      'Super Admin': 'Pointage MJ',
+      'Admin': 'Pointage MJ',
+      'Superviseur': 'Pointage MJ',
+      'Téléopérateur': 'Pointage MJ',
+      'Chef de projet': 'Pointage MJ',
+      'Quality Control': 'Pointage MJ',
+      'MSU': 'Pointage MJ',
+      'Field': 'Pointage MJ',
+      'DP/Scripting': 'Pointage MJ',
     };
-    const appName = appNameByRole[roleName] || 'Ipsos Workspace';
+    const appName = appNameByRole[roleName] || 'Pointage MJ';
     const initials = (() => {
       const src = (user?.fullName || user?.email || 'U').trim();
       const parts = src.split(/\s+/);
       const chars = parts.length > 1 ? (parts[0][0] + parts[1][0]) : src.slice(0, 2);
       return chars.toUpperCase();
     })();
-    const primaryLabels = (
-      ['Super Admin','Admin'].includes(roleName)
-        ? ['Accueil','Messages','Tâches','Projets']
-        : (roleName === 'Superviseur' || roleName === 'Quality Control')
-        ? ['Accueil','Tâches','Projets','TA']
-        : roleName === 'Téléopérateur'
-        ? ['CATI-DIMENSION','Accueil','Tâches','Projets']
-        : ['Accueil','Tâches','Projets']
-    );
+    const primaryLabels = ['Accueil', 'Calendrier', 'Tâches', 'Projets'];
     const primarySet = new Set(primaryLabels);
     const adminSet = new Set(['Utilisateurs','Rôles','Permissions','Système']);
     const primaryItems = topNavItems.filter(i => primarySet.has(i.label));
@@ -156,7 +127,7 @@ const NavComp: React.FC = () => {
     const groupComm = new Set(['Messages','Notifications']);
     const groupOrg = new Set(['Calendrier','Documents','Demandes','TA']);
     const groupRef = new Set(['Rapports','CATI-DIMENSION','CATI KOBO','CATI IFIELD']);
-    const groupStat = new Set(['Alertes','Fin de journée','Inactivité TA']);
+    const groupStat = new Set(['Alertes','Fin de journée','Inactivité (agents)']);
     const moreGroups = {
       communication: moreItems.filter(i => groupComm.has(i.label)),
       organisation: moreItems.filter(i => groupOrg.has(i.label)),
@@ -164,7 +135,6 @@ const NavComp: React.FC = () => {
       status: moreItems.filter(i => groupStat.has(i.label)),
     };
     const activeItem = topNavItems.find((item) => isActive(item.to));
-    const inboxPath = can(role as any, 'nav.messages' as any) ? '/messages' : '/notifications';
     const mobileQuickItems = primaryItems.slice(0, 5);
 
     const openNavItem = (item: (typeof topNavItems)[number]) => {
@@ -203,7 +173,7 @@ const NavComp: React.FC = () => {
     useEffect(() => {
       const active = topNavItems.find(i => isActive(i.to));
       const page = active?.label;
-      document.title = page ? `${appName} — ${page} | Ipsos` : `${appName} | Ipsos`;
+      document.title = page ? `${appName} — ${page} | DGAP` : `${appName} | DGAP`;
     }, [location.pathname, appName]);
 
     // Init theme from localStorage
@@ -243,18 +213,9 @@ const NavComp: React.FC = () => {
       return () => window.removeEventListener('storage', onStorage);
     }, []);
 
-    const handleInboxClick = () => {
-      if (inboxPath === '/messages') {
-        navigateReal('/messages');
-        return;
-      }
-      refreshNotifications();
-      setNotifOpen(true);
-    };
-
     return (
       <header className="fixed top-0 left-0 right-0 z-40 bg-primary text-primary-foreground shadow-sm bg-gradient-to-b from-primary to-primary/90 backdrop-blur supports-[backdrop-filter]:bg-primary/85">
-        <div className="mx-auto flex max-w-screen-2xl flex-col gap-3 px-3 py-3 sm:px-4">
+        <div className="mx-auto flex w-full max-w-screen-2xl items-center gap-3 px-3 py-2 sm:px-4">
           <div className="flex items-center justify-between gap-3 md:hidden">
             <div className="flex min-w-0 items-center gap-2">
               <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
@@ -363,7 +324,7 @@ const NavComp: React.FC = () => {
                           onClick={() => { setMobileNavOpen(false); navigateReal('/settings'); }}
                         >
                           <SettingsIcon className="mr-2 h-4 w-4" />
-                          Reglages
+                          Réglages
                         </Button>
                       </div>
                       <div className="mt-2 grid gap-2">
@@ -373,7 +334,7 @@ const NavComp: React.FC = () => {
                           onClick={toggleTheme}
                         >
                           {isDark ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
-                          Theme {isDark ? 'clair' : 'sombre'}
+                          Thème {isDark ? 'clair' : 'sombre'}
                         </Button>
                         <Button
                           variant="ghost"
@@ -381,7 +342,7 @@ const NavComp: React.FC = () => {
                           onClick={handleLogout}
                         >
                           <LogOut className="mr-2 h-4 w-4" />
-                          Deconnexion
+                          Déconnexion
                         </Button>
                       </div>
                     </div>
@@ -390,7 +351,9 @@ const NavComp: React.FC = () => {
               </Sheet>
 
               <Link to="/" aria-label="Accueil" className="flex min-w-0 items-center gap-3">
-                <img src="/image.png" alt="Ipsos" className="h-8 w-auto object-contain" />
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/20">
+                  <ScalesMark className="h-4 w-4 text-white" />
+                </span>
                 <div className="min-w-0">
                   <div className="truncate text-sm font-semibold text-white">{appName}</div>
                   <div className="truncate text-xs text-white/70">{activeItem?.label || 'Espace de travail'}</div>
@@ -399,24 +362,6 @@ const NavComp: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                title={inboxPath === '/messages' ? 'Messages' : 'Notifications'}
-                aria-label={inboxPath === '/messages' ? 'Messages' : 'Notifications'}
-                className="relative rounded-2xl border border-white/10 bg-white/10 px-3 text-white hover:bg-white/15 hover:text-white"
-                onClick={handleInboxClick}
-              >
-                <Bell className="h-4 w-4" />
-                {unreadCount > 0 && (
-                  <>
-                    <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-red-500/60 animate-ping" />
-                    <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center">
-                      {unreadCount > 9 ? '9+' : unreadCount}
-                    </span>
-                  </>
-                )}
-              </Button>
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -439,11 +384,11 @@ const NavComp: React.FC = () => {
                     <HelpCircle className="h-4 w-4 mr-2" /> Aide
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={toggleTheme}>
-                    {isDark ? <Sun className="h-4 w-4 mr-2" /> : <Moon className="h-4 w-4 mr-2" />} Theme {isDark ? 'clair' : 'sombre'}
+                    {isDark ? <Sun className="h-4 w-4 mr-2" /> : <Moon className="h-4 w-4 mr-2" />} Thème {isDark ? 'clair' : 'sombre'}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout} className="text-red-600">
-                    <LogOut className="h-4 w-4 mr-2" /> Deconnexion
+                    <LogOut className="h-4 w-4 mr-2" /> Déconnexion
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -482,8 +427,10 @@ const NavComp: React.FC = () => {
           )}
 
         <nav className="hidden flex-1 min-w-0 items-center gap-1 sm:gap-1.5 md:gap-2 lg:gap-3 pr-2 overflow-hidden scrollbar-hidden md:flex whitespace-nowrap">
-          <Link to="/" aria-label="Accueil" className="flex items-center gap-2 pr-3 border-r border-white/20 hidden sm:flex">
-            <img src="/image.png" alt="Ipsos" className="h-10 md:h-12 w-auto object-contain" />
+          <Link to="/" aria-label="Accueil" className="hidden items-center gap-2 border-r border-white/20 pr-3 sm:flex">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/20">
+              <ScalesMark className="h-5 w-5 text-white" />
+            </span>
           </Link>
           <span className="hidden pl-3 pr-2 text-sm xl:text-base font-semibold tracking-wide text-white/90 select-none">{appName}</span>
           <TooltipProvider delayDuration={200}>
@@ -603,66 +550,7 @@ const NavComp: React.FC = () => {
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          {/* Notifications bell */}
-          <Button
-            variant="ghost"
-            size="sm"
-            title={inboxPath === '/messages' ? 'Messages' : 'Notifications'}
-            aria-label={inboxPath === '/messages' ? 'Messages' : 'Notifications'}
-            className="relative rounded-full px-2 py-1 text-white/90 hover:bg-white/10 hover:text-white"
-            onClick={handleInboxClick}
-          >
-            <Bell className="h-4 w-4" />
-            {unreadCount > 0 && (
-              <>
-                <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-red-500/60 animate-ping" />
-                <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center">
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </span>
-              </>
-            )}
-          </Button>
-
         </nav>
-
-        {/* Notifications Dialog for non-admin */}
-        <Dialog open={notifOpen} onOpenChange={setNotifOpen}>
-          <DialogContent className="max-w-[calc(100vw-1rem)] rounded-[1.75rem] animate-slide-up sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>Notifications</DialogTitle>
-              <DialogDescription>
-                Dernières notifications et messages reçus.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <Button variant="outline" size="sm" onClick={refreshNotifications}>Rafraîchir</Button>
-              <Button size="sm" onClick={() => { if (user?.id) { markAllNotificationsRead(user.id); refreshNotifications(); computeUnread(); } }} disabled={notifItems.every(n => n.read)}>Tout marquer comme lu</Button>
-            </div>
-            <div className="space-y-3 max-h-[60vh] overflow-auto">
-              {notifItems.length === 0 && (
-                <div className="text-sm text-muted-foreground text-center py-6">Aucune notification</div>
-              )}
-              {notifItems.map(n => (
-                <div key={n.id} className={`rounded-xl border p-3 shadow-sm ${n.read ? 'opacity-70' : 'bg-amber-50/50'} animate-fade-in`}>
-                  <div className="flex items-start gap-3">
-                    <span className={`h-2 w-2 rounded-full mt-2 ${n.read ? 'bg-muted-foreground/40' : 'bg-amber-500 animate-pulse'}`} />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="font-medium truncate">{n.title}</div>
-                        <Button variant="ghost" size="sm" onClick={() => { markNotificationRead(n.id); refreshNotifications(); computeUnread(); }} disabled={n.read}>Lu</Button>
-                      </div>
-                      <div className="text-sm text-foreground/90 whitespace-pre-wrap break-words mt-1">{n.content}</div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button variant="outline" onClick={() => setNotifOpen(false)}>Fermer</Button>
-              <Button onClick={() => navigateReal('/notifications')}>Ouvrir la page</Button>
-            </div>
-          </DialogContent>
-        </Dialog>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="sm" className="hidden items-center gap-2 pl-1 pr-2 text-white transition-colors duration-200 focus-visible:ring-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-primary md:flex">
@@ -707,21 +595,17 @@ const AppLayout = () => {
       <div className="flex-1 flex flex-col">
         <NavComp />
         <main id="main-content" className="flex-1 min-w-0 w-full max-w-screen-2xl mx-auto px-3 pb-6 pt-28 sm:px-4 sm:pb-8 md:px-6 md:pt-24">
-          <Suspense fallback={
-            <div className="flex items-center justify-center p-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
-            </div>
-          }>
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={location.pathname}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.18, ease: 'easeOut' }}
-              >
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center p-12">
+                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
+              </div>
+            }
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              <PageTransition key={location.pathname}>
                 <Outlet />
-              </motion.div>
+              </PageTransition>
             </AnimatePresence>
           </Suspense>
         </main>
@@ -770,9 +654,43 @@ const ProtectedRoute = ({
   return children;
 };
 
-const queryClient = new QueryClient();
-
 // Rôles importés depuis la configuration
+
+const ChunkWarmup = ({ enabled }: { enabled: boolean }) => {
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    const scheduleIdle = (cb: () => void) => {
+      const idle = (window as any).requestIdleCallback as
+        | ((handler: () => void, options?: { timeout: number }) => number)
+        | undefined;
+      if (idle) return idle(cb, { timeout: 1500 });
+      return window.setTimeout(cb, 350);
+    };
+    const cancelIdle = (id: number) => {
+      const cancel = (window as any).cancelIdleCallback as ((handle: number) => void) | undefined;
+      if (cancel) cancel(id);
+      else window.clearTimeout(id);
+    };
+
+    const id = scheduleIdle(() => {
+      if (cancelled) return;
+      void import("@/pages/Calendar");
+      void import("@/pages/tasks/TasksPage");
+      void import("@/pages/projects/ProjectsPage");
+      void import("@/pages/Profile");
+      void import("@/components/auth/FaceLogin");
+      void import("@/components/auth/QrLogin");
+    });
+
+    return () => {
+      cancelled = true;
+      cancelIdle(id);
+    };
+  }, [enabled]);
+
+  return null;
+};
 
 // Main App Router
 const AppRouter = () => {
@@ -804,6 +722,7 @@ const AppRouter = () => {
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
       </div>
     }>
+      <ChunkWarmup enabled={isAuthenticated} />
       <Routes>
       {/* Routes publiques */}
       <Route path="/login" element={
@@ -827,103 +746,18 @@ const AppRouter = () => {
         {/* Redirection vers le tableau de bord approprié pour tous les utilisateurs connectés */}
         <Route path="/" element={
           <ProtectedRoute roles={ROLES.ALL}>
-            {({user}) => {
-              const role = user?.role as UserRole;
-              if (ROLES.ADMIN.includes(role)) {
-                return <AdminDashboard />;
-              } else if (role === 'Quality Control') {
-                return <QCDashboard />;
-              } else if (role === 'Superviseur') {
-                return <SupervisorDashboard />;
-              } else if (ROLES.TELEOPERATOR.includes(role)) {
-                return <TADashboard />;
-              } else if (role === 'Chef de projet') {
-                return <RPDashboard />;
-              } else {
-                return <UserDashboard />;
-              }
-            }}
+            <CoreHome />
           </ProtectedRoute>
         } />
 
-        {/* Tableau de bord Admin - pour Super Admin et Admin */}
-        <Route path="/admin/dashboard" element={
-          <ProtectedRoute roles={ROLES.ADMIN}>
-            <AdminDashboard />
-          </ProtectedRoute>
-        } />
-
-        {/* Tableau de bord Superviseur */}
-        <Route path="/supervisor/dashboard" element={
-          <ProtectedRoute roles={ROLES.SUPERVISOR}>
-            <SupervisorDashboard />
-          </ProtectedRoute>
-        } />
-
-        {/* Tableau de bord Quality Control */}
-        <Route path="/qc/dashboard" element={
-          <ProtectedRoute roles={ROLES.QUALITY_CONTROL}>
-            <QCDashboard />
-          </ProtectedRoute>
-        } />
-
-        {/* Tableau de bord Responsable de Projet */}
-        <Route path="/rp/dashboard" element={
-          <ProtectedRoute roles={ROLES.CHEF_PROJET}>
-            <RPDashboard />
-          </ProtectedRoute>
-        } />
-
-        {/* Tableau de bord Téléopérateurs */}
-        <Route path="/ta/dashboard" element={
-          <ProtectedRoute roles={ROLES.TELEOPERATOR}>
-            <TADashboard />
-          </ProtectedRoute>
-        } />
-
-        {/* Portails CATI pour Téléopérateurs */}
-        <Route path="/ta/cati-kobo" element={
-          <ProtectedRoute roles={ROLES.TELEOPERATOR} feature={'nav.cati_kobo'}>
-            <CatiKobo />
-          </ProtectedRoute>
-        } />
-        <Route path="/ta/cati-ifield" element={
-          <ProtectedRoute roles={ROLES.TELEOPERATOR} feature={'nav.cati_ifield'}>
-            <CatiIField />
-          </ProtectedRoute>
-        } />
-
-        {/* Tableau de bord Utilisateur (Chef de projet, QC, etc.) */}
-        <Route path="/user/dashboard" element={
-          <ProtectedRoute roles={ROLES.STANDARD}>
-            <UserDashboard />
-          </ProtectedRoute>
-        } />
-
-        {/* Profil utilisateur */}
-        <Route path="/profile" element={
+        <Route path="/analytics" element={
           <ProtectedRoute roles={ROLES.ALL}>
-            <Profile />
+            <Analytics />
           </ProtectedRoute>
         } />
 
-        {/* Messagerie (Admins only) */}
-        <Route path="/messages" element={
-          <ProtectedRoute roles={ROLES.ADMIN} feature={'nav.messages'}>
-            <Messages />
-          </ProtectedRoute>
-        } />
-
-        {/* Notifications (Superviseur, Téléopérateur, Standard) */}
-        <Route path="/notifications" element={
-          <ProtectedRoute roles={[...ROLES.SUPERVISOR, ...ROLES.STANDARD, ...ROLES.TELEOPERATOR]} feature={'nav.notifications'}>
-            <Notifications />
-          </ProtectedRoute>
-        } />
-
-        {/* Calendrier - uniquement pour Super Admin et Admin (pas de superviseur) */}
         <Route path="/calendar" element={
-          <ProtectedRoute roles={ROLES.ADMIN} feature={'nav.calendar'}>
+          <ProtectedRoute roles={ROLES.ALL} feature={'nav.calendar'}>
             <Calendar />
           </ProtectedRoute>
         } />
@@ -932,27 +766,6 @@ const AppRouter = () => {
         <Route path="/tasks" element={
           <ProtectedRoute roles={ROLES.ALL} feature={'nav.tasks'}>
             <TasksPage />
-          </ProtectedRoute>
-        } />
-
-        {/* Profil utilisateur personnalisé - pour utilisateurs standards */}
-        <Route path="/user/profile" element={
-          <ProtectedRoute roles={['Téléopérateur', 'Quality Control', 'Chef de projet']}>
-            <UserProfile />
-          </ProtectedRoute>
-        } />
-
-        {/* Documents */}
-        <Route path="/documents" element={
-          <ProtectedRoute roles={ROLES.ALL} feature={'nav.documents'}>
-            <DocumentsPage />
-          </ProtectedRoute>
-        } />
-
-        {/* Rapports - pour Super Admin, Admin, Superviseur, QC et RP */}
-        <Route path="/reports" element={
-          <ProtectedRoute roles={[...ROLES.ADMIN, ...ROLES.SUPERVISOR, ...ROLES.QUALITY_CONTROL, ...ROLES.CHEF_PROJET]} feature={'nav.reports'}>
-            <ReportsPage />
           </ProtectedRoute>
         } />
 
@@ -973,116 +786,45 @@ const AppRouter = () => {
           </ProtectedRoute>
         } />
 
-        {/* Profil */}
-        {/* Paramètres - version différente selon le rôle */}
-        <Route path="/settings" element={
+        <Route path="/profile" element={
           <ProtectedRoute roles={ROLES.ALL}>
-            {({user}) => {
-              // Afficher la version complète pour les Super Admins, Admins et superviseurs
-              if ([...ROLES.ADMIN, ...ROLES.SUPERVISOR].includes(user?.role as UserRole)) {
-                return <Settings />;
-              }
-              // Version simplifiée pour les autres utilisateurs
-              return <UserSettings />;
-            }}
+            <Profile />
           </ProtectedRoute>
         } />
-
-        {/* Aide - pour Super Admin, Admin et superviseur */}
+        <Route path="/user/profile" element={
+          <ProtectedRoute roles={ROLES.ALL}>
+            <Profile />
+          </ProtectedRoute>
+        } />
+        <Route path="/settings" element={
+          <ProtectedRoute roles={ROLES.ALL}>
+            <UserSettings />
+          </ProtectedRoute>
+        } />
         <Route path="/help" element={
-          <ProtectedRoute roles={[...ROLES.ADMIN, ...ROLES.SUPERVISOR]}>
+          <ProtectedRoute roles={ROLES.ALL}>
             <Help />
           </ProtectedRoute>
         } />
-        
+
+        <Route path="/notifications" element={
+          <ProtectedRoute roles={ROLES.ALL}>
+            <Notifications />
+          </ProtectedRoute>
+        } />
+
+        <Route path="/admin/user-management" element={
+          <ProtectedRoute roles={['Super Admin', 'Admin'] as UserRole[]}>
+            <UserManagement />
+          </ProtectedRoute>
+        } />
+
         {/* Route de secours pour les pages non trouvées */}
         <Route path="*" element={
           <ProtectedRoute roles={ROLES.ALL}>
             <NotFound />
           </ProtectedRoute>
         } />
-
-        {/* Administration - pour Super Admin et Admin */}
-        <Route path="/admin" element={
-          <ProtectedRoute roles={ROLES.ADMIN}>
-            <AdminDashboard />
-          </ProtectedRoute>
-        } />
-
-        {/* Centre d'alertes (Admin) */}
-        <Route path="/admin/warnings" element={
-          <ProtectedRoute roles={ROLES.ADMIN} feature={'nav.alerts'}>
-            <WarningsCenter />
-          </ProtectedRoute>
-        } />
-
-        {/* Assistant fin de journée (Admin) */}
-        <Route path="/admin/eod-wizard" element={
-          <ProtectedRoute roles={ROLES.ADMIN} feature={'nav.eod'}>
-            <EndOfDayWizard />
-          </ProtectedRoute>
-        } />
-
-        {/* Inactivité TA (Admin) */}
-        <Route path="/admin/inactivity" element={
-          <ProtectedRoute roles={ROLES.ADMIN} feature={'nav.inactivity'}>
-            <InactivityMonitor />
-          </ProtectedRoute>
-        } />
-
-        {/* Routes admin séparées pour éviter les ouvertures automatiques */}
-        <Route path="/admin/users" element={
-          <ProtectedRoute roles={ROLES.ADMIN} feature={'admin.users'}>
-            <Users />
-          </ProtectedRoute>
-        } />
-        <Route path="/admin/roles" element={
-          <ProtectedRoute roles={ROLES.ADMIN} feature={'admin.roles'}>
-            <Roles />
-          </ProtectedRoute>
-        } />
-        <Route path="/admin/permissions" element={
-          <ProtectedRoute roles={ROLES.ADMIN} feature={'admin.permissions'}>
-            <Permissions />
-          </ProtectedRoute>
-        } />
-        <Route path="/admin/settings" element={
-          <ProtectedRoute roles={ROLES.ADMIN} feature={'admin.settings'}>
-            <AdminSettings />
-          </ProtectedRoute>
-        } />
-
-        {/* Gestion des utilisateurs (page spécifique) */}
-        <Route path="/admin/user-management" element={
-          <ProtectedRoute roles={ROLES.ADMIN} feature={'admin.users'}>
-            <AdminUsersPage />
-          </ProtectedRoute>
-        } />
-        
-        {/* Demandes de création d'utilisateurs (Superviseur, QC, RP) */}
-        <Route path="/supervisor/requests" element={
-          <ProtectedRoute roles={[...ROLES.SUPERVISOR, ...ROLES.QUALITY_CONTROL, ...ROLES.CHEF_PROJET]} feature={'supervisor.requests'}>
-            <RequestsPage />
-          </ProtectedRoute>
-        } />
-
-        {/* Gestion des TA (Superviseur, QC, RP) */}
-        <Route path="/supervisor/ta" element={
-          <ProtectedRoute roles={[...ROLES.SUPERVISOR, ...ROLES.QUALITY_CONTROL, ...ROLES.CHEF_PROJET]} feature={'supervisor.ta'}>
-            <ErrorBoundary>
-              <TAList />
-            </ErrorBoundary>
-          </ProtectedRoute>
-        } />
-
-        {/* Objectifs journaliers par projet (Superviseur, QC, RP) */}
-        <Route path="/supervisor/targets" element={
-          <ProtectedRoute roles={[...ROLES.SUPERVISOR, ...ROLES.QUALITY_CONTROL, ...ROLES.CHEF_PROJET]} feature={'nav.targets'}>
-            <ProjectTargetsPage />
-          </ProtectedRoute>
-        } />
-
-        {/* Index route removed to avoid self-redirect loop */}
 
       </Route>
       
@@ -1094,9 +836,20 @@ const AppRouter = () => {
   );
 };
 
+// ScrollToTop — resets scroll position on every route change
+const ScrollToTop = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname]);
+  return null;
+};
+
 // Main App Component (toasters are rendered in main.tsx)
 const App = () => (
   <>
+    <ScrollToTop />
+    <SpotlightSearch />
     <AppRouter />
   </>
 );

@@ -4,7 +4,7 @@ import { toast } from "@/components/ui/use-toast";
 import UserStatusBadge from "./UserStatusBadge";
 import { formatFrenchDate } from "@/utils/dateUtils";
 import { getAdminNameById } from "@/utils/userUtils";
-import { UserCreationRequest } from "@/services/api/mockUserRequestService";
+import { UserCreationRequest } from "@/services/api/userRequestService";
 
 interface UserRequestDetailsProps {
   request: UserCreationRequest;

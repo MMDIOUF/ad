@@ -15,6 +15,22 @@ const getApiBaseUrl = () => {
   return API_BASE_URL;
 };
 
+const buildRequestUrl = (baseUrl: string, endpoint: string) => `${baseUrl}${endpoint}`;
+
+const toHttpLocalUrl = (url: string) => {
+  try {
+    const parsed = new URL(url);
+    const isLocalHost = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+    if (parsed.protocol === 'https:' && isLocalHost) {
+      parsed.protocol = 'http:';
+      return parsed.toString();
+    }
+  } catch {
+    // Ignore parsing errors and keep original URL
+  }
+  return null;
+};
+
 export const apiClient = async <T>(
   endpoint: string,
   options: RequestOptions = {}
@@ -75,13 +91,25 @@ export const apiClient = async <T>(
   }
 
   try {
-    const url = `${getApiBaseUrl()}${endpoint}`;
+    const url = buildRequestUrl(getApiBaseUrl(), endpoint);
     if (import.meta.env.DEV) {
       // Minimal request debug in dev
       // eslint-disable-next-line no-console
       console.debug('[api] →', method, url);
     }
-    const response = await fetch(url, config);
+    let response: Response;
+    try {
+      response = await fetch(url, config);
+    } catch (fetchError) {
+      // Local rescue for protocol mismatch: HTTPS frontend calling HTTP backend.
+      const fallbackHttpUrl = toHttpLocalUrl(url);
+      if (!fallbackHttpUrl) throw fetchError;
+      if (import.meta.env.DEV) {
+        // eslint-disable-next-line no-console
+        console.warn('[api] retry over http after fetch failure →', fallbackHttpUrl);
+      }
+      response = await fetch(fallbackHttpUrl, config);
+    }
 
     // 204 No Content
     if (response.status === 204) {

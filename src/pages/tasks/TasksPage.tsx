@@ -7,7 +7,10 @@ import {
   MessageSquare, 
   AlertCircle, 
   CheckCircle, 
-  Circle
+  Circle,
+  Clock3,
+  ShieldCheck,
+  BriefcaseBusiness
 } from "lucide-react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -32,10 +35,16 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import mockTaskService from "@/services/api/mockTaskService";
-import mockTaskRequestService from "@/services/api/mockTaskRequestService";
+import { taskService } from "@/services/api/taskService";
+import taskRequestService from "@/services/api/taskRequestService";
 import { toast } from "@/components/ui/use-toast";
-import mockUserService from "@/services/api/mockUserService";
+import { userService } from "@/services/api/userService";
+import {
+  canAssignTasksRole,
+  canDirectCreateTask,
+  canRequestTaskCreation,
+} from "@/config/dgapReference";
+import { formatRoleLabel } from "@/lib/roleLabels";
 
 // Interface pour les tâches
 interface Task {
@@ -52,13 +61,9 @@ interface Task {
 
 const TasksPage = () => {
   const { user } = useAuth();
-  const canCreateTask = user && (
-    user.role === 'Super Admin' ||
-    user.role === 'Admin' ||
-    user.role === 'Superviseur' ||
-    user.role === 'Quality Control'
-  );
-  const canAssignTask = user && (user.role === 'Superviseur' || user.role === 'Quality Control');
+  const canCreateTask = user && canDirectCreateTask(user.role);
+  const canAssignTask = user && canAssignTasksRole(user.role);
+  const canShowTaskRequest = user && canRequestTaskCreation(user.role);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -68,7 +73,7 @@ const TasksPage = () => {
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [assignUserId, setAssignUserId] = useState("");
   const [allUsers, setAllUsers] = useState<{ id: string; fullName: string; email?: string; role?: string }[]>([]);
-  const assignableUsers = useMemo(() => allUsers.filter(u => ['Téléopérateur','Superviseur','Quality Control'].includes(u.role || '')), [allUsers]);
+  const assignableUsers = useMemo(() => allUsers, [allUsers]);
 
   // Nouveau formulaire de tâche
   const [newTask, setNewTask] = useState({
@@ -96,12 +101,17 @@ const TasksPage = () => {
     priority: [] as string[],
     category: [] as string[],
   });
+  const [quickStatus, setQuickStatus] = useState<'all' | 'pending' | 'in_progress' | 'completed' | 'cancelled'>('all');
   // Charger les tâches
   useEffect(() => {
     // Charger la liste complète des utilisateurs pour l'assignation
     const loadUsers = async () => {
       try {
-        const users = await mockUserService.getUsers();
+        if (!canAssignTask) {
+          setAllUsers([]);
+          return;
+        }
+        const users = await userService.getAssignableUsers();
         setAllUsers(users as any);
       } catch (e) {
         setAllUsers([]);
@@ -112,8 +122,7 @@ const TasksPage = () => {
     const fetchTasks = async () => {
       setIsLoading(true);
       try {
-        // Dans un environnement réel, vous utiliseriez l'ID de l'utilisateur connecté
-        const response = await mockTaskService.getTasks();
+        const response = await taskService.getTasks();
         const mapped = (response.tasks as any[]).map((t: any) => ({
           project: t.project ?? "",
           category: t.category,
@@ -133,7 +142,7 @@ const TasksPage = () => {
     };
 
     fetchTasks();
-  }, []);
+  }, [canAssignTask]);
 
   // Soumettre une demande de création de tâche (Superviseur)
   const handleSubmitTaskRequest = async () => {
@@ -142,7 +151,7 @@ const TasksPage = () => {
       return;
     }
     try {
-      await mockTaskRequestService.submitRequest({
+      await taskRequestService.submitRequest({
         title: requestForm.title,
         description: requestForm.description,
         priority: requestForm.priority as any,
@@ -183,8 +192,17 @@ const TasksPage = () => {
       filters.category.length === 0 || 
       (task.category && filters.category.includes(task.category));
 
-    return matchesSearch && matchesStatus && matchesPriority && matchesCategory;
+    const matchesQuickStatus = quickStatus === 'all' || task.status === quickStatus;
+    return matchesSearch && matchesStatus && matchesPriority && matchesCategory && matchesQuickStatus;
   });
+
+  const stats = useMemo(() => {
+    const total = tasks.length;
+    const pending = tasks.filter(t => t.status === "pending").length;
+    const inProgress = tasks.filter(t => t.status === "in_progress").length;
+    const completed = tasks.filter(t => t.status === "completed").length;
+    return { total, pending, inProgress, completed };
+  }, [tasks]);
 
   // Gérer la création d'une nouvelle tâche
   const handleCreateTask = async () => {
@@ -198,7 +216,7 @@ const TasksPage = () => {
     }
 
     try {
-      const createdTask = await mockTaskService.createTask({
+      const createdTask = await taskService.createTask({
         ...newTask,
         priority: newTask.priority as any,
         assignedTo: newTask.assignedTo || undefined,
@@ -247,9 +265,9 @@ const TasksPage = () => {
   // Gérer la mise à jour du statut d'une tâche
   const handleStatusChange = async (taskId: string, newStatus: 'pending' | 'in_progress' | 'completed' | 'cancelled') => {
     try {
-      await mockTaskService.updateTask(taskId, { status: newStatus } as any);
-      setTasks(tasks.map(task => 
-        task.id === taskId ? { ...task, status: newStatus } : task
+      const updatedTask = await taskService.updateTaskStatus(taskId, newStatus);
+      setTasks(tasks.map(task =>
+        task.id === taskId ? { ...task, status: (updatedTask as any).status || newStatus } : task
       ));
       toast({
         title: "Statut mis à jour",
@@ -316,10 +334,39 @@ const TasksPage = () => {
 
   return (
     <div className="container mx-auto p-6">
-      <div className="flex justify-between items-center mb-6 flex-wrap gap-2 min-w-0">
-        <div>
-          <h1 className="text-3xl font-bold">Tâches</h1>
-          <p className="text-muted-foreground">Gérez vos tâches et suivez votre progression</p>
+      <div className="mb-6 rounded-xl border bg-card p-4 md:p-5">
+        <div className="flex justify-between items-start flex-wrap gap-3 min-w-0">
+          <div>
+            <h1 className="text-3xl font-bold">Pilotage des tâches</h1>
+            <p className="text-muted-foreground">Suivi opérationnel des actions, affectations et échéances de service.</p>
+          </div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            DGAP — Suivi des opérations
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Total</p><p className="text-2xl font-semibold">{stats.total}</p></CardContent></Card>
+          <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">À faire</p><p className="text-2xl font-semibold">{stats.pending}</p></CardContent></Card>
+          <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">En cours</p><p className="text-2xl font-semibold">{stats.inProgress}</p></CardContent></Card>
+          <Card><CardContent className="p-3"><p className="text-xs uppercase tracking-wide text-muted-foreground">Terminées</p><p className="text-2xl font-semibold">{stats.completed}</p></CardContent></Card>
+        </div>
+      </div>
+
+      <div className="flex justify-between items-center mb-4 flex-wrap gap-2 min-w-0">
+        <div className="flex gap-2 flex-wrap">
+          <Button variant={quickStatus === 'all' ? 'default' : 'outline'} size="sm" onClick={() => setQuickStatus('all')}>
+            <BriefcaseBusiness className="h-4 w-4 mr-1" /> Toutes
+          </Button>
+          <Button variant={quickStatus === 'pending' ? 'default' : 'outline'} size="sm" onClick={() => setQuickStatus('pending')}>
+            <Clock3 className="h-4 w-4 mr-1" /> À faire
+          </Button>
+          <Button variant={quickStatus === 'in_progress' ? 'default' : 'outline'} size="sm" onClick={() => setQuickStatus('in_progress')}>
+            <Circle className="h-4 w-4 mr-1" /> En cours
+          </Button>
+          <Button variant={quickStatus === 'completed' ? 'default' : 'outline'} size="sm" onClick={() => setQuickStatus('completed')}>
+            <CheckCircle className="h-4 w-4 mr-1" /> Terminées
+          </Button>
         </div>
         <div className="flex gap-2">
           {canCreateTask && (
@@ -328,7 +375,7 @@ const TasksPage = () => {
               Nouvelle tâche
             </Button>
           )}
-          {(user?.role === 'Superviseur' || user?.role === 'Quality Control') && (
+          {canShowTaskRequest && (
             <Button onClick={() => setShowRequestDialog(true)}>
               <Plus className="h-4 w-4 mr-2" /> Demander création tâche
             </Button>
@@ -429,7 +476,7 @@ const TasksPage = () => {
                         <Calendar className="h-3.5 w-3.5" />
                         <span>Échéance: {task.dueDate || 'Non définie'}</span>
                       </div>
-                      <div>Projet: {task.project || 'Non défini'}</div>
+                      <div>Mission: {task.project || 'Non définie'}</div>
                     </div>
                   </div>
                 </div>
@@ -498,12 +545,12 @@ const TasksPage = () => {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="project">Projet</Label>
+                <Label htmlFor="project">Mission (libellé)</Label>
                 <Input
                   id="project"
                   value={newTask.project}
                   onChange={(e) => setNewTask({ ...newTask, project: e.target.value })}
-                  placeholder="Nom du projet"
+                  placeholder="Référence ou nom de mission"
                 />
               </div>
               <div className="grid gap-2">
@@ -535,8 +582,8 @@ const TasksPage = () => {
       </Dialog>
       )}
 
-      {/* Dialogue demande de création de tâche (Superviseur) */}
-      {(user?.role === 'Superviseur' || user?.role === 'Quality Control') && (
+      {/* Dialogue demande de création de tâche (encadrement) */}
+      {canShowTaskRequest && (
       <Dialog open={showRequestDialog} onOpenChange={setShowRequestDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -582,9 +629,9 @@ const TasksPage = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Non assigné</SelectItem>
-                  {assignableUsers.map((user) => (
-                    <SelectItem key={user.id} value={user.id}>
-                      {user.fullName} ({user.role})
+                  {assignableUsers.map((u) => (
+                    <SelectItem key={u.id} value={u.id}>
+                      {u.fullName} ({formatRoleLabel(u.role)})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -727,8 +774,8 @@ const TasksPage = () => {
                   <p className="mt-1">{selectedTask.dueDate || "Non définie"}</p>
                 </div>
                 <div>
-                  <span className="text-sm font-medium text-muted-foreground">Projet</span>
-                  <p className="mt-1">{selectedTask.project || "Non défini"}</p>
+                  <span className="text-sm font-medium text-muted-foreground">Mission</span>
+                  <p className="mt-1">{selectedTask.project || "Non définie"}</p>
                 </div>
               </div>
               
@@ -767,7 +814,7 @@ const TasksPage = () => {
                         variant="secondary"
                         onClick={async () => {
                           try {
-                            const updated = await mockTaskService.assignTask(selectedTask.id, assignUserId.trim());
+                            const updated = await taskService.assignTask(selectedTask.id, assignUserId.trim());
                             setTasks(prev => prev.map(t => t.id === updated.id ? { ...t, assignedTo: updated.assignedTo } as any : t));
                             toast({ title: 'Tâche assignée', description: `La tâche a été assignée à ${assignUserId}.` });
                             setAssignUserId("");

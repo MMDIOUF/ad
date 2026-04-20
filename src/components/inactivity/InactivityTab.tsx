@@ -48,13 +48,13 @@ export default function InactivityTab({ userId }: { userId?: string }) {
 
   const exportCSV = () => {
     try {
-      const header = 'Nom du TA,Inactivité (jours ouvrés)\n';
+      const header = "Nom de l'agent,Inactivité (jours ouvrés)\n";
       const body = filtered.map(r => `${escapeCsv(r.taName)},${r.inactivityBusinessDays}`).join('\n');
       const csv = header + body;
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url; a.download = `inactivite_ta_${userId || 'user'}.csv`; a.click();
+      a.href = url; a.download = `inactivite_agents_${userId || 'user'}.csv`; a.click();
       URL.revokeObjectURL(url);
     } catch {}
   };
@@ -63,7 +63,7 @@ export default function InactivityTab({ userId }: { userId?: string }) {
     <div className="space-y-3">
       <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
         <div className="flex gap-2 items-center flex-wrap">
-          <Input placeholder="Rechercher un TA" value={query} onChange={(e) => setQuery(e.target.value)} className="w-56" />
+          <Input placeholder="Rechercher un agent" value={query} onChange={(e) => setQuery(e.target.value)} className="w-56" />
           <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground">Jours ouvrés min</span>
             <Input type="number" inputMode="numeric" min={0} className="w-20 h-9" value={String(minDays)} onChange={(e) => setMinDays(Number(e.target.value || 0))} />
@@ -85,13 +85,13 @@ export default function InactivityTab({ userId }: { userId?: string }) {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="text-sm text-muted-foreground">Aucun TA inactif (≥ 7 jours ouvrés) trouvé sous votre responsabilité.</div>
+        <div className="text-sm text-muted-foreground">Aucun agent inactif (≥ 7 jours ouvrés) trouvé sous votre responsabilité.</div>
       ) : (
         <div className="rounded-md border overflow-hidden">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-muted/40">
-                <th className="text-left p-2">Nom du TA</th>
+                <th className="text-left p-2">Nom de l'agent</th>
                 <th className="text-left p-2 w-40">Jours ouvrés d'inactivité</th>
                 <th className="text-left p-2 w-40">Sévérité</th>
               </tr>

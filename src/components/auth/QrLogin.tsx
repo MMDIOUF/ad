@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Html5Qrcode } from 'html5-qrcode';
 import { useAuth } from '@/contexts/AuthContext';
 import { API_URL } from '@/config/constants';
 
@@ -12,11 +11,19 @@ interface Props {
 export function QrLogin({ onSuccess, autoStart = true }: Props) {
   const [mode, setMode] = useState<'idle' | 'scanning' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
-  const cameraRef = useRef<Html5Qrcode | null>(null);
+  const cameraRef = useRef<any>(null);
   const isProcessingRef = useRef(false);
   const isInitializingRef = useRef(false);
+  const html5QrCtorRef = useRef<any>(null);
   const { authenticateFromToken } = useAuth();
   const navigate = useNavigate();
+
+  const getHtml5QrcodeCtor = async () => {
+    if (html5QrCtorRef.current) return html5QrCtorRef.current;
+    const module = await import('html5-qrcode');
+    html5QrCtorRef.current = module.Html5Qrcode;
+    return html5QrCtorRef.current;
+  };
 
   useEffect(() => {
     if (autoStart) {
@@ -75,7 +82,8 @@ export function QrLogin({ onSuccess, autoStart = true }: Props) {
     container.innerHTML = '';
     
     try {
-      const qr = new Html5Qrcode('qr-box');
+      const Html5QrcodeCtor = await getHtml5QrcodeCtor();
+      const qr = new Html5QrcodeCtor('qr-box');
       cameraRef.current = qr;
 
       await qr.start(
@@ -130,14 +138,7 @@ export function QrLogin({ onSuccess, autoStart = true }: Props) {
       setMessage(`Bienvenue ${user.fullName || user.full_name} 👋`);
 
       setTimeout(() => {
-        const role = (user.role || '').toLowerCase();
-        navigate(
-          role.includes('admin') || role.includes('super') ? '/admin/dashboard'
-          : role.includes('sup') ? '/supervisor/dashboard'
-          : role.includes('qc')  ? '/qc/dashboard'
-          : role.includes('rp')  ? '/rp/dashboard'
-          : '/ta/dashboard'
-        );
+        navigate('/', { replace: true });
         onSuccess?.();
       }, 600);
 

@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "@/components/ui/use-toast";
-import mockUserRequestService, { UserCreationRequest } from "@/services/api/mockUserRequestService";
+import userRequestService, { UserCreationRequest } from "@/services/api/userRequestService";
 
 export default function UserCreationRequestForm({ onRequestCreated }: { onRequestCreated?: () => void }) {
   const { user } = useAuth();
@@ -79,7 +79,7 @@ export default function UserCreationRequestForm({ onRequestCreated }: { onReques
         requestedBy: user?.id || "unknown",
       };
       
-      const createdRequest = await mockUserRequestService.createRequest(requestData);
+      const createdRequest = await userRequestService.createRequest(requestData);
       
       toast({
         title: "Demande envoyée",

@@ -20,6 +20,21 @@ export interface Project {
   quotaVariable?: string; // variable utilisée pour les quotas
   quotasActuals?: Record<string, number>; // réalisations (agrégées)
   quotasMeta?: QuotaItemMeta[]; // détails facultatifs par quota (ex: groupe social)
+  // DGAP mission fields
+  referenceCode?: string;
+  missionType?: string;
+  priority?: string;
+  drap?: string;
+  establishment?: string;
+  establishmentType?: string;
+  establishmentCapacity?: string;
+  submittedAt?: string;
+  validatedAt?: string;
+  closedAt?: string;
+  legalBasis?: string;
+  missionScope?: string;
+  operationalAxis?: string;
+  detentionContext?: string;
   createdAt: string;  // ISO datetime
   updatedAt: string;  // ISO datetime
 }
@@ -38,6 +53,21 @@ export interface CreateProjectInput {
   agencies?: string[];
   quotasInitial?: Record<string, number> | undefined;
   quotasMeta?: QuotaItemMeta[] | undefined;
+  // DGAP mission fields
+  referenceCode?: string;
+  missionType?: string;
+  priority?: string;
+  drap?: string;
+  establishment?: string;
+  establishmentType?: string;
+  establishmentCapacity?: string;
+  submittedAt?: string;
+  validatedAt?: string;
+  closedAt?: string;
+  legalBasis?: string;
+  missionScope?: string;
+  operationalAxis?: string;
+  detentionContext?: string;
 }
 
 export type ColumnType = 'string' | 'number' | 'date' | 'boolean';

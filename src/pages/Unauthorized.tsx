@@ -11,10 +11,7 @@ const Unauthorized = () => {
   const { user } = useAuth();
 
   const getSafeRedirect = () => {
-    if (!user) return "/";
-    if (user.role === "Super Admin" || user.role === "Admin") return "/admin/dashboard";
-    if (user.role === "Superviseur") return "/supervisor/dashboard";
-    return "/tasks";
+    return user ? "/" : "/login";
   };
 
   const getRoleSpecificText = () => {

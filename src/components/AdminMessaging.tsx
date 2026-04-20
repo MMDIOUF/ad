@@ -8,7 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
-import mockUserService from "@/services/api/mockUserService";
+import { userService } from "@/services/api/userService";
 import {
   initDb,
   listConversationsForUser,
@@ -114,7 +114,7 @@ export function AdminMessaging() {
     let mounted = true;
     const load = async () => {
       try {
-        const all = await mockUserService.getUsers();
+        const all = await userService.getUsers();
         if (!mounted) return;
         const mapped: User[] = (Array.isArray(all) ? all : []).map((u: any) => ({
           id: u.id,
